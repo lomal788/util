@@ -1,0 +1,2 @@
+/* epubtr 대역판: 번역 문단(.epubtr-tr)은 원문 아래에 붙고, 원문은 살짝 흐리게 */
+.epubtr-tr { margin-top: 0.4em !important; word-break: keep-all; line-height: 1.75; }
