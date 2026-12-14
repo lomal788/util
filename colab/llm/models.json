@@ -1,0 +1,62 @@
+[
+  {
+    "id": "gpt-oss-120b",
+    "accel": "G4",
+    "model": "openai/gpt-oss-120b",
+    "maxlen": 131072,
+    "parser": "openai",
+    "extra": "",
+    "pip": "",
+    "env": "",
+    "fallback": "gpt-oss-20b",
+    "note": "G4 main. MXFP4 ~65GB, strong tool calling, works with Codex (Responses API)"
+  },
+  {
+    "id": "qwen4-35b-a3b",
+    "accel": "G4",
+    "model": "Qwen/Qwen4-35B-A3B-FP8",
+    "maxlen": 131072,
+    "parser": "qwen4",
+    "extra": "--trust-remote-code --enable-prefix-caching --reasoning-parser qwen4 --speculative-config '{\"method\":\"mtp\",\"num_speculative_tokens\":3,\"index_share_for_mtp_iteration\":true}'",
+    "pip": "-U vllm --torch-backend=auto --extra-index-url https://wheels.vllm.ai/nightly",
+    "env": "VLLM_USE_RUST_FRONTEND=1 VLLM_ENGINE_READY_TIMEOUT_S=3600",
+    "fallback": "gpt-oss-20b",
+    "note": "Qwen4 (2026-12-03). FP8 60GB, 3B active, needs vLLM nightly (>=0.36)"
+  },
+  {
+    "id": "qwen3-coder-30b",
+    "accel": "G4",
+    "model": "Qwen/Qwen3-Coder-30B-A3B-Instruct",
+    "maxlen": 65536,
+    "parser": "qwen3_coder",
+    "extra": "",
+    "pip": "",
+    "env": "",
+    "fallback": "gpt-oss-20b",
+    "note": "G4 coding MoE, BF16 ~61GB, fast (3B active)"
+  },
+  {
+    "id": "gpt-oss-20b",
+    "accel": "L4",
+    "model": "openai/gpt-oss-20b",
+    "maxlen": 65536,
+    "parser": "openai",
+    "extra": "",
+    "pip": "",
+    "env": "",
+    "fallback": "",
+    "note": "L4 budget option, ~14GB"
+  },
+  {
+    "id": "qwen3-8b-tpu",
+    "accel": "V6E1",
+    "model": "Qwen/Qwen3-8B",
+    "maxlen": 32768,
+    "parser": "hermes",
+    "extra": "",
+    "pip": "",
+    "env": "",
+    "fallback": "",
+    "note": "v6e-1 TPU, experimental (vllm-tpu)"
+  }
+]
