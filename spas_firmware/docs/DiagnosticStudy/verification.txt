@@ -1,0 +1,17 @@
+SHA256 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+F6:A1B8 local_io 249 bytes OK
+F9:A6FC report 74 bytes OK
+F9:A859 clear 8 bytes OK
+F9:A8A4 transition 164 bytes OK
+F9:A948 source 78 bytes OK
+F9:A996 tick 13 bytes OK
+Re-encoded 586 bytes OK
+63 SID lookups, 21 entries, 0x30 -> F6:A1B8; 0x2F not mapped
+2048 report / source / mode comparisons OK
+256 resets / 72 refreshed flag snapshots OK
+20480 cycle comparisons OK
+5286 local handler comparisons OK
+70 PWM RAM snapshots OK
+PWM default-calibration paths (no stub) OK
+12 angle-source selection checks OK
+

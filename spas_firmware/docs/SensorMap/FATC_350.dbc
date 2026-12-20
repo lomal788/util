@@ -1,0 +1,16 @@
+VERSION "K3 YD SPAS RX partial"
+
+NS_ :
+    CM_
+
+BS_:
+
+BU_: FATC SPAS
+
+BO_ 848 FATC: 8 FATC
+ SG_ CR_Fatc_OutTemp : 24|8@1+ (0.5,-40) [-40|60] "degC" SPAS
+ SG_ FATC_XOR : 56|8@1+ (1,0) [0|255] "" SPAS
+
+CM_ BO_ 848 "Partial offline decoder. Check B7 equals XOR(B0..B6) before interpreting B3.";
+CM_ SG_ 848 CR_Fatc_OutTemp "Raw 0..200 valid. SPAS stores floor(raw/2)-40. B4 is not the input to this conversion.";
+

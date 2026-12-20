@@ -1,0 +1,84 @@
+PASS P-Flash.bin 393216 bytes, working copy = archive = pass1 = pass2
+PASS D-Flash.bin 32768 bytes, working copy = archive = pass1 = pass2
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.25
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+spas_gear.c
+stock_model.c
+spas_more.c
+search.c
+odometry.c
+diagnostic.c
+sensor_display.c
+spas_dflash.c
+check_model.c
+코드를 생성하고 있습니다...
+PASS D-Flash 32768 bytes and two 1034-byte copies of calibration 0
+PASS calibration load, odometry, gear, speed and diagnostic samples
+PASS channel 8 C1374 and display level 3 -> 7
+PASS P-Flash
+PASS D-Flash
+PASS 0x505 TX
+PASS 0x390 TX
+PASS 0x392 RX
+PASS 0x1f1 RX
+PASS 0x45095
+PASS 0x31daa
+PASS 0x31ea0
+PASS 0x466eb
+PASS 0x3c2f9
+PASS 0x3c2e4
+PASS 0x41413
+PASS 0x41406
+PASS 0x3c1d4
+PASS 0x32c63
+PASS 0x456d8
+PASS 0x3f93b
+PASS 0x3fc9a
+PASS 0x3281c
+PASS 0x4120d
+PASS 0x413f2
+PASS 0x40804
+PASS 0x40868
+PASS float constants
+PASS quarter sine |max error|=0.505262
+PASS 9 candidate blocks share 8 rows
+Static checks only. Runtime selection and physical units are not proven.
+hyundai_i30_2014 0x350 OutTemp B3, OutTempSns B4
+hyundai_2015_ccan 0x383 OutTemp B3, OutTempSns B4
+hyundai_can 0x383 OutTemp B3, OutTempSns B4
+0x350 1024 RX cases OK. Diagnostic service hooks stubbed.
+10 channels / 40 DTC records / 10 display + 10 fault injections OK
+2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+Running Gear
+Gear PASS 1149 unique ROM bytes
+Running StockStudy
+StockStudy PASS 3429 unique ROM bytes
+Running StockStudy2
+StockStudy2 PASS 6369 unique ROM bytes
+Running StockStudy3
+StockStudy3 PASS 3641 unique ROM bytes
+Running StockStudy4
+StockStudy4 PASS 4294 unique ROM bytes
+Running DiagnosticStudy
+DiagnosticStudy PASS 1040 unique ROM bytes
+Running SensorMap
+SensorMap PASS 1097 unique ROM bytes
+SHA256 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+151 regions 11386 bytes before dedup
+모듈 내용 재조립 일치 비교 시험에서 실행 모듈 내 교집합 모듈 내 합집합 앞 모듈과 합집합 중복 신규
+Gear 변속 및 진행 방향 0 1149 0 1149 0 1149
+StockStudy 센서·공간·버튼·표시 3817 3429 3270 3976 0 3976
+StockStudy2 조향·CAN·기하 계산 5519 6369 5073 6815 249 6566
+StockStudy3 공간 탐색·차속 필터 0 3641 0 3641 458 3183
+StockStudy4 휠 펄스·위치 적분 1177 4294 1157 4314 387 3927
+DiagnosticStudy 진단 시험 상태 586 1040 508 1118 37 1081
+SensorMap 센서 DTC·거리 표시 287 1097 287 1097 183 914
+중복 제외 합계  11346 19847 10397 20796 1314 20796
+image 393216 padding estimate 69167 remaining 324049
+assembled 11346 2.8854% total / 3.5013% excluding estimated padding
+test 19847 5.0474% total / 6.1247% excluding estimated padding
+both 10397 2.6441% total / 3.2085% excluding estimated padding
+union 20796 5.2887% total / 6.4175% excluding estimated padding
+PASS offline model, Windows x64

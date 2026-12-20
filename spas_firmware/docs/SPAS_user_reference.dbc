@@ -1,0 +1,43 @@
+VERSION "User reference only"
+
+NS_ :
+
+BS_:
+
+BU_: SPAS CLU EMS AVM BCM ESC MDPS CGW
+
+BO_ 1268 SPAS12: 8 SPAS
+ SG_ CF_Spas_HMI_Stat : 0|8@1+ (1,0) [0|255] "" CLU
+ SG_ CF_Spas_Disp : 8|2@1+ (1,0) [0|3] "" CLU,EMS
+ SG_ CF_Spas_FIL_Ind : 10|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_FIR_Ind : 13|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_FOL_Ind : 16|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_FOR_Ind : 19|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_VolDown : 22|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_RIL_Ind : 24|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_RIR_Ind : 27|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_FLS_Alarm : 30|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_ROL_Ind : 32|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_ROR_Ind : 35|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_FCS_Alarm : 38|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_FI_Ind : 40|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_RI_Ind : 43|3@1+ (1,0) [0|7] "" AVM,CLU
+ SG_ CF_Spas_FRS_Alarm : 46|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_FR_Alarm : 48|2@1+ (1,0) [0|3] "" BCM,CLU
+ SG_ CF_Spas_RR_Alarm : 50|2@1+ (1,0) [0|3] "" BCM,CLU
+ SG_ CF_Spas_BEEP_Alarm : 52|4@1+ (1,0) [0|15] "" BCM,CLU
+ SG_ CF_Spas_StatAlarm : 56|1@1+ (1,0) [0|1] "" CLU
+ SG_ CF_Spas_RLS_Alarm : 57|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_RCS_Alarm : 59|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_RRS_Alarm : 61|2@1+ (1,0) [0|3] "" CLU
+
+BO_ 912 SPAS11: 7 SPAS
+ SG_ CF_Spas_Stat : 0|4@1+ (1,0) [0|15] "" ESC,MDPS
+ SG_ CF_Spas_TestMode : 4|2@1+ (1,0) [0|3] "" MDPS
+ SG_ CR_Spas_StrAngCmd : 8|16@1- (0.1,0) [-3276.8|3276.7] "" MDPS
+ SG_ CF_Spas_BeepAlarm : 24|4@1+ (1,0) [0|15] "" CLU
+ SG_ CF_Spas_Mode_Seq : 28|2@1+ (1,0) [0|3] "" CLU
+ SG_ CF_Spas_AliveCnt : 32|8@1+ (1,0) [0|255] "" MDPS
+ SG_ CF_Spas_Chksum : 40|8@1+ (1,0) [0|255] "" MDPS
+ SG_ CF_Spas_PasVol : 48|3@1+ (1,0) [0|7] "" CGW,CLU
+

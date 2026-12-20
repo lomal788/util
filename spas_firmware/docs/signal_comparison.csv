@@ -1,0 +1,32 @@
+﻿입력 DBC,신호,시작 비트,길이,비교 대상,관찰 결과
+SPAS12,CF_Spas_HMI_Stat,0,8,0x505 후보,첫 바이트 단위 사용
+SPAS12,CF_Spas_Disp,8,2,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FIL_Ind,10,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FIR_Ind,13,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FOL_Ind,16,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FOR_Ind,19,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_VolDown,22,2,0x505 후보,미확인
+SPAS12,CF_Spas_RIL_Ind,24,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_RIR_Ind,27,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FLS_Alarm,30,2,0x505 후보,미확인
+SPAS12,CF_Spas_ROL_Ind,32,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_ROR_Ind,35,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FCS_Alarm,38,2,0x505 후보,미확인
+SPAS12,CF_Spas_FI_Ind,40,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_RI_Ind,43,3,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_FRS_Alarm,46,2,0x505 후보,미확인
+SPAS12,CF_Spas_FR_Alarm,48,2,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_RR_Alarm,50,2,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_BEEP_Alarm,52,4,0x505 후보,비트 구간 대응
+SPAS12,CF_Spas_StatAlarm,56,1,0x505 후보,미확인
+SPAS12,CF_Spas_RLS_Alarm,57,2,0x505 후보,미확인
+SPAS12,CF_Spas_RCS_Alarm,59,2,0x505 후보,미확인
+SPAS12,CF_Spas_RRS_Alarm,61,2,0x505 후보,미확인
+SPAS11,CF_Spas_Stat,0,4,0x390,비트 구간 대응
+SPAS11,CF_Spas_TestMode,4,2,0x390,비트 구간 대응
+SPAS11,CR_Spas_StrAngCmd,8,16,0x390,연속 2바이트 사용
+SPAS11,CF_Spas_BeepAlarm,24,4,0x390,미확인
+SPAS11,CF_Spas_Mode_Seq,28,2,0x390,미확인
+SPAS11,CF_Spas_AliveCnt,32,8,0x390,바이트 위치 대응
+SPAS11,CF_Spas_Chksum,40,8,0x390,미확인
+SPAS11,CF_Spas_PasVol,48,3,0x390,미확인

@@ -1,0 +1,230 @@
+@ f6 a1b8 local_io
+pshd
+pshb
+tfr.d.y
+ldd.y2
+lbeq a2a4
+ldy.y0
+ldab.y0
+beq a1d0
+decb
+beq a247
+ldab.i 12
+jmp a2a6
+ldy.ptr
+ldab.y1
+beq a1e1
+dbeq.b a1f3
+subb.i 6
+beq a220
+bra a256
+ldy.s 1
+ldd.y2
+cpd.i 2
+lbne a2a4
+call f6 9bf2
+jmp a29b
+ldy.s 1
+ldd.y2
+cpd.i 2
+lbne a2a4
+ldd.i 3
+std.y6
+ldab 11aa
+beq a20e
+dbeq.b a217
+dbeq.b a215
+ldy.y4
+clr.y2
+jmp a2aa
+bra a20e
+ldab.i 1
+ldy.y4
+stab.y2
+jmp a2aa
+ldy.s 1
+ldd.y2
+cpd.i 3
+bne a2a4
+ldd.i 2
+std.y6
+ldy.y0
+ldab.y2
+bne a23a
+call f6 9bd6
+bra a2aa
+ldy.ptr
+ldab.y2
+decb
+bne a256
+ldab.i 1
+bra a234
+ldy.ptr
+ldab.y1
+beq a25a
+dbeq.b a26a
+subb.i 6
+beq a282
+ldab.i 31
+bra a2a6
+ldy.s 1
+ldd.y2
+cpd.i 2
+bne a2a4
+clrb
+call f9 a697
+bra a29b
+ldy.s 1
+ldd.y2
+cpd.i 2
+bne a2a4
+call f9 a6fc
+ldy.s 1
+ldy.y4
+stab.y2
+ldd.i 3
+bra a29e
+ldy.s 1
+ldd.y2
+cpd.i 3
+bne a2a4
+ldy.y0
+ldab.y2
+call f9 a746
+stab.s 0
+beq a29b
+call f5 b76c
+ldd.i 2
+ldx.s 1
+std.x6
+bra a2aa
+ldab.i 79
+call f5 b76c
+call f5 ba13
+leas 3
+rtc
+
+@ f9 a6fc report
+pshb
+ldab 1333
+clra
+cmpb.i a
+bhs a742
+lsld
+jmp.ind
+words a71c a71e a720 a722 a734 a734 a734 a736 a73a a73e
+bra a742
+bra a73a
+bra a742
+brclr 1332 10 a730
+brset 1332 08 a730
+ldab.i 1
+bra a743
+ldab.i 4
+bra a743
+bra a72c
+ldab.i 2
+bra a743
+ldab.i 3
+bra a743
+ldab.i 5
+bra a743
+clrb
+leas 1
+rtc
+
+@ f9 a859 clear
+bclr 1332 66
+clr 1333
+rtc
+
+@ f9 a8a4 transition
+brclr 1332 01 a8ae
+ldab.i 1
+jmp a935
+call f4 a272
+cmpb.i 6
+bne a8ba
+ldab.i 8
+bra a935
+call f4 a272
+cmpb.i 7
+bne a8c6
+ldab.i 9
+bra a935
+ldab 1333
+clra
+cmpb.i a
+bhs a8e5
+lsld
+jmp.ind
+words a8e6 a8ef a908 a911 a91f a92b a939 a947 a8ef a8ef
+rtc
+brclr 1332 2 a8e5
+ldab.i 2
+bra a935
+call f4 a272
+cmpb.i 6
+beq a8e5
+call f4 a272
+cmpb.i 7
+beq a8e5
+brset 1332 1 a8e5
+clr 1333
+rtc
+brclr 1332 20 a8e5
+ldab.i 3
+bra a935
+brclr 1332 8 a8e5
+brset 1332 10 a8e5
+ldab.i 4
+bra a935
+call f4 a272
+cmpb.i 4
+bne a8e5
+ldab.i 5
+bra a935
+call f4 a272
+cmpb.i 5
+bne a8e5
+ldab.i 6
+stab 1333
+rtc
+brclr 1332 40 a8e5
+ldab.i 7
+stab 1333
+bclr 1332 20
+rtc
+
+@ f9 a948 source
+ldab 1333
+clra
+cmpb.i a
+bhs a991
+lsld
+jmp.ind
+words a967 a970 a979 a97e a97e a97e a980 a98c a970 a970
+bclr 1332 64
+clrw 1334
+rtc
+bclr 1332 64
+clrw 1334
+rtc
+bclr 1332 4
+rtc
+bra a98c
+bset 1332 4
+call f9 a610
+std 1334
+rtc
+bset 1332 4
+rtc
+bclr 1332 24
+rtc
+
+@ f9 a996 tick
+call f9 a861
+call f9 a8a4
+call f9 a948
+rtc
+

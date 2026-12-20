@@ -1,0 +1,133 @@
+# Explicit CPU12X forms as in StockStudy2. Hex operands.
+@ e4 9219 select_sensor_event
+ldaa.i 0d
+mul
+tfr.d.y
+ldab.s 5
+clra
+lsld
+tfr.d.x
+ldab.x16 67a3
+leay.by
+movb.y.s 67b7 3
+
+@ f4 a6a8 copy_ten_levels
+leay.s 3
+ldx.i 2a4c
+ldab.i 5
+movw.inc
+dbne.b a6af
+rtc
+
+@ f4 b1fe unpack_levels
+pshd
+tfr.d.y
+ldab.yr 0
+andb.i 38
+lsrb
+lsrb
+lsrb
+ldx.s 5
+stab.xr 0
+ldy.s 0
+ldab.yr 0
+andb.i 7
+tfr.x.y
+stab.yr 1
+ldy.s 0
+ldab.yr 1
+andb.i 7
+tfr.x.y
+stab.yr 2
+ldy.s 0
+ldab.yr 1
+andb.i 38
+lsrb
+lsrb
+lsrb
+tfr.x.y
+stab.yr 3
+ldab.yr 0
+cmpb.yr 2
+bls b239
+movb.xr.yr 0 4
+bra b23d
+movb.y.y 2 4
+puly
+rtc
+
+@ f4 a4fd merge_display
+ldab 2a56
+bclr 368c 03
+andb.i 03
+orab 368c
+stab 368c
+ldab 2a4c
+lslb
+lslb
+bclr 368c 1c
+andb.i 1c
+orab 368c
+stab 368c
+ldab 2a4e
+rorb
+rorb
+rorb
+rorb
+bclr 368c e0
+andb.i e0
+orab 368c
+stab 368c
+ldab 2a4d
+bclr 368d 07
+andb.i 07
+orab 368d
+stab 368d
+ldab 2a4f
+lslb
+lslb
+lslb
+bclr 368d 38
+andb.i 38
+orab 368d
+stab 368d
+ldab 2a51
+bclr 368e 07
+andb.i 07
+orab 368e
+stab 368e
+ldab 2a53
+lslb
+lslb
+lslb
+bclr 368e 38
+andb.i 38
+orab 368e
+stab 368e
+ldab 2a52
+bclr 368f 07
+andb.i 07
+orab 368f
+stab 368f
+ldab 2a54
+lslb
+lslb
+lslb
+bclr 368f 38
+andb.i 38
+orab 368f
+stab 368f
+ldab 2a50
+bclr 3690 07
+andb.i 07
+orab 3690
+stab 3690
+ldab 2a55
+lslb
+lslb
+lslb
+bclr 3690 38
+andb.i 38
+orab 3690
+stab 3690
+rtc

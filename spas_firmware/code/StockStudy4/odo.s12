@@ -1,0 +1,508 @@
+@ f8 b22d counter_delta
+pshd
+pshb
+cpd.s 06
+blo b239
+subb.s 07
+stab.s 0
+bra b23f
+ldab.i ff
+subb.s 07
+addb.s 02
+leas 03
+rtc
+@ f4 a9f2 wheel_receive
+pshd
+pshd
+clr.s 0
+ldab.i 8
+pshb
+ldd.i 36b3
+call f4 aada
+leas 1
+stab.s 1
+ldab 36ba
+cmpb.s 1
+lbne aab0
+ldd 44
+std 2a66
+ldab 44
+stab 2a63
+ldab 36b3
+cmpb.i ff
+bne aa29
+ldab.i 1
+stab.s 0
+stab 2a5f
+bra aa31
+clra
+std 2a6e
+bset 2a49 1
+ldab 36b4
+cmpb.i ff
+bne aa41
+ldab.i 1
+stab.s 0
+stab 2a5f
+bra aa49
+clra
+std 2a6c
+bset 2a49 2
+ldab 36b5
+cmpb.i ff
+bne aa59
+ldab.i 1
+stab.s 0
+stab 2a5f
+bra aa61
+clra
+std 2a6a
+bset 2a49 4
+ldab 36b6
+cmpb.i ff
+bne aa71
+ldab.i 1
+stab.s 0
+stab 2a5f
+bra aa79
+clra
+std 2a68
+bset 2a49 8
+ldab 36b7
+andb.i 30
+lsrb
+lsrb
+lsrb
+lsrb
+stab 2a65
+brset 36b7 30 aa8c
+bra aa93
+ldab.i 1
+stab.s 0
+stab 2a5f
+ldab 36b7
+rolb
+rolb
+rolb
+andb.i 3
+stab 2a64
+brset 36b7 c0 aaa7
+ldab.s 0
+bra aab4
+ldab.i 1
+stab.s 0
+stab 2a5f
+bra aab4
+ldab.i 1
+stab.s 0
+dbne.b aabb
+ldab.i 1
+bra aabc
+clrb
+pshb
+ldab.i 4f
+call f0 bc28
+leas 5
+rtc
+@ f3 9073 rear_distance
+pshb
+leas -8
+ldab.s c
+sex.b.d
+sex.a.x
+std.s 2
+stx.s 0
+ldab.s 8
+sex.b.d
+sex.a.x
+addd.s 2
+adcx.s 0
+std.s 6
+stx.s 4
+gldd ae79
+gldx ae77
+leay.s 4
+jsr 4fd1
+ldab.i 1
+pshb
+ldd.s 7
+ldx.s 5
+call f3 8e86
+leas a
+rtc
+@ f3 90aa rear_difference
+pshb
+leas -8
+gldd ae75
+gldx ae73
+std.s 2
+stx.s 0
+gldd ae71
+gldx ae6f
+std.s 6
+stx.s 4
+ldab.s 8
+pshb
+ldd.s 3
+ldx.s 1
+call f3 8edb
+leas 1
+std.s 2
+stx.s 0
+ldab.s c
+pshb
+ldd.s 7
+ldx.s 5
+call f3 8edb
+leas 1
+std.s 6
+stx.s 4
+subd.s 2
+sbcx.s 0
+leas 9
+rtc
+@ f3 97bd update_motion
+pshb
+ldd.s 4
+pshd
+ldab.s 2
+call f3 924e
+leas 2
+ldab.s 0
+call f3 9617
+ldab.s 0
+call f3 93e0
+leas 1
+rtc
+@ f3 97d8 integrate
+pshd
+leas -22
+ldab.s 27
+clra
+lsld
+lsld
+tfr.d.y
+gldd.y ad87
+gldx.y ad85
+jsr 5037
+lbeq 997c
+ldy.i ad85
+ldab.s 27
+clra
+lsld
+lsld
+leay.dy
+gldd.y2
+gldx.y0
+std.s a
+stx.s 8
+ldy.i ac85
+ldab.s 27
+clra
+lsld
+lsld
+leay.dy
+gldd.y2
+gldx.y0
+std.s 1c
+stx.s 1a
+call f3 8f0e
+std.s 6
+stx.s 4
+ldx.s 22
+ldab.x14
+clra
+ldy.i 100
+emul
+clrb
+clrx
+std.s 2
+stx.s 0
+ldy.s 22
+ldx.yr 6
+clra
+addd.s 2
+adcx.s 0
+addd.s 6
+adcx.s 4
+std.s e
+stx.s c
+call f3 8f77
+call f7 a3d1
+std.s 1e
+ldd.s e
+ldx.s c
+call f3 8f77
+call f7 a398
+std.s 20
+ldab 7b7f
+cmpb.i c
+bls 987b
+ldab.i c
+stab.s 18
+ldab 7b7f
+subb.i c
+bra 987f
+stab.s 18
+clrb
+stab.s 19
+pshb
+ldd.s 1f
+sex.d.x
+std.s 7
+stx.s 5
+ldab.s 19
+pshb
+ldd.s c
+ldx.s a
+call f3 8e86
+leas 1
+leay.s 5
+jsr 5015
+call f3 8e86
+leas 1
+std.s 12
+stx.s 10
+ldab.s 19
+pshb
+ldd.s 21
+sex.d.x
+std.s 7
+stx.s 5
+ldab.s 19
+pshb
+ldd.s c
+ldx.s a
+call f3 8e86
+leas 1
+leay.s 5
+jsr 5015
+call f3 8e86
+leas 1
+std.s 16
+stx.s 14
+ldaa.s 8
+bge 98eb
+ldd.s a
+ldx.s 8
+comx
+coma
+comb
+ibne.d 98e7
+inx
+std.s a
+stx.s 8
+ldy.s 22
+clrx
+movw.yr.s 8 6
+stx.s 4
+ldx.yr 0
+clra
+clrb
+addd.s 6
+adcx.s 4
+addd.s 12
+adcx.s 10
+std.s 12
+stx.s 10
+clrx
+movw.yr.s a 6
+stx.s 4
+ldx.yr 2
+clra
+clrb
+addd.s 6
+adcx.s 4
+addd.s 16
+adcx.s 14
+std.s 16
+stx.s 14
+clrx
+movw.yr.s c 6
+stx.s 4
+ldx.yr 4
+clra
+clrb
+addd.s 6
+adcx.s 4
+addd.s a
+adcx.s 8
+std.s a
+stx.s 8
+ldd.s 1c
+ldx.s 1a
+call f3 8f0e
+addd.s e
+adcx.s c
+std.s e
+stx.s c
+ldy.s 22
+movw.s.yr a c
+movw.s.yr 12 8
+movw.s.yr 16 a
+movb.s.yr e e
+movw.s.yr 8 4
+movw.s.yr 10 0
+movw.s.yr 14 2
+stx.y6
+leas 24
+rtc
+@ f4 aada checksum
+pshd
+leas -4
+clra
+clrb
+std.s 2
+bra aaef
+ldy.s 4
+ldab.s 2
+ldab.dy
+addb.s 3
+stab.s 3
+inc.s 2
+ldab.s 2
+clra
+std.s 0
+ldab.s 9
+tfr.d.y
+dey
+cpy.s 0
+bgt aae3
+ldab.s 3
+leas 6
+rtc
+@ f8 b530 signed_counters
+call f4 a637
+std.s e
+call f4 a633
+std.s 10
+call f4 a62f
+std.s 12
+call f4 a62b
+std.s 0
+call f4 a30d
+std.s 6
+andcc.ef
+gldd bb6b
+pshd
+ldd.s 10
+call f8 b22d
+leas 2
+stab.s 5
+gldd bb69
+pshd
+ldd.s 12
+call f8 b22d
+leas 2
+stab.s 4
+gldd bb67
+pshd
+ldd.s 14
+call f8 b22d
+leas 2
+stab.s 3
+gldd bb65
+pshd
+ldd.s 2
+call f8 b22d
+leas 2
+stab.s 2
+call f6 a8e0
+stab.s 8
+ldaa.s 5
+mul
+stab.s 5
+ldab.s 8
+ldaa.s 4
+mul
+stab.s 4
+ldab.s 8
+ldaa.s 3
+mul
+stab.s 3
+ldab.s 8
+ldaa.s 2
+mul
+stab.s 2
+ldd.s e
+gstd bb6b
+ldd.s 10
+gstd bb69
+ldd.s 12
+gstd bb67
+ldd.s 0
+gstd bb65
+tfr.sp.d
+addd.i 2
+call f3 9980
+@ f3 9980 ring
+pshd
+pshd
+ldd.s 2
+bne 9988
+trap.a7
+std.s -2
+lbeq 9a22
+gldab ac84
+bne 9996
+trap.a7
+ldy.s 2
+ldab.yr 0
+bgt 99a8
+ldab.yr 1
+bgt 99a8
+ldab.yr 2
+bgt 99a8
+ldab.yr 3
+ble 99ba
+ldab.yr 0
+blt 99b8
+ldab.yr 1
+blt 99b8
+ldab.yr 2
+blt 99b8
+ldab.yr 3
+bge 99ba
+trap.a7
+ldab 26f9
+zext.b.y
+ldx.s 2
+ldab.x2
+gstab.y ae5b
+ldab.x3
+gstab.y ae4b
+tst 26f8
+bne 99dc
+inc 26f8
+clrw.s 0
+bra 99f7
+gldd ae19
+pshd
+tfr.x.y
+ldd.yr 4
+call f3 8f98
+leas 2
+std.s 0
+ldab 26f8
+cmpb.i 10
+bhs 99f7
+inc 26f8
+ldab 26f9
+clra
+lsld
+tfr.d.y
+ldx.s 2
+ldd.xr4
+gstd.y ae2b
+ldab 26f9
+zext.b.y
+ldab.s 1
+gstab.y ae1b
+tfr.x.y
+ldd.yr 4
+gstd ae19
+ldd.i 26f9
+call f3 8fea
+leas 4
+rtc
+

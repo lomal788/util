@@ -1,0 +1,144 @@
+VERSION "SPAS 96880-A7000 | static TX | offline draft 1"
+
+NS_ :
+    CM_
+
+BS_:
+
+BU_: SPAS
+
+BO_ 1977 SPAS_TX_7B9: 8 SPAS
+ SG_ TX_7B9_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_7B9_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1677 SPAS_TX_68D: 8 SPAS
+ SG_ TX_68D_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68D_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1676 SPAS_TX_68C: 8 SPAS
+ SG_ TX_68C_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68C_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1675 SPAS_TX_68B: 8 SPAS
+ SG_ TX_68B_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68B_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1674 SPAS_TX_68A: 8 SPAS
+ SG_ TX_68A_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_68A_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1631 SPAS_TX_65F: 8 SPAS
+ SG_ TX_65F_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65F_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1630 SPAS_TX_65E: 8 SPAS
+ SG_ TX_65E_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65E_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1629 SPAS_TX_65D: 8 SPAS
+ SG_ TX_65D_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65D_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1628 SPAS_TX_65C: 8 SPAS
+ SG_ TX_65C_Raw_B0 : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B1 : 8|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B2 : 16|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B4 : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_65C_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 1285 SPAS_TX_505: 8 SPAS
+ SG_ TX_505_Cand_HMI_Stat : 0|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_505_Cand_Disp : 8|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_FIL_Ind : 10|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Cand_FIR_Ind : 13|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Cand_FOL_Ind : 16|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Cand_FOR_Ind : 19|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Raw_B2_6_7 : 22|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_RIL_Ind : 24|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Cand_RIR_Ind : 27|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Raw_B3_6_7 : 30|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_ROL_Ind : 32|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Cand_ROR_Ind : 35|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Raw_B4_6_7 : 38|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_FI_Ind : 40|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Cand_RI_Ind : 43|3@1+ (1,0) [0|7] "" Vector__XXX
+ SG_ TX_505_Raw_B5_6_7 : 46|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_FR_Alarm : 48|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_RR_Alarm : 50|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_505_Cand_BEEP_Alarm : 52|4@1+ (1,0) [0|15] "" Vector__XXX
+ SG_ TX_505_Raw_B7 : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+BO_ 912 SPAS_TX_390: 8 SPAS
+ SG_ TX_390_Cand_Status : 0|4@1+ (1,0) [0|15] "" Vector__XXX
+ SG_ TX_390_Cand_TestMode : 4|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_390_Raw_B0_6_7 : 6|2@1+ (1,0) [0|3] "" Vector__XXX
+ SG_ TX_390_Cand_AngleWord : 8|16@1+ (1,0) [0|65535] "" Vector__XXX
+ SG_ TX_390_Raw_B3 : 24|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_390_Cand_Counter : 32|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_390_Raw_B5 : 40|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_390_Raw_B6 : 48|8@1+ (1,0) [0|255] "" Vector__XXX
+ SG_ TX_390_Cand_CheckByte : 56|8@1+ (1,0) [0|255] "" Vector__XXX
+
+CM_ "SPAS perspective. Offline reconstruction. Standard identifiers. All fields are unsigned raw bit patterns. Cand labels are tentative. Raw fields preserve unknown bits. No timing, scale or runtime validation.";
+CM_ BO_ 1977 "TX table length 8.";
+CM_ BO_ 1677 "TX table length 8.";
+CM_ BO_ 1676 "TX table length 8.";
+CM_ BO_ 1675 "TX table length 8.";
+CM_ BO_ 1674 "TX table length 8.";
+CM_ BO_ 1631 "TX table length 8.";
+CM_ BO_ 1630 "TX table length 8.";
+CM_ BO_ 1629 "TX table length 8.";
+CM_ BO_ 1628 "TX table length 8.";
+CM_ BO_ 1285 "TX table length 8. Partial layout similarity to SPAS12. This ID is 1285, not 1268. Names are hypotheses.";
+CM_ BO_ 912 "TX table length 8. SPAS11-like. Firmware TX length 8, user DBC 7. Raw bits only, layout differs.";

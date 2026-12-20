@@ -1,0 +1,2513 @@
+# HCS12X original local addresses. Each block is a separate comparison.
+@ f0 809d expand_echo
+pshb
+cmpb.i 64
+bls 80a9
+clra
+lsld
+addd.i ff9c
+bra 80aa
+clra
+leas 01
+rtc
+
+@ f0 9389 compensated_echo
+pshd
+pshd
+call f0 9392
+leas 04
+rtc
+pshd
+leas -03
+cpd.i 04
+bls 93a0
+ldy.s 03
+leay.yr -04
+sty.s 03
+ldab 2020
+beq 93c6
+subb.i 64
+sex.b.d
+cpd.i 50
+ble 93b1
+ldd.i 50
+tfr.d.y
+leay.yr 1e
+sty.s 00
+bge 93be
+clr.s 02
+bra 93ce
+ldab.s 01
+lsrb
+clra
+ldy.s 03
+bra 93cb
+ldd.s 03
+ldy.i 19
+emul
+staa.s 02
+ldab.s 02
+clra
+addd.s 03
+leas 05
+rtc
+
+@ f0 93d6 echo_x10
+pshd
+pshd
+tfr.d.y
+ldab.yr 00
+cmpb.i 64
+bls 93eb
+ldab.si 02
+clra
+lsld
+addd.i ff9c
+bra 93f0
+ldab.si 02
+clra
+std.s 00
+beq 93fc
+call f0 9392
+ldy.i 0a
+emul
+leas 04
+rtc
+
+@ f0 93ff baseline
+pshd
+leas -04
+lsr.s 09
+ldab.s 09
+clra
+cpd.s 04
+blo 940f
+ldab.i 01
+bra 9456
+ldd.s 04
+cpd.i ff
+bhi 9431
+tfr.d.y
+emul
+std.s 02
+ldab.s 09
+tfr.b.a
+mul
+std.s 00
+ldd.s 02
+subd.s 00
+std.s 02
+call e4 bf1c
+clra
+std.s 04
+bra 9454
+lsrw.s 04
+lsr.s 09
+ldd.s 04
+tfr.d.y
+emul
+std.s 04
+ldab.s 09
+tfr.b.a
+mul
+std.s 00
+ldd.s 04
+subd.s 00
+std.s 04
+call e4 bf1c
+clra
+std.s 04
+aslw.s 04
+ldd.s 04
+leas 06
+rtc
+
+@ e4 bf1c sqrt16
+pshd
+pshd
+clr.s 00
+ldab.i 80
+stab.s 01
+ldab.s 00
+addb.s 01
+stab.s 00
+tfr.b.a
+mul
+cpd.s 02
+bls bf37
+ldab.s 00
+subb.s 01
+stab.s 00
+lsr.s 01
+bne bf24
+ldab.s 00
+leas 04
+rtc
+
+@ f0 97f4 echo_index
+pshb
+pshd
+zext.b.y
+ldab.y 100f
+call f0 809d
+std.s 00
+beq 980a
+call f0 9389
+bra 980d
+ldd.i ffff
+leas 03
+rtc
+
+@ e4 8283 temp_code
+pshb
+call f4 9e29
+stab.s 00
+addb.i 64
+stab 2020
+cmpb.i b9
+bls 8297
+ldab.i b9
+bra 829d
+cmpb.i 3c
+bhs 82a0
+ldab.i 3c
+stab 2020
+leas 01
+rtc
+
+@ f1 9da1 line
+pshd
+pshd
+subd.si 09
+std.s 00
+sex.d.x
+ldy.s 07
+leay.yr 06
+jsr 5015
+ldy.i 6f07
+jsr 4ed4
+std.s 00
+ldy.s 09
+ldd.yr 02
+addd.s 00
+ldy.s 0b
+std.yr 02
+ldx.s 07
+movw.x.y 00 04
+leas 04
+rtc
+
+@ f1 9dcd arc
+pshd
+leas -04
+ldab.s 09
+dbne.b 9dde
+ldy.s 04
+ldd.yr 04
+subd 243d
+bra 9de5
+ldd 243d
+ldy.s 04
+subd.yr 04
+std.s 00
+ldy.i 4000
+emuls
+tfr.y.x
+ldy.s 04
+jsr 4ed4
+std.s 00
+call f7 a61d
+std.s 02
+call f7 a3d1
+std.s 00
+sex.d.x
+ldy.s 04
+jsr 5015
+ldy.i 6f07
+jsr 4ed4
+std.s 00
+ldy.s 0a
+movw.s.yr 02 04
+ldab.s 09
+ldy.s 04
+dbne.b 9e23
+ldd.yr 06
+addd.s 00
+bra 9e27
+ldd.yr 06
+subd.s 00
+ldx.s 0a
+std.xr 02
+leas 06
+rtc
+
+@ f7 a61d arcsin
+pshd
+pshd
+ldd.i 5b
+pshd
+ldd.i 75fb
+pshd
+ldd.i 76b1
+pshd
+ldy.s 08
+bge a63b
+cpy.i 8000
+bne a639
+ldd.i 7fff
+bra a63d
+negy
+tfr.y.d
+call f7 a1ed
+leas 06
+std.s 00
+ldab.s 02
+bge a64c
+negw.s 00
+ldd.s 00
+leas 04
+rtc
+
+@ f1 89a0 mode_recode
+gldab ac4c
+cmpb.i 01
+bne 89ac
+ldab.i 03
+bra 89b2
+cmpb.i 02
+bne 89b6
+ldab.i 04
+gstab ac4c
+call e0 833f
+dbne.b 89d8
+call e0 9771
+dbeq.b 89d8
+gldab ac4c
+cmpb.i 03
+bne 89d0
+ldab.i 04
+bra 89dc
+cmpb.i 04
+bne 89dc
+ldab.i 03
+bra 89dc
+gldab ac4c
+gstab ac4b
+cmpb.i 01
+beq 89e8
+cmpb.i 02
+bne 89ea
+marker a7
+tbeq.b 89fc
+ldd.i 64
+call f4 ba93
+call f4 be4b
+gldab ac4b
+cmpb.i 02
+beq 8a04
+cmpb.i 04
+bne 8a18
+ldab.i 01
+call f7 bf82
+gldab ac4b
+cmpb.i 04
+bls 8a1b
+call f1 81ec
+bra 8a1b
+clrb
+bra 8a06
+
+@ f4 abeb mdps_receive
+ldaa 36d0
+clrb
+std.s 02
+ldab 36cf
+clra
+tfr.d.y
+ory.s 02
+cpy.i 7fff
+bne ac06
+ldab.i 01
+stab 2a5e
+bra ac7e
+ldaa 36d0
+clrb
+std.s 02
+ldab 36cf
+orab.s 03
+ldx.i 0a
+idivs
+stx 2a8a
+ldaa 36d0
+clrb
+std.s 02
+ldab 36cf
+clra
+tfr.d.y
+ory.s 02
+cpy.i 7fff
+bhi ac40
+staa 2a87
+ldaa 36d0
+clrb
+std.s 02
+ldab 36cf
+zext.b.y
+ory.s 02
+bra ac60
+ldab.i 01
+stab 2a87
+ldaa 36d0
+clrb
+std.s 02
+ldab 36cf
+orab.s 03
+tsta
+bpl ac33
+clrb
+std.s 00
+ldab 36cf
+zext.b.y
+ory.s 00
+negy
+sty 2a88
+aslw 2a88
+ldd 2a88
+ldx.i 03
+idiv
+stx 2a88
+
+@ f9 969a feedback
+pshb
+leas -05
+leax.s 04
+pshx
+tfr.sp.d
+addd.i 04
+call f4 a276
+leas 02
+movw.s.s 02 00
+ldab.s 04
+beq 96b6
+negw.s 00
+gldab bb72
+bne 96c3
+ldd.s 00
+subd 359d
+std.s 00
+ldab.s 05
+bne 96d2
+ldd.s 00
+ldy.i 03
+emul
+ldx.i 14
+bra 96df
+cmpb.i 02
+bne 96e3
+ldd.s 00
+ldy.i 03
+emul
+ldx.i 02
+idivs
+stx.s 00
+ldd.s 00
+leas 06
+rtc
+
+@ f4 a7a9 rear_average
+pshd
+leas -0e
+ldab 3681
+andb.i 0f
+tfr.b.a
+clrb
+std.s 06
+ldab 3680
+clra
+tfr.d.y
+ory.s 06
+cpy.i fff
+beq a7de
+ldab 3682
+ldaa.i 10
+mul
+std.s 06
+ldab 3681
+lsrb
+lsrb
+lsrb
+lsrb
+clra
+tfr.d.y
+ory.s 06
+cpy.i fff
+bne a7ee
+ldab.i 01
+stab 2a5f
+pshb
+ldab.i 59
+call f0 bc28
+leas 11
+rtc
+ldab 3682
+ldaa.i 10
+mul
+std.s 06
+ldab 3681
+lsrb
+lsrb
+lsrb
+lsrb
+zext.b.y
+ory.s 06
+clrx
+sty.s 04
+stx.s 02
+ldab 3681
+andb.i 0f
+tfr.b.a
+clrb
+std.s 00
+ldab 3680
+orab.s 01
+addd.s 04
+adcx.s 02
+lsrx
+rora
+rorb
+std.s 08
+
+@ f4 9e88 tx390_fields
+leas -03
+movb.ext 2a8d 36d8
+call f9 a69f
+bclr 36d4 0f
+andb.i 0f
+orab 36d4
+stab 36d4
+call f9 a6e5
+std.s 00
+stab 36d5
+staa 36d6
+call f9 a68f
+lslb
+lslb
+lslb
+lslb
+bclr 36d4 30
+andb.i 30
+orab 36d4
+stab 36d4
+ldab.i 08
+pshb
+ldd.i 36d4
+call f4 aada
+leas 01
+stab.s 02
+stab 36db
+ldd.i 0a
+call fd 4514
+dbne.b 9eea
+ldab 2a8d
+cmpb.i ff
+bhs 9ee7
+inc 2a8d
+bra 9eea
+clr 2a8d
+leas 03
+rtc
+
+@ f4 aada tx390_reduce
+pshd
+leas -04
+clra
+clrb
+std.s 02
+bra aaef
+ldy.s 04
+ldab.s 02
+ldab.dy
+addb.s 03
+stab.s 03
+inc.s 02
+ldab.s 02
+clra
+std.s 00
+ldab.s 09
+tfr.d.y
+dey
+cpy.s 00
+bgt aae3
+ldab.s 03
+leas 06
+rtc
+
+@ f9 a6e5 angle_source
+pshd
+brset 1332 04 a6f3
+call f7 82f9
+std.s 00
+bra a6fa
+ldd 1334
+ldy.i 0a
+emul
+puly
+rtc
+
+@ f7 82e4 control_publish
+call f8 935e
+call f8 9413
+gstd bb48
+leas 32
+rtc
+call f8 9238
+rtc
+gldd bb48
+rtc
+
+@ f9 9095 task_order
+call f7 81b6
+call f4 9daa
+
+@ f4 9daa tx_entry
+call f4 9e88
+
+@ f8 9406 direct_copy
+movw.yr.ext 25 33f4
+clrw 33f6
+leas 0b
+rtc
+ldd 33f4
+rtc
+ldd 33f6
+rtc
+
+@ f8 920d tracking_result
+call f8 8780
+call f8 8934
+std 33f4
+call f8 8938
+std 33f6
+clr 33c8
+leas 21
+rtc
+
+@ f8 868a point_distance
+pshd
+leas -0c
+subd.s 13
+std.s 04
+ldd.s 11
+subd.s 15
+tfr.d.y
+sty.s 06
+emuls
+std.s 02
+sty.s 00
+ldd.s 04
+tfr.d.y
+emuls
+addd.s 02
+adcy.s 00
+std.s 0a
+sty.s 08
+tfr.y.x
+call f7 a247
+leas 0e
+rtc
+
+@ f8 90b3 projection
+ldd.yr 01
+subd.yr 10
+std.s 17
+ldd.yr 03
+subd.yr 12
+std.s 19
+ldd.yr 12
+pshd
+ldy.s 21
+ldd.yr 10
+pshd
+ldd.yr 03
+pshd
+ldd.yr 01
+call f8 868a
+leas 06
+std.s 06
+ldy.s 1f
+ldd.yr 16
+call f7 a398
+tfr.d.y
+negy
+sty.s 08
+ldy.s 1f
+ldd.yr 16
+call f7 a3d1
+std.s 04
+ldy.s 19
+emuls
+std.s 02
+sty.s 00
+ldd.s 08
+ldy.s 17
+emuls
+addd.s 02
+adcy.s 00
+std.s 1d
+sty.s 1b
+leay.s 1b
+jsr 503f
+ble 9120
+ldd.s 06
+std.s 04
+bra 9128
+ldy.s 06
+negy
+sty.s 04
+tfr.y.d
+std 33e7
+
+@ f8 93f2 alternate_result
+call f8 8780
+call f8 8934
+std 33f4
+call f8 8938
+std 33f6
+bra 9410
+
+@ f7 81d4 feedback_input
+ldab.i 02
+call f9 969a
+std.s 30
+std.s 25
+
+@ f7 b93b speed_input
+call f4 a2e5
+gstd bb59
+
+@ f7 bc9a speed_read
+gldd bb59
+rtc
+
+@ f0 8ec1 echo_select
+zext.b.y
+ldab.y 100f
+call f0 809d
+std.s 00
+lbeq 8f50
+call f0 9389
+std.s 00
+ldab.s 02
+clra
+lsld
+tfr.d.y
+ldd.y 6ea7
+beq 8ef2
+ldab.indY 6ea7
+pshb
+ldd.s 01
+call f0 93ff
+leas 01
+std.s 00
+ldab.s 03
+bne 8f03
+ldab.s 02
+ldaa.i 0b
+mul
+tfr.d.y
+movw.s.yr 00 1e57
+ldd.s 00
+cpd.s 08
+bhi 8f3b
+cpd.s 04
+blo 8f3b
+call f0 8f97
+dbne.b 8f43
+ldab.s 02
+clra
+lsld
+tfr.d.y
+movw.s.yr 00 208e
+
+@ f1 896e mode_count
+gldab ac5b
+bitb.i 80
+bne 8987
+gldab ac55
+bitb.i 40
+bne 8987
+gldab ac4c
+incb
+gstab ac4c
+gldab ac4c
+dbne.b 8996
+gldab ac5a
+orab.i 80
+bra 899c
+gldab ac5a
+andb.i 7f
+gstab ac5a
+
+@ f7 bf82 side_set
+pshb
+dbne.b bf8e
+gldab bb60
+orab.i 01
+bra bf98
+ldab.s 00
+bne bf9c
+gldab bb60
+andb.i fe
+gstab bb60
+call f7 b7cd
+leas 01
+rtc
+
+@ f7 b974 side_read
+pshb
+gldab bb60
+bitb.i 01
+beq b981
+ldab.i 01
+bra b982
+clrb
+leas 01
+rtc
+
+@ f7 a357 quarter
+pshd
+leas -06
+ldy.s 06
+andy.i 3fff
+sty.s 06
+tfr.y.d
+andb.i 7f
+clra
+std.s 04
+tfr.y.d
+lsld
+zext.a.d
+rola
+tfr.d.y
+sty.s 02
+lsly
+ldd.y 74fb
+subd.yr 74f9
+std.s 00
+ldd.s 04
+ldy.s 00
+emul
+ldx.i 80
+idivs
+stx.s 00
+ldy.s 02
+lsly
+ldd.y 74f9
+addd.s 00
+leas 08
+rtc
+
+@ f7 a398 sine
+pshd
+leas -04
+ldd.i 01
+std.s 02
+ldd.s 04
+std.s 00
+bita.i 80
+beq a3b2
+ldd.i ffff
+std.s 02
+bclr.s 00 80
+ldd.s 00
+cpd.i 4000
+bne a3be
+ldd.i 4000
+std.s 00
+bra a3cb
+bls a3c7
+ldd.i 8000
+subd.s 04
+std.s 00
+call f7 a357
+ldy.s 02
+emul
+leas 06
+rtc
+
+@ f7 a3d1 cosine
+pshd
+leas -04
+ldd.i 01
+std.s 02
+ldd.s 04
+bne a3e2
+ldd.i 4000
+bra a3f6
+cpd.i 4000
+bhs a3ee
+ldd.i 4000
+subd.s 04
+bra a418
+cpd.i 8000
+bne a3f9
+ldd.i c000
+leas 06
+rtc
+bhs a409
+addd.i c000
+std.s 00
+ldd.i ffff
+std.s 02
+ldd.s 00
+bra a41a
+cpd.i c000
+bhs a415
+ldd.i c000
+subd.s 04
+bra a3fe
+addd.i 4000
+std.s 00
+call f7 a357
+ldy.s 02
+emul
+std.s 00
+bra a3f6
+
+@ f7 81b6 input_entry
+leas -32
+gldab bb47
+beq 81c7
+dbeq.b 81ce
+marker a7
+jmp 82f0
+call f7 809a
+jmp 82f0
+call f9 b38f
+stab.s 00
+
+@ f7 81e0 control_input
+call f7 bcc4
+stab.s 22
+call f7 bc9a
+std.s 30
+call f6 a8e0
+sex.b.y
+ldd.s 30
+emul
+std.s 30
+std.s 23
+call f7 bc73
+stab.s 2f
+beq 8219
+subb.i 02
+beq 8219
+dbeq.b 8276
+dbeq.b 8219
+dbeq.b 8276
+marker a7
+jmp 82e2
+call f5 9fd0
+std.s 20
+call f5 9fc4
+std.s 10
+call f5 9fc8
+std.s 12
+clrw.s 14
+call f5 9fcc
+std.s 16
+call f5 a61d
+stab.s 1f
+call f7 b974
+tbne.b 8252
+tfr.sp.d
+addd.i 27
+call f8 b78c
+bra 825b
+tfr.sp.d
+addd.i 27
+call f8 b76d
+movw.s.s 27 01
+movw.s.s 29 03
+movw.s.s 2b 05
+movw.s.s 2d 07
+ldd.s 12
+subd.s 03
+bra 82de
+call f4 998c
+std.s 20
+call f4 9980
+std.s 10
+call f4 9984
+std.s 12
+clrw.s 14
+call f4 9988
+std.s 16
+call f4 9a7e
+stab.s 1f
+call f7 b974
+tbne.b 82b5
+call f7 af3f
+stab.s 2f
+leax.s 27
+pshx
+call f8 b7d7
+bra 82c6
+ldab.i 01
+call f7 af3f
+stab.s 2f
+leax.s 27
+pshx
+call f8 b7ab
+leas 02
+movw.s.s 27 01
+movw.s.s 29 03
+movw.s.s 2b 05
+movw.s.s 2d 07
+clra
+clrb
+gstd bb4a
+tfr.sp.d
+
+@ f8 935e control_select
+pshd
+leas -09
+tst 33c6
+bne 937a
+tfr.d.y
+ldab.yr 00
+dbne.b 937a
+call f8 9238
+ldy.s 09
+ldd.yr 25
+call f8 892c
+ldy.s 09
+movb.yr.ext 00 33c6
+ldab 33c7
+beq 9391
+ldab.yr 1f
+bne 9391
+call f8 9238
+ldy.s 09
+movb.yr.ext 1f 33c7
+ldab 33c6
+dbne.b 9406
+ldab.yr 1f
+bne 93af
+ldab.yr 22
+bne 9410
+tfr.y.d
+call f8 908e
+bra 9410
+ldd.yr 20
+std 33f0
+pshd
+ldd.i 33f2
+call f8 86e2
+leas 02
+call f8 8934
+ldy.s 09
+subd.yr 25
+std.s 07
+call f8 8507
+cpd 12c0
+bge 93d7
+clr.s 06
+bra 93db
+ldab.i 01
+stab.s 06
+ldy.s 09
+ldd.yr 23
+call f8 8507
+std.s 07
+std.s 04
+movw.ext.s 33f2 00
+clrw.s 02
+tfr.sp.d
+
+@ f8 908e direction
+pshd
+leas -1f
+tfr.d.y
+ldd.yr 23
+call f8 8507
+std 33ec
+ldy.s 1f
+ldd.yr 23
+bge 90ac
+bset 33eb ff
+bra 90b3
+ble 90b3
+ldab.i 01
+stab 33eb
+
+@ f8 912b tracking_update
+ldab 33eb
+pshb
+ldd 33ec
+pshd
+ldd.s 07
+pshd
+tfr.sp.d
+addd.i 16
+call f8 8ec4
+leas 05
+ldd.s 11
+std 33cb
+ble 9155
+std.s 04
+ldy.s 1f
+ldd.yr 16
+addd.s 04
+bra 9163
+tfr.d.y
+negy
+sty.s 04
+ldy.s 1f
+ldd.yr 16
+subd.s 04
+std.s 04
+std 33ee
+subd.yr 07
+std.s 06
+call f8 86ba
+std.s 06
+std 33e9
+ldab 33eb
+pshb
+ldd 33ec
+pshd
+ldd.s 09
+pshd
+tfr.sp.d
+addd.i 18
+call f8 8f72
+leas 05
+movw.s.ext 13 33d9
+ldy.s 1f
+ldd.yr 20
+call f8 86ba
+std.s 04
+pshd
+ldd.s 15
+call f8 85ce
+leas 02
+std.s 06
+call f8 86d8
+std.s 06
+std 33f0
+ldab 33c8
+dbne.b 91bd
+clrw.s 08
+bra 91d9
+ldd 33f8
+pshd
+ldd.s 06
+call f8 859e
+leas 02
+std.s 08
+ldd.i 32
+pshd
+ldd.s 0a
+call f8 857a
+leas 02
+std.s 08
+movw.s.ext 04 33f8
+movw.s.ext 08 33fa
+ldd.s 06
+pshd
+tfr.sp.d
+addd.i 17
+call f8 86e2
+leas 02
+movw.s.ext 15 33f2
+movw.ext.s 33ec 0e
+movw.s.s 15 0a
+movw.s.s 08 0c
+clr.s 10
+tfr.sp.d
+addd.i 0a
+
+@ f8 8780 limiter
+pshd
+leas -08
+ldd 120c
+pshd
+tfr.d.y
+negy
+pshy
+ldd.si 0c
+call f8 8640
+leas 04
+std.s 00
+ldd 3396
+pshd
+ldd.s 02
+call f8 859e
+leas 02
+std.s 00
+std 339c
+ldy.s 08
+ldab.yr 06
+dbne.b 87be
+clra
+std 3398
+std 339e
+clrw 339a
+jmp 88fd
+ldab.i 0a
+pshb
+ldd 1206
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.s 02
+std 33a4
+ldab.i 0a
+pshb
+ldd 120a
+pshd
+ldy.s 0b
+ldd.yr 02
+call f8 8517
+leas 03
+std.s 00
+std 33a6
+pshd
+ldd.s 04
+call f8 85ce
+leas 02
+std.s 00
+std 33a8
+ldd.i 05
+pshd
+ldd.i 120e
+pshd
+ldd.i 1222
+pshd
+ldy.s 0e
+ldd.yr 04
+call f7 a1a9
+leas 06
+std.s 02
+ldd 3396
+call f8 8507
+cpd 122e
+ble 882b
+ldab.i 0a
+pshb
+ldd 122c
+pshd
+ldd.s 05
+call f8 8517
+leas 03
+std.s 02
+ldd.s 02
+std 33a0
+pshd
+tfr.d.y
+negy
+pshy
+ldd.s 04
+call f8 8640
+leas 04
+std.s 00
+ldd 3398
+pshd
+ldd.s 02
+call f8 859e
+leas 02
+std.s 00
+std 339e
+ldy 1208
+emuls
+std.s 06
+sty.s 04
+ldd.i 05
+pshd
+ldd.i 1218
+pshd
+ldd.i 1222
+pshd
+ldy.s 0e
+ldd.yr 04
+call f7 a1a9
+leas 06
+std.s 00
+std 33a2
+pshd
+sex.a.d
+tfr.a.b
+pshd
+ldy.s 04
+negy
+tfr.y.d
+pshd
+sex.a.d
+tfr.a.b
+pshd
+ldd.s 0e
+ldx.s 0c
+call f8 8655
+leas 08
+std.s 00
+std 339a
+ldab.i 0a
+pshb
+ldd.i 14
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.s 00
+ldd 3398
+pshd
+ldd.s 02
+call f8 85ce
+leas 02
+std.s 00
+ldd.s 02
+pshd
+tfr.d.y
+negy
+pshy
+ldd.s 04
+call f8 8640
+leas 04
+std.s 00
+std 3398
+ldab.i 0a
+pshb
+ldd.i 14
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.s 00
+ldd 3396
+pshd
+ldd.s 02
+call f8 85ce
+leas 02
+std.s 00
+ldd 120c
+pshd
+tfr.d.y
+negy
+pshy
+ldd.s 04
+call f8 8640
+leas 04
+std 3396
+leas 0a
+rtc
+
+@ f8 8ec4 lateral
+pshd
+leas -06
+ldd.i 05
+pshd
+ldd.i 126e
+pshd
+ldd.i 1264
+pshd
+ldd.s 13
+call f7 a1a9
+leas 06
+std.s 02
+std 33d1
+ldab.i 0a
+pshb
+ldd.s 0c
+pshd
+ldd.s 05
+call f8 8517
+leas 03
+std.s 02
+std 33cd
+ldd.i 05
+pshd
+ldd.i 1278
+pshd
+ldd.i 1264
+pshd
+ldd.s 13
+call f7 a1a9
+leas 06
+ldy.i 32
+emul
+std.s 00
+std 33d3
+ldab 33c8
+dbne.b 8f1d
+clrw.s 04
+bra 8f2b
+ldd 33c9
+pshd
+ldd.s 0d
+call f8 859e
+leas 02
+std.s 04
+movw.s.ext 0b 33c9
+ldab.i 0a
+pshb
+ldd.s 05
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.s 00
+std 33cf
+pshd
+ldd.s 04
+call f8 85ce
+leas 02
+std.s 00
+ldab.s 0f
+sex.b.y
+ldd.s 00
+emul
+std.s 00
+negw.s 00
+ldd 1282
+pshd
+tfr.d.y
+negy
+pshy
+ldd.s 04
+call f8 8640
+leas 04
+std.si 06
+leas 08
+rtc
+
+@ f8 8f72 heading
+pshd
+leas -06
+ldd.i 05
+pshd
+ldd.i 1284
+pshd
+ldd.i 1264
+pshd
+ldd.s 13
+call f7 a1a9
+leas 06
+std.s 02
+std 33db
+ldab.i 0a
+pshb
+ldd.s 0c
+pshd
+ldd.s 05
+call f8 8517
+leas 03
+std.s 02
+std 33dd
+ldd.i 05
+pshd
+ldd.i 1298
+pshd
+ldd.i 1264
+pshd
+ldd.s 13
+call f7 a1a9
+leas 06
+ldy.i 32
+emul
+std.s 00
+std 33df
+ldab 33c8
+dbne.b 8fcb
+clrw.s 04
+bra 8fd9
+ldd 33d5
+pshd
+ldd.s 0d
+call f8 859e
+leas 02
+std.s 04
+movw.s.ext 0b 33d5
+ldab.i 0a
+pshb
+ldd.s 05
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.s 04
+std 33e1
+ldd.i 05
+pshd
+ldd.i 128e
+pshd
+ldd.i 1264
+pshd
+ldd.s 13
+call f7 a1a9
+leas 06
+std.s 00
+std 33e3
+ldab.i 0a
+pshb
+ldd.s 01
+pshd
+ldd.s 0e
+call f8 8517
+leas 03
+std.s 00
+ldab.i 0a
+pshb
+ldd.i 14
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.s 00
+ldd 33d7
+pshd
+ldd.s 02
+call f8 85ce
+leas 02
+std.s 00
+ldd 12a2
+pshd
+tfr.d.y
+negy
+pshy
+ldd.s 04
+call f8 8640
+leas 04
+std.s 00
+std 33e5
+std 33d7
+ldd.s 04
+pshd
+ldd.s 04
+call f8 85ce
+leas 02
+std.s 02
+ldd.s 00
+pshd
+ldd.s 04
+call f8 85ce
+leas 02
+std.s 02
+ldab.s 0f
+sex.b.y
+ldd.s 02
+emul
+std.s 02
+ldd 12a4
+pshd
+tfr.d.y
+negy
+pshy
+ldd.s 06
+call f8 8640
+leas 04
+std.si 06
+leas 08
+rtc
+
+@ f4 ab20 mdps_header
+pshd
+leas -06
+clr.s 04
+ldab.i 08
+pshb
+ldd.i 36cc
+call f4 aada
+leas 01
+stab.s 05
+ldab 36d3
+cmpb.s 05
+lbne ac7c
+ldab 36d1
+clra
+std.s 02
+ldab 2a82
+addd.i 01
+ldx.i 100
+idivs
+cpd.s 02
+beq ab55
+ldab.i 01
+stab.s 04
+movb.ext 36d1 2a82
+ldab 36cc
+andb.i 0f
+stab 2a8c
+cmpb.i 06
+bne ab6b
+ldab.i 01
+stab.s 04
+ldab 36ce
+andb.i 0f
+tfr.b.a
+clrb
+std.s 02
+ldab 36cd
+zext.b.y
+ory.s 02
+cpy.i fff
+bne ab8b
+ldab.i 01
+stab 2a5e
+stab.s 04
+bra abeb
+ldab 36ce
+andb.i 0f
+tfr.b.a
+clrb
+std.s 02
+ldab 36cd
+zext.b.y
+ory.s 02
+sty 2a84
+ldab 36ce
+andb.i 0f
+tfr.b.a
+clrb
+std.s 02
+ldab 36cd
+zext.b.y
+ory.s 02
+cpy.i fff
+bne abbb
+ldab.i 01
+stab.s 04
+ldd 2a84
+cpd.i 800
+bls abd0
+ldab.i 01
+stab 2a86
+ldd 2a84
+addd.i f800
+bra abd9
+clr 2a86
+ldd.i 800
+subd 2a84
+std 2a84
+ldy.i 100
+emul
+tfr.y.x
+ldy.i 70cd
+jsr 4ec6
+std 2a84
+
+@ f4 ac72 mdps_tail
+ldab 44
+stab 2a83
+ldab.s 04
+bra ac80
+ldab.i 01
+stab.s 04
+dbne.b ac87
+ldab.i 01
+bra ac88
+clrb
+pshb
+ldab.i 55
+call f0 bc28
+leas 09
+rtc
+
+@ f4 a276 mdps_get
+pshd
+ldd 2a88
+std.si 00
+ldab 2a87
+stab.si 05
+puly
+rtc
+
+@ f4 a822 wheel_filter
+jsr 50b1
+ldy.i 70dd
+jsr 4de3
+ldy.i 70d9
+jsr 4d5d
+jsr 4e60
+jsr 50b1
+std.s 0c
+stx.s 0a
+ldd 2a7d
+jsr 50b1
+ldy.i 70d1
+jsr 4de3
+std.s 06
+stx.s 04
+ldd.s 0c
+ldx.s 0a
+ldy.i 70d5
+jsr 4de3
+leay.s 04
+jsr 4c64
+jsr 4e60
+std 2a7d
+clrb
+bra a7e3
+
+@ f4 a2e5 wheel_get
+ldd 2a7d
+rtc
+
+@ f4 a760 temp_rx
+pshd
+leas -03
+clr.s 01
+ldab.i 07
+pshb
+ldd.i 36bc
+call f4 ab02
+leas 01
+stab.s 02
+movb.ext.s 36c3 00
+cmpb.s 00
+bne a791
+ldab 36bf
+stab 2a94
+cmpb.i c8
+bhi a78e
+lsrb
+addb.i d8
+stab 2a95
+bra a795
+ibne.b a795
+ldab.i 01
+stab.s 01
+ldab.s 01
+dbne.b a79e
+ldab.i 01
+bra a79f
+clrb
+pshb
+ldab.i 57
+call f0 bc28
+leas 06
+rtc
+
+@ f4 ab02 temp_xor
+pshd
+pshd
+clra
+clrb
+std.s 00
+ldy.s 02
+bra ab15
+clra
+ldab.dy
+eorb.s 01
+stab.s 01
+inc.s 00
+ldab.s 00
+cmpb.s 07
+blo ab0c
+ldab.s 01
+leas 04
+rtc
+
+@ f4 9df4 temperature_get
+pshd
+pshb
+clr.s 00
+ldab 2a94
+cmpb.i c8
+bhi 9e13
+ldab.i 56
+call f0 bd6a
+cmpb.i 02
+beq 9e13
+ldab.i 57
+call f0 bd6a
+cmpb.i 02
+bne 9e1c
+clr.si 01
+ldab.s 00
+leas 03
+rtc
+ldab 2a95
+stab.si 01
+ldab.i 01
+stab.s 00
+bra 9e19
+pshd
+clr.s 00
+tfr.sp.d
+addd.i 01
+call f4 9df4
+tbeq.b 9e3c
+movb.s.s 01 00
+ldab.s 00
+puly
+rtc
+
+@ f8 84e5 sign_magnitude
+pshd
+pshb
+ldab.s 06
+blt 84f7
+ldab.i 01
+stab.s 00
+ldd.s 06
+std.si 01
+bra 8502
+bset.s 00 ff
+ldy.s 06
+negy
+sty.si 01
+ldab.s 00
+leas 03
+rtc
+
+@ f8 8507 absolute
+std.pre
+ble 850f
+ldd.s 00
+bra 8515
+ldy.s 00
+negy
+tfr.y.d
+puly
+rtc
+
+@ f8 8517 shifted_product
+pshd
+leas -04
+ldy.s 09
+emuls
+std.s 02
+sty.s 00
+leay.s 00
+jsr 503f
+ble 853d
+ldab.s 0b
+zext.b.y
+ldd.s 02
+ldx.s 00
+tbeq.y 853b
+lsrx
+rora
+rorb
+dbne.y 8534
+bra 855f
+ldab.s 0b
+zext.b.y
+ldd.s 02
+ldx.s 00
+comx
+coma
+comb
+ibne.d 854d
+inx
+tbeq.y 8557
+lsrx
+rora
+rorb
+dbne.y 8550
+comx
+coma
+comb
+ibne.d 855f
+inx
+std.s 02
+stx.s 00
+ldd.i 7fff
+pshd
+clra
+clrb
+pshd
+ldaa.i 80
+pshd
+ldd.i ffff
+pshd
+ldd.s 0a
+call f8 8655
+leas 0e
+rtc
+
+@ f8 857a product
+pshd
+leas -04
+ldy.s 09
+emuls
+std.s 02
+sty.s 00
+ldd.i 7fff
+pshd
+clra
+clrb
+pshd
+ldaa.i 80
+pshd
+ldd.i ffff
+pshd
+ldd.s 0a
+tfr.y.x
+call f8 8655
+leas 0e
+rtc
+
+@ f8 859e saturated_subtract
+pshd
+leas -08
+ldd.s 0d
+sex.d.x
+std.s 02
+stx.s 00
+ldd.s 08
+sex.d.x
+subd.s 02
+sbcx.s 00
+std.s 06
+stx.s 04
+ldd.i 7fff
+pshd
+clra
+clrb
+pshd
+ldaa.i 80
+pshd
+ldd.i ffff
+pshd
+ldd.s 0e
+call f8 8655
+leas 12
+rtc
+
+@ f8 85ce saturated_add
+pshd
+leas -08
+ldd.s 0d
+sex.d.x
+std.s 02
+stx.s 00
+ldd.s 08
+sex.d.x
+addd.s 02
+adcx.s 00
+std.s 06
+stx.s 04
+ldd.i 7fff
+pshd
+clra
+clrb
+pshd
+ldaa.i 80
+pshd
+ldd.i ffff
+pshd
+ldd.s 0e
+call f8 8655
+leas 12
+rtc
+
+@ f8 8640 clip_word
+pshd
+pshd
+cpd.s 07
+bge 864c
+ldd.s 07
+std.s 00
+bra 8652
+cpd.s 09
+ble 8652
+ldd.s 09
+leas 04
+rtc
+
+@ f8 8655 clip_long
+pshd
+pshx
+leas -04
+cpd.s 0d
+cpcx.s 0b
+bge 8668
+movw.s.s 0d 02
+ldd.s 0b
+bra 8681
+ldd.s 06
+ldx.s 04
+cpd.s 11
+cpcx.s 0f
+ble 867d
+movw.s.s 11 02
+ldd.s 0f
+bra 8681
+std.s 02
+tfr.x.d
+std.s 00
+ldd.s 02
+ldx.s 00
+leas 08
+rtc
+
+@ f8 86ba word_passthrough
+pshd
+pshd
+cpd.i 8000
+blo 86c6
+bne 86ca
+ldd.i 8000
+std.s 00
+bra 86d5
+clra
+clrb
+subd.s 02
+std.s 00
+negw.s 00
+ldd.s 00
+leas 04
+rtc
+rtc
+pshd
+pshd
+clra
+clrb
+subd.s 02
+leas 04
+rtc
+
+@ f8 86e2 convert_angle
+pshd
+leas -05
+ldd.s 0a
+call f8 86ba
+std.s 00
+pshd
+tfr.sp.d
+addd.i 04
+call f8 84e5
+leas 02
+stab.s 04
+ldd.i 26
+pshd
+ldd.i 2f12
+pshd
+ldd.i 2f5e
+pshd
+ldd.s 08
+call f7 a1a9
+leas 06
+std.s 00
+ldab.s 04
+sex.b.d
+ldy.s 00
+emul
+std.s 00
+ldab.i 0f
+pshb
+ldd.i 479f
+pshd
+ldd.s 03
+call f8 8517
+leas 03
+std.si 05
+leas 07
+rtc
+
+@ f8 8923 control_state
+clra
+clrb
+std 3396
+std 3398
+rtc
+std 3396
+clrw 3398
+rtc
+ldd 3396
+rtc
+ldd 3398
+rtc
+
+@ f8 9238 control_clear
+clra
+clrb
+std 33c9
+std 33d5
+clrw 33d7
+incb
+stab 33c8
+rtc
+
+@ f1 b52e geometry_caller
+pshd
+pshd
+ldd.s 07
+pshd
+ldd.i 23d0
+pshd
+ldd.i 23f0
+pshd
+ldd.i 23e0
+pshd
+ldd.i 23fa
+pshd
+ldab 2404
+call f1 b492
+leas 0a
+stab 242c
+ldd.s 02
+pshd
+ldd.s 09
+call f1 b411
+leas 02
+std.s 00
+ldab 2404
+cmpb.i 02
+bne b569
+ldy.s 00
+negy
+sty.s 00
+ldd.s 00
+leas 04
+rtc
+
+@ f7 ac7a candidate_pointers
+ldd.i 330c
+rtc
+ldd.i 3293
+rtc
+ldab 330b
+rtc
+ldab 3292
+rtc
+pshb
+pshd
+clrw.s 00
+ldab.s 06
+cmpb.i 02
+bhs acb4
+ldaa.s 02
+bne aca1
+ldaa.i 79
+mul
+addd.i 30af
+bra acae
+tfr.a.b
+dbne.b acb2
+ldab.s 06
+ldaa.i 79
+mul
+addd.i 31a1
+std.s 00
+bra acb4
+marker a7
+ldd.s 00
+leas 03
+rtc
+
+@ f5 9fc4 first_reference
+ldd 2ca8
+rtc
+ldd 2caa
+rtc
+ldd 2cae
+rtc
+gldd aec4
+rtc
+ldab 2ca6
+rtc
+
+@ f4 9980 second_reference
+ldd 2a35
+rtc
+ldd 2a37
+rtc
+ldd 2a3b
+rtc
+pshd
+call f9 b371
+tbeq.b 999c
+call f5 9a30
+std.s 00
+bra 99a0
+call e7 bceb
+puly
+rtc
+ldab 2a33
+rtc
+
+@ e0 833f config_a
+ldab 1377
+rtc
+@ e0 9771 config_b
+ldab 1370
+rtc
+@ f1 81ec reset_index
+clrb
+gstab ac4c
+rtc
+@ f7 b87b mode_init
+ldab.i 02
+gstab bb58
+@ f7 b7cd candidate_dispatch
+leas -04
+clra
+staa.s 03
+gldab bb58
+cmpb.i 06
+bhs b833
+lsld
+jmp.ind
+words b833 b833 b7e9 b80d b7e9 b80d
+gldab bb60
+bitb.i 01
+beq b7fd
+call f7 ac7a
+std.s 00
+call f7 acf8
+bra b807
+call f7 ac7e
+std.s 00
+call f7 ad09
+stab.s 03
+ldd.s 00
+bra b837
+gldab bb60
+bitb.i 01
+beq b822
+ldab.i 01
+call f7 af9e
+stab.s 02
+pshb
+ldab.i 01
+bra b82b
+clrb
+call f7 af9e
+stab.s 02
+pshb
+clrb
+call f7 ac8a
+leas 01
+bra b835
+clra
+clrb
+std.s 00
+
+@ f7 809a load_control
+leas -63
+clra
+clrb
+gstd bb4a
+gstd bb48
+call e0 92d4
+tstb
+lbeq 81a8
+clrb
+stab.s 00
+clra
+lsld
+leay.s 1
+ldx 11f6
+leax.x 477
+movw.dx.dy
+leay.s b
+ldx 11f6
+leax.x 481
+movw.dx.dy
+leay.s 15
+ldx 11f6
+leax.x 48b
+movw.dx.dy
+leay.s 21
+ldx 11f6
+leax.x 495
+movw.dx.dy
+leay.s 2b
+ldx 11f6
+leax.x 49f
+movw.dx.dy
+leay.s 35
+ldx 11f6
+leax.x 4a9
+movw.dx.dy
+leay.s 49
+ldx 11f6
+leax.x 4b3
+movw.dx.dy
+leay.s 53
+ldx 11f6
+leax.x 4bd
+movw.dx.dy
+inc.s 00
+ldab.s 00
+cmpb.i 05
+blo 80b3
+ldy 11f6
+movw.y.s 04c7 1f
+movw.y.s 04c9 3f
+movw.y.s 04cb 43
+movw.y.s 04cd 45
+movw.y.s 04cf 47
+ldab.y 04d1
+ldaa.i 0a
+mul
+std.s 5d
+movw.y.s 04d2 5f
+movw.y.s 04d4 61
+movw.y.s 0360 41
+clrb
+stab.s 00
+clra
+lsld
+ldy.i 2f5e
+ldx 11f6
+leax.x 04d6
+movw.dx.dy
+ldy.i 2f12
+ldx 11f6
+leax.x 0522
+movw.dx.dy
+inc.s 00
+ldab.s 00
+cmpb.i 26
+blo 8173
+tfr.sp.d
+addd.i 01
+call f8 9249
+call f8 9226
+ldab.i 01
+gstab bb47
+leas 63
+rtc
+clrb
+gstab bb47
+rtc
+
+@ f8 8900 control_copy
+tfr.d.y
+ldx.i 1206
+ldab.i 15
+movw.inc
+dbne.b 8907
+rtc
+tfr.d.y
+ldx.i 1206
+ldab.i 15
+movw.revinc
+dbne.b 8916
+rtc
+call f8 8923
+rtc
+
+@ f8 8ea9 copy_words
+pshd
+pshb
+clr.s 00
+tfr.d.y
+ldx.s 06
+bra 8ebb
+clra
+lsld
+movw.dx.dy
+inc.s 00
+ldab.s 00
+cmpb.s 08
+blo 8eb3
+leas 03
+rtc
+
+@ f8 9226 control_init
+clra
+clrb
+std 33c6
+incb
+stab 33eb
+call f8 9238
+call f8 891e
+rtc
+
+@ f8 9249 transform_record
+pshd
+leas -3a
+tfr.d.y
+ldx.i 1264
+ldab.i 31
+movw.inc
+dbne.b 9254
+tfr.sp.d
+addd.i 04
+call f8 890f
+ldy.s 3a
+movw.yr.s 42 04
+movw.yr.s 44 06
+ldd.i 071c
+std.s 30
+pshd
+tfr.sp.d
+addd.i 34
+call f8 86e2
+leas 02
+ldd.s 30
+call f8 86d9
+std.s 2e
+pshd
+tfr.sp.d
+addd.i 36
+call f8 86e2
+leas 02
+ldd.s 30
+subd.s 2e
+call f8 86ba
+std.s 30
+ldd.s 32
+subd.s 34
+std.s 2e
+ldy.i 0400
+emuls
+std.s 38
+sty.s 36
+ldd.s 30
+sex.d.x
+std.s 02
+stx.s 00
+ldd.s 38
+tfr.y.x
+leay.s 00
+jsr 4ec6
+std.s 2e
+ldab.i 0a
+pshb
+ldy.s 3b
+ldd.yr 46
+pshd
+ldd.s 31
+call f8 8517
+leas 03
+std.s 08
+ldy.s 3a
+ldd.yr 40
+pshd
+tfr.sp.d
+addd.i 0c
+call f8 86e2
+leas 02
+ldab.i 05
+pshb
+ldd.s 3b
+addd.i 48
+pshd
+tfr.sp.d
+addd.i 0f
+call f8 8ea9
+leas 03
+ldab.i 05
+pshb
+ldd.s 3b
+addd.i 52
+pshd
+tfr.sp.d
+addd.i 19
+call f8 8ea9
+leas 03
+ldab.i 05
+pshb
+ldd.s 3b
+pshd
+tfr.sp.d
+addd.i 23
+call f8 8ea9
+leas 03
+ldy.s 3a
+movw.yr.s 60 2c
+movw.yr.s 5e 2a
+tfr.sp.d
+addd.i 04
+call f8 8900
+leas 3c
+rtc
+
+@ f8 b76d first_points
+pshd
+pshd
+call f7 ac7a
+std.s 00
+ldy.s 02
+tfr.d.x
+movw.x.y 01 00
+movw.x.y 03 02
+movw.x.y 05 04
+movw.x.y 07 06
+leas 04
+rtc
+pshd
+pshd
+call f7 ac7e
+std.s 00
+ldy.s 02
+tfr.d.x
+movw.x.y 01 00
+movw.x.y 03 02
+movw.x.y 05 04
+movw.x.y 07 06
+leas 04
+rtc
+
+@ f8 b7ab second_points
+pshb
+pshd
+cmpb.i 02
+bhs b7d2
+pshb
+ldab.i 01
+call f7 ac8a
+leas 01
+std.s 00
+ldy.s 06
+tfr.d.x
+movw.x.y 01 00
+movw.x.y 03 02
+movw.x.y 05 04
+movw.x.y 07 06
+bra b7d4
+marker a7
+leas 03
+rtc
+pshb
+pshd
+cmpb.i 02
+bhs b7fd
+pshb
+clrb
+call f7 ac8a
+leas 01
+std.s 00
+ldy.s 06
+tfr.d.x
+movw.x.y 01 00
+movw.x.y 03 02
+movw.x.y 05 04
+movw.x.y 07 06
+bra b7ff
+marker a7
+leas 03
+rtc
+
+@ f7 af3f choose_point
+pshb
+pshb
+tbne.b af4a
+gldab bb50
+bra af51
+dbne.b af55
+gldab bb4f
+stab.s 00
+bra af59
+ldab.i ff
+marker a7
+puly
+rtc
+
+@ f4 9e81 inhibit_read
+ldab 2a61
+rtc
+@ f7 bcc4 inhibit
+call f4 9e81
+rtc
+@ f5 a61d alternate_flag
+gldab aec7
+rtc
+

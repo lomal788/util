@@ -1,0 +1,25 @@
+Calibration: 9 records OK
+RX table index 5: 4B1 8 36B3 F4:A9F2 OK
+F8:B22D counter_delta 21 bytes OK
+F4:A9F2 wheel_receive 212 bytes OK
+F3:9073 rear_distance 55 bytes OK
+F3:90AA rear_difference 69 bytes OK
+F3:97BD update_motion 27 bytes OK
+F3:97D8 integrate 424 bytes OK
+F4:AADA checksum 40 bytes OK
+F8:B530 signed_counters 164 bytes OK
+F3:9980 ring 165 bytes OK
+Re-encoded: 1177 bytes OK
+Delta 65025 OK
+RX 512 OK
+Pose 600 OK
+1080 sequences/steps, states: {0, 1, 2, 3, 4}
+Gain 008a4100008a4100008a41000014cf5c08210821
+1 1 0014000000140000c0000000cf5c00 [20.75, 0.0, 20.80999755859375]
+1 94 079e000007a400008000000023c800 [1950.5, 0.0, 1956.1397705078125]
+Gain 008a4100008a4100008a41000014cf5c08210821
+2 1 0029000000290000900000009eb800 [41.5625, 0.0, 41.6199951171875]
+2 47 07a1000007a400007000000023c800 [1953.4375, 0.0, 1956.1397705078125]
+Motion mixed 1500 OK
+310 chained RX -> ring -> motion -> pose incl. wrap OK 1a6d006d1a8001592a0307700f2854
+
