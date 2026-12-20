@@ -12,11 +12,17 @@ odometry.c
 diagnostic.c
 sensor_display.c
 spas_dflash.c
+boot.c
+capture.c
+can_core.c
+ultrasound.c
 check_model.c
 코드를 생성하고 있습니다...
 PASS D-Flash 32768 bytes and two 1034-byte copies of calibration 0
 PASS calibration load, odometry, gear, speed and diagnostic samples
 PASS channel 8 C1374 and display level 3 -> 7
+PASS reset, application RAM, CAN vector, dispatch and ROM scan
+PASS CAN init, TX 390, RX 4B1 and XIRQ -> ECT -> echo router
 PASS P-Flash
 PASS D-Flash
 PASS 0x505 TX
@@ -51,6 +57,8 @@ hyundai_can 0x383 OutTemp B3, OutTempSns B4
 0x350 1024 RX cases OK. Diagnostic service hooks stubbed.
 10 channels / 40 DTC records / 10 display + 10 fault injections OK
 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+PASS FD:7D54-7EFF 428 table bytes d7387fd4803450270f0eb65c5eb11568dbe295e523062c583a7419ec8f1e08d2
+PASS FD:6AA8,6B28 96 descriptor bytes
 Running Gear
 Gear PASS 1149 unique ROM bytes
 Running StockStudy
@@ -65,8 +73,15 @@ Running DiagnosticStudy
 DiagnosticStudy PASS 1040 unique ROM bytes
 Running SensorMap
 SensorMap PASS 1097 unique ROM bytes
+Running Boot
+Boot PASS 4614 unique ROM bytes
+Running CanCore
+ROM mnemonic reassembly 79 blocks 6812 bytes
+PASS 14086 C vs ROM snapshot comparisons, counts by PC {'41F9': 8, '422C': 8, '4445': 9, '4227': 256, '4207': 1792, '4711': 2048, '4514': 357, '44B3': 352, '4872': 2048, '420E': 36, 'CFC3': 2, 'CFD5': 2, 'C000': 2048, '4A47': 512, '4A13': 256, '4A2B': 256, '4A43': 256, '49FB': 256, '49E7': 256, '9333': 256, '9E88': 2048, 'A623': 1024}
+PASS 672 E5:89C2 echo router snapshots; calls and arguments {'83b6': 960, '85ef': 345, '8cb2': 214, '8d03': 212, '8d55': 215, '8da7': 212}
+CanCore PASS 6118 unique ROM bytes
 SHA256 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
-151 regions 11386 bytes before dedup
+275 regions 23064 bytes before dedup
 모듈 내용 재조립 일치 비교 시험에서 실행 모듈 내 교집합 모듈 내 합집합 앞 모듈과 합집합 중복 신규
 Gear 변속 및 진행 방향 0 1149 0 1149 0 1149
 StockStudy 센서·공간·버튼·표시 3817 3429 3270 3976 0 3976
@@ -75,10 +90,12 @@ StockStudy3 공간 탐색·차속 필터 0 3641 0 3641 458 3183
 StockStudy4 휠 펄스·위치 적분 1177 4294 1157 4314 387 3927
 DiagnosticStudy 진단 시험 상태 586 1040 508 1118 37 1081
 SensorMap 센서 DTC·거리 표시 287 1097 287 1097 183 914
-중복 제외 합계  11346 19847 10397 20796 1314 20796
+Boot 부팅·인터럽트·스케줄러 4866 4614 4614 4866 8 4858
+CanCore CAN 송수신·XIRQ·PLL 6812 6118 6115 6815 1295 5520
+중복 제외 합계  21944 29312 20082 31174 2617 31174
 image 393216 padding estimate 69167 remaining 324049
-assembled 11346 2.8854% total / 3.5013% excluding estimated padding
-test 19847 5.0474% total / 6.1247% excluding estimated padding
-both 10397 2.6441% total / 3.2085% excluding estimated padding
-union 20796 5.2887% total / 6.4175% excluding estimated padding
+assembled 21944 5.5806% total / 6.7718% excluding estimated padding
+test 29312 7.4544% total / 9.0455% excluding estimated padding
+both 20082 5.1071% total / 6.1972% excluding estimated padding
+union 31174 7.9280% total / 9.6202% excluding estimated padding
 PASS offline model, Windows x64

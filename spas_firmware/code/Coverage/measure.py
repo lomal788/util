@@ -4,7 +4,7 @@ import os,hashlib,sys,subprocess,shutil,re,tempfile
 if not __debug__:raise RuntimeError('Enable assertions')
 here=Path(__file__).resolve().parent
 root=here.parent
-suites=dict(Gear='compare_gear.py',StockStudy='rom_subset.py',StockStudy2='machine.py',StockStudy3='cpu.py',StockStudy4='cpu.py',DiagnosticStudy='cpu.py',SensorMap='sensor_cpu.py')
+suites=dict(Gear='compare_gear.py',StockStudy='rom_subset.py',StockStudy2='machine.py',StockStudy3='cpu.py',StockStudy4='cpu.py',DiagnosticStudy='cpu.py',SensorMap='sensor_cpu.py',Boot='cpu.py',CanCore='cpu.py')
 p=(root/'input/P-Flash.bin').read_bytes()
 assert hashlib.sha256(p).hexdigest()=='2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b'
 header="""import atexit as _atexit
@@ -36,6 +36,7 @@ with tempfile.TemporaryDirectory(prefix='spas_cov_') as t:
             text=text.replace('return p[offset(bank,pc-1)]','j=offset(bank,pc-1);_trace[j]=1;return p[j]')
         else:
             text=text.replace('v=p[off(pg,pc)];pc+=1','j=off(pg,pc);_trace[j]=1;v=p[j];pc+=1')
+        if name=='Boot':assert 'j=off(pg,pc);_trace[j]=1' in text
         assert '_trace[' in text
         path.write_text(header+text+('\n_flush()\n' if name=='Gear' else ''),encoding='utf8')
     for name in suites:
@@ -45,6 +46,9 @@ with tempfile.TemporaryDirectory(prefix='spas_cov_') as t:
         if result.returncode or not (work/name/'trace.dat').is_file():
             print(result.stdout.decode('utf8','replace')[-850:],result.stderr.decode('utf8','replace')[-1200:])
             raise SystemExit(1)
+        if name=="CanCore":
+            for line in result.stdout.decode("utf8","replace").splitlines():
+                if line.startswith(("PASS ","ROM mnemonic")):print(line,flush=True)
         trace=(work/name/'trace.dat').read_bytes()
         assert len(trace)==len(p) and sum(trace)>0
         bits=[m.span() for m in re.finditer(b'\x01+',trace)]

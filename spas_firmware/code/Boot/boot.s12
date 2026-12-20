@@ -1,0 +1,555 @@
+# Hex values. Fixed windows are shown at their CPU addresses.
+@ ff e2d0 reset
+lds 3fff
+movbi fd 16
+movbi ff 15
+ldx.i e2ba
+copyloop
+ldx.i 2386
+clrb
+bra e325
+std.xpost2
+cpx.i 3000
+blo e323
+movbi 7f 10
+jsr e83b
+bra e332
+
+@ ff e83b boot_select
+orcc 10
+clr 2283
+clr 21ee
+ldab.i 2
+stab 21ee
+call ff e281
+call fe 8000
+call fe 8953
+cmpb.i 1
+beq e866
+call fe 8bf2
+cmpb.i 1
+bne e870
+jsr.ptr 7ffe
+bra e870
+ldab 21ee
+andb.i f0
+orab.i 1
+stab 21ee
+clrb
+call fe 8042
+call ff e282
+ldab.i 1
+call fe 8042
+call ff e241
+clra
+clrb
+rts
+
+@ fe 8953 reset_cause
+pshb
+ldab.i fe
+stab.s 0
+ldab 37
+bitb.i 40
+bne 897e
+ldd 1000
+cpd.i a5a5
+bne 8971
+clrw 1000
+ldab.i 1
+stab.s 0
+bra 8979
+clrw 1000
+ldab.i fe
+stab.s 0
+clr 1004
+bra 8992
+clr 1003
+ldab.i ff
+stab 1004
+clrw 1000
+clr 1002
+ldab.i 40
+stab 37
+ldab.s 0
+leas 1
+rtc
+
+@ ff ead6 irq_dispatch
+ldaa f0b8
+tfr.d.x
+ldy.x
+jmp.y
+
+@ fd 4207 can_isr_entries
+clra
+clrb
+call fd 4711
+rti
+ldab 146
+andb 147
+andb.i 6
+clra
+tfr.d.y
+ldab.y 7ef8
+call fd 4872
+rti
+call fd 41f9
+rti
+call fd 46fb
+rti
+
+@ ff cdd1 application
+movb.ext 7c3e 16
+movbi 10 11
+movb.ext 7c3d 17
+movb.ext 7c3f 15
+movb.ext 7c40 121
+lds 4000
+ldaa 7c44
+staa 3c
+brclr 7c36 80 cdff
+jsr cf92
+clra
+staa 1006
+ldy.i 100e
+tfr.y.d
+lsrd
+lblo ced8
+ldx.i 3ffe
+ldy.i 80
+fill55
+ldx.i 3ffe
+ldy.i 80
+check55 cede
+ldx.i 3ffe
+ldy.i 80
+checkaa cede
+jsr 40b8
+jsr 418d
+ldd.i 3ffe
+subd.i 100
+tfr.d.x
+pshx
+ldy.i 80
+fill55
+ldx.s 0
+ldy.i 80
+check55 cf01
+ldx.s 0
+ldy.i 80
+checkaa cf01
+jsr 418d
+pulx
+tfr.x.d
+subd.i 100
+tfr.d.x
+cpd.i 1100
+blo ce9d
+bra ce55
+subd.i 100c
+lsrd
+exg.d.y
+pshy
+pshx
+fill55
+ldx.s 0
+ldy.s 2
+check55.short cf27
+ldx.s 0
+ldy.s 2
+checkaa.short cf27
+jsr 418d
+pulx
+puly
+bra cf3d
+bgnd
+nop
+andcc 7f
+stop
+ldx.i 3ffe
+ldy.i 80
+failclear
+jsr 40b8
+jsr 418d
+ldd.i 3ffe
+subd.i 100
+tfr.d.x
+lbra ce55
+ldx.s 0
+ldy.i 80
+failclear
+jsr 418d
+pulx
+tfr.x.d
+subd.i 100
+tfr.d.x
+cpd.i 1100
+lblo ce9d
+lbra ce55
+ldx.s 0
+ldy.s 2
+failclear
+jsr 418d
+pulx
+puly
+bra cf3d
+ldx.i 50d6
+copyloop
+ldx.i 3734
+clrb
+bra cf85
+std.xpost2
+cpx.i 3734
+blo cf83
+lds 4000
+jsr d017
+bra cf90
+@ ff cf92 clock_wait
+ldaa 7c33
+staa 34
+ldaa 7c34
+staa 35
+ldaa 7c35
+staa 3a
+brclr 37 8 cfa4
+ldaa.i 0
+brclr 37 8 cfa4
+inca
+cmpa.i 5
+bne cfab
+bset 39 80
+ldaa.i 10
+staa 37
+bset 38 10
+rts
+
+@ fd 40b8 port_init
+write 18 258
+write ff 25a
+zero 25b 25c 25d 25e
+stab 25f
+zero 240 242 243
+stab 244
+clr 245
+write 03 248
+write ff 24a
+zero 24b 24c 24d 24e 268
+write 3f 26a
+zero 26b 26c 26d 26e
+write ff 26f
+clr 250
+write 7c 252
+zero 253 254 255 256 260
+write ff 262
+zero 263 264 265 266
+stab 267
+clr 270
+decb
+stab 272
+zero 274 276 271
+write b0 273
+zero 275 277 278
+write ff 27a
+zero 27c 27e 0
+stab 2
+clr 1
+stab 3
+write 60 8
+write 76 9
+clr 32
+write ff 33
+write 80 1e
+zero c d
+rts
+@ fd 418d service
+write 55 3f
+write aa 3f
+brclr 8 4 41a1
+bclr 8 4
+rts
+bset 8 4
+rts
+@ ff d017 app_bridge
+call f9 8d04
+rts
+
+@ f9 8d04 timer_start
+tst 1006
+beq 8d10
+clr 1006
+bset 1006 2
+call f9 8f0e
+call f9 8f0f
+write a8 46
+write 5f 6e
+ldd 44
+std 3557
+@ f9 8d28 poll
+subd 44
+cpd.i 9c4
+blo 8d6b
+ldd 3557
+addd.i 9c4
+std 3557
+incw 1320
+ldd 1320
+ibne.d 8d47
+bset 1006 1
+inc 3556
+inc 3555
+inc 3554
+ldx.i 8fc4
+ldaa.i f9
+clrb
+std 354e
+stx 354c
+call f9 8fc4
+ldy.i 7c45
+ldab 1321
+andb.i 3
+jmp 8df0
+release 3556 3553 4
+release 3555 3552 a
+release 3554 3551 14
+select 3553 7c55
+select 3552 7c65
+select 3551 7c75
+inc 3550
+bclr 3550 fc
+ldy.i 7c85
+ldab 3550
+clra
+lsld
+lsld
+leay.dy
+movw.yr.ext 2 354e
+movw.yr.ext 0 354c
+call.ptr 354c
+ldd 3557
+jmp 8d28
+
+@ f9 8f0e init_chain
+rtc
+calls f6bd30 e09052 f0bb30 f6a382 f68000 e18188
+ldab.i 5d
+pshb
+ldab.i 74
+call f3 8a8b
+leas 1
+calls e780b1 f98000 f98250 f7b865 f882b1 f98381 f5a843 f187a2 e68000 e3809b f18002
+ldd 100a
+cpd.i c3a5
+bne 8f7c
+ldd 100c
+cpd.i 82e1
+beq 8f76
+ldd 100c
+cpd.i 281e
+bne 8f9a
+call f5 b231
+bra 8f9a
+ldab.i 40
+call f0 bd6a
+cmpb.i 2
+beq 8f8a
+call f5 b290
+ldd.i c3a5
+std 100a
+ldd.i c814
+std 100c
+calls f1800b e3ba85 e4895f f98120 f49ca6 f9883f f4b77d f68029
+zero 3559 355a 355b
+andcc bf
+andcc ef
+rtc
+@ f9 8fc4 tick
+write 55 3f
+write aa 3f
+brclr 8 4 8fd9
+bclr 8 4
+bra 8fdd
+bset 8 4
+calls f68047 f9812d f98266 f68029 f38b16 f882e9 f5a8d2
+rtc
+@ f9 8ffa slot00
+calls f6bdc9 f49d9d f6a38d f6a832 f38b1b
+rtc
+@ f9 900f slot01
+calls f982a8 e489bc f7b90d f88389 f98001 f9a996
+rtc
+@ f9 9028 slot02
+calls f6bdc9 f49d9d f6a38d f6a832 f38b1b f98012
+rtc
+@ f9 9041 slot03
+calls e489bc f98023 f4b866 f38b24 f995f0 f28042
+rtc
+@ f9 905a slot04
+calls f8b516 e2844b f5a9b5 f983ad f1802c
+rtc
+@ f9 906f slot05
+calls e285b9 f7ab55 f9b177 e181ad e090c2
+rtc
+@ f9 9084 slot06
+calls f59df5 f49029 e780b9 f0bb92
+rtc
+@ f9 9095 slot07
+calls f781b6 f49daa
+rtc
+@ f9 909e slot08
+calls f4a5b5
+rtc
+@ f9 90a3 slot09
+rtc
+@ f9 90a4 slot10
+rtc
+@ f9 90a5 slot11
+rtc
+@ f9 90a6 slot12
+rtc
+@ f9 90a7 slot13
+calls e48bb6 f7b949 f8838e f5aa26 f4a604
+rtc
+@ f9 90bc slot14
+rtc
+@ f9 90bd slot15
+rtc
+@ f9 90be slot16
+calls e090d7 f5ab19 e090c7
+rtc
+@ f9 90cb slot17
+rtc
+@ f9 90cc slot18
+rtc
+@ f9 90cd slot19
+pshb
+clr.s 0
+ldab 355a
+ibeq.b 90dc
+call f9 8e09
+stab.s 0
+ldab.s 0
+beq 90f9
+ldab 355b
+beq 90e7
+ldab.i 1
+pshb
+ldab.i 41
+call f0 bc28
+leas 1
+zero 3559 355a 355b
+leas 1
+rtc
+@ ff cfe7 fold
+pshd
+leas -1
+movb.ext.s 15 0
+ldd.s 5
+subd.s 1
+beq d00a
+exg.d.x
+ldy.s 7
+ldab.yr 0
+ldy.s 1
+movb.s.ext 9 15
+addb.i 80
+rolb
+eorb.yinc
+dbne.x d002
+ldy.s 7
+stab.yr 0
+movb.s.ext 0 15
+leas 1
+puly
+rts
+
+
+@ f9 8e09 scan_chunk
+leas -7
+ldab.i 3d
+stab.s 6
+ldab 355a
+ibne.b 8e1a
+ldab.i 1
+leas 7
+rtc
+ldab 3559
+clra
+addd.i 4000
+std.s 2
+ldab.si 2
+cmpb.i 1
+bne 8e3e
+ldab 3559
+zext.b.y
+movw.y.s 4001 0
+movw.y.s 4003 4
+bra 8e59
+cmpb.i 81
+bne 8e7c
+ldab 3559
+zext.b.y
+movw.y.s 4003 0
+movw.y.s 4005 4
+movb.y.s 4002 6
+ldab 355a
+andb.i 7f
+tfr.b.a
+clrb
+lsla
+lsla
+addd.s 0
+std.s 0
+ldd.s 4
+subd.s 0
+cpd.i 400
+bls 8e88
+ldd.s 0
+addd.i 400
+std.s 4
+inc 355a
+bra 8ebc
+write ff 355a
+write 1 355b
+bra 8ee7
+inc 355a
+ldab 3559
+zext.b.y
+ldab.y 4000
+dbne.b 8e9e
+ldab 3559
+addb.i 5
+bra 8ea3
+ldab 3559
+addb.i 7
+stab 3559
+clra
+addd.i 4000
+std.s 2
+ldab.si 2
+bne 8eb9
+write ff 355a
+bra 8ebc
+clr 355a
+ldab.s 6
+pshb
+ldd.i 355b
+pshd
+ldd.s 7
+pshd
+ldd.s 5
+jsr cfe7
+leas 5
+ldab 355a
+ibne.b 8ee3
+ldy.s 2
+ldab.yr 1
+eorb 355b
+stab 355b
+ldab.i 1
+stab.s 6
+bra 8ee5
+clr.s 6
+ldab.s 6
+leas 7
+rtc

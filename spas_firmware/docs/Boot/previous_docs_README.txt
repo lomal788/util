@@ -1,0 +1,44 @@
+# K3 YD SPAS 96880-A7000 복원 기록
+
+**현재 단계는 PC에서 원본과 비교할 수 있는 부분 복원이다.** MC9S12XEQ384용 부팅 이미지와 교체 ECU에서의 작동 검증은 아직 없다. `build` 산출물, 재조립 조각, C 배열을 ECU에 기록하지 않는다.
+
+[빌드와 검증](../code/README.md) · [검사 결과](coverage_run.txt) · [복원율 근거](Coverage/README.md) · [주소별 대조표](../code/Coverage/ranges.csv) · [CAN 분석 보고서](SPAS_report.html) · [D-Flash 전체 보기](DFlashView/D-Flash.html)
+
+## 고장 시 먼저 확인할 자료
+
+- 보관 대상은 부품 번호 96880-A7000, MCU MC9S12XEQ384, 마스크 0M12S, SPAS HKM V2.51.10으로 기록된 기판이다. [식별 필드](identity_fields.csv)와 [메모리 분포](flash_map.csv)를 함께 보관한다.
+- 상위 폴더의 `SPAS_20261220_173008_original.zip`을 원본으로 유지한다. `code/input`의 두 파일은 분석용 사본이다. 같은 드라이브에 있으므로 독립적인 재해 복구 사본은 별도로 필요하다.
+- 원본 확인은 ECU 연결 없이 `code`에서 `python -B check_inputs.py`로 수행한다. 실패하면 보관본을 덮어쓰지 말고 차이가 난 파일을 먼저 식별한다.
+- D-Flash의 물리 사본 둘이 P 파일의 0번 보정 레코드와 각각 1,034바이트 일치한다. 실제 기동 시 선택한 레코드와 중복 기록의 최신본 판정은 미확정이다. 다른 기판에서 보정·이력이 호환된다는 근거로 쓸 수 없다.
+
+| 보관물 | SHA-256 |
+|---|---|
+| 원본 ZIP | `5910cbf05bfc1d9168bb3dc520226c0c61dae5ddb295200b22440636d7a2477a` |
+| P-Flash, 393,216바이트 | `2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b` |
+| D-Flash, 32,768바이트 | `4f67a4aa248f076e4779f25913af0b26ccc48ad502658f30473b2a4c43cd2d8d` |
+
+## 기능에서 소스 찾기
+
+| 기능 | 구현 | 근거와 한계 |
+|---|---|---|
+| 기어와 실제 진행 방향 | [spas_gear.c](../code/Gear/spas_gear.c) | [변속기](Gear/README.md) |
+| 차량 보정값, 버튼, 거리 후보, 표시 | [stock_model.c](../code/StockStudy/stock_model.c) | [1차 분석](StockStudy/README.md) |
+| 초음파, 외기온, MDPS, 기하와 조향 계산 일부 | [spas_more.c](../code/StockStudy2/spas_more.c) | [2차 분석](StockStudy2/README.md) · [0x390](SPAS_390_flow.md) |
+| 공간 경계, 차속, 모드 선택 | [search.c](../code/StockStudy3/search.c) | [공간 탐색](StockStudy3/README.md) |
+| 휠 펄스, 이동량과 좌표 | [odometry.c](../code/StockStudy4/odometry.c) | [오도메트리](StockStudy4/README.md) |
+| 진단 시험 상태 | [diagnostic.c](../code/DiagnosticStudy/diagnostic.c) | [상태와 미확인 항목](DiagnosticStudy/README.md) |
+| 센서 고장 코드, 거리 표시 단계 | [sensor_display.c](../code/SensorMap/sensor_display.c) | [원본 구간 및 시험](SensorMap/README.md) · [위치표](SensorMap/sensor_map.html) |
+| D-Flash 전체 바이트 | [spas_dflash.c](../code/DFlashView/spas_dflash.c) | [페이지와 슬롯](DFlashView/README.md) |
+
+송수신 분석용 [send.dbc](send.dbc)와 [receive.dbc](receive.dbc)에는 추정 신호가 포함된다. [신호 대조표](signal_comparison.csv)를 함께 본다. 과거 분석 문서의 Analysis 경로는 현재 프로젝트의 code에 대응하며 세부 보고서는 docs 하위에 모았다.
+
+## 검증 수준
+
+7개 C 비교 시험이 실행한 원본 주소는 19,847바이트(5.05%)다. 별도로 복원 어셈블리 151개 구간의 중복 제외 11,346바이트(2.89%)가 원본과 일치했다. 이 두 수치에는 겹치는 주소가 있다. C와 원본의 모든 입출력 일치 또는 기능 완성도를 뜻하지 않는다. D-Flash 32 KiB는 원본 바이트와 일치하는 배열로 따로 보존했다.
+
+## 교체 ECU용으로 남은 항목
+
+1. 리셋 이후 시작 코드, 메모리 뱅크, 인터럽트 벡터와 실제 주기 작업 순서를 확인한다. 지금의 통합 시험은 PC에서 임의로 정한 호출 순서를 사용한다.
+2. 하드웨어 초기화, 타이머, 통신 및 센서 입출력과 누락된 함수, 보정값 선택 및 비휘발성 데이터 처리 경로를 확인한다.
+3. 통신 끊김, 입력 이상, 시간 초과, 감시 타이머 및 안전 복귀 조건은 전체 실행 경로에서 검증되지 않았다. 기존 비교 시험에는 외부 호출 결과를 대신 입력하는 부분이 있다.
+4. 대상 MCU용 도구와 메모리 배치, 전체 이미지 검증 및 독립적인 시험대에서의 하드웨어 검증이 남았다. 이 프로젝트의 시험 통과만으로 실제 조향 장치를 대체할 수 없다.

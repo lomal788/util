@@ -1,0 +1,16 @@
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.25
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+boot.c
+capture.c
+코드를 생성하고 있습니다...
+   boot.lib 라이브러리 및 boot.exp 개체를 생성하고 있습니다.
+45 blocks, reassembled bytes 4866
+reset copy and 27 entry decisions OK
+application initialization, 48 blocks, four simulated RAM errors OK
+116 dispatch stubs, 4 direct entries and 256 CAN wrapper cases OK
+24 init-chain call orders OK
+5000 scheduler comparisons, 20 slots OK
+ROM scan 304 chunks match, expected 5D
+1944 ECT RAM comparisons OK

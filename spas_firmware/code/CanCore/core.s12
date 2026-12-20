@@ -1,0 +1,3052 @@
+
+@ FD41F9 wake
+41F9 call 4ADD FD
+41FD ldab.i 80
+41FF stab 144
+4202 call 9DF3 F4
+4206 rtc
+
+@ FD4207 irq
+4207 clra
+4208 clrb
+4209 call 4711 FD
+420D rti
+420E ldab 146
+4211 andb 147
+4214 andb.i 06
+4216 clra
+4217 tfr 46
+4219 ldab.x EA 7EF8
+421D call 4872 FD
+4221 rti
+4222 call 41F9 FD
+4226 rti
+4227 call 46FB FD
+422B rti
+
+@ FD422C init
+422C pshd
+422D leas 9B
+422F std 3722
+4232 beq 423A
+4234 ldab.i 06
+4236 call 911E F9
+423A ldd.x 85
+423C beq 4244
+423E ldab.i 06
+4240 call 911E F9
+4244 ldab.i 01
+4246 stab 140
+4249 brclr 141 01 4249
+424E ldd.x 85
+4250 ldy.i 16
+4253 emul
+4254 tfr 46
+4256 ldab.x EA 7EAD
+425A orab.i 80
+425C stab 141
+425F ldx.i 142
+4262 ldd.x 85
+4264 ldy.i 16
+4267 emul
+4268 tfr 56
+426A tfr 45
+426C movb.xx E2 7EAE 40
+4272 ldx.i 143
+4275 ldd.x 85
+4277 ldy.i 16
+427A emul
+427B tfr 56
+427D tfr 45
+427F movb.xx E2 7EAF 40
+4285 ldx.i 14B
+4288 ldd.x 85
+428A ldy.i 16
+428D emul
+428E tfr 56
+4290 tfr 45
+4292 movb.xx E2 7EB1 40
+4298 ldx.i 150
+429B ldd.x 85
+429D ldy.i 16
+42A0 emul
+42A1 tfr 56
+42A3 tfr 45
+42A5 movb.xx E2 7EB2 40
+42AB ldx.i 151
+42AE ldd.x 85
+42B0 ldy.i 16
+42B3 emul
+42B4 tfr 56
+42B6 tfr 45
+42B8 movb.xx E2 7EB3 40
+42BE ldx.i 152
+42C1 ldd.x 85
+42C3 ldy.i 16
+42C6 emul
+42C7 tfr 56
+42C9 tfr 45
+42CB movb.xx E2 7EB4 40
+42D1 ldx.i 153
+42D4 ldd.x 85
+42D6 ldy.i 16
+42D9 emul
+42DA tfr 56
+42DC tfr 45
+42DE movb.xx E2 7EB5 40
+42E4 ldx.i 154
+42E7 ldd.x 85
+42E9 ldy.i 16
+42EC emul
+42ED tfr 56
+42EF tfr 45
+42F1 movb.xx E2 7EB6 40
+42F7 ldx.i 155
+42FA ldd.x 85
+42FC ldy.i 16
+42FF emul
+4300 tfr 56
+4302 tfr 45
+4304 movb.xx E2 7EB7 40
+430A ldx.i 156
+430D ldd.x 85
+430F ldy.i 16
+4312 emul
+4313 tfr 56
+4315 tfr 45
+4317 movb.xx E2 7EB8 40
+431D ldx.i 157
+4320 ldd.x 85
+4322 ldy.i 16
+4325 emul
+4326 tfr 56
+4328 tfr 45
+432A movb.xx E2 7EB9 40
+4330 ldx.i 158
+4333 ldd.x 85
+4335 ldy.i 16
+4338 emul
+4339 tfr 56
+433B tfr 45
+433D movb.xx E2 7EBA 40
+4343 ldx.i 159
+4346 ldd.x 85
+4348 ldy.i 16
+434B emul
+434C tfr 56
+434E tfr 45
+4350 movb.xx E2 7EBB 40
+4356 ldx.i 15A
+4359 ldd.x 85
+435B ldy.i 16
+435E emul
+435F tfr 56
+4361 tfr 45
+4363 movb.xx E2 7EBC 40
+4369 ldx.i 15B
+436C ldd.x 85
+436E ldy.i 16
+4371 emul
+4372 tfr 56
+4374 tfr 45
+4376 movb.xx E2 7EBD 40
+437C ldx.i 15C
+437F ldd.x 85
+4381 ldy.i 16
+4384 emul
+4385 tfr 56
+4387 tfr 45
+4389 movb.xx E2 7EBE 40
+438F ldx.i 15D
+4392 ldd.x 85
+4394 ldy.i 16
+4397 emul
+4398 tfr 56
+439A tfr 45
+439C movb.xx E2 7EBF 40
+43A2 ldx.i 15E
+43A5 ldd.x 85
+43A7 ldy.i 16
+43AA emul
+43AB tfr 56
+43AD tfr 45
+43AF movb.xx E2 7EC0 40
+43B5 ldx.i 15F
+43B8 ldd.x 85
+43BA ldy.i 16
+43BD emul
+43BE tfr 56
+43C0 tfr 45
+43C2 movb.xx E2 7EC1 40
+43C8 ldd 3714
+43CB loop 24 43D3
+43CE clr 3725
+43D1 bra 43D6
+43D3 clr 147
+43D6 bclr 140 01
+43DA ldd.x 85
+43DC ldy.i 16
+43DF emul
+43E0 tfr 46
+43E2 ldab.x EA 7EAC
+43E6 andb.i FE
+43E8 stab 140
+43EB brset 141 01 43EB
+43F0 ldy.i 01
+43F3 sty.x 80
+43F5 dey
+43F6 sty.x 83
+43F8 ldd.i FFFF
+43FB lsly
+43FD std.x EA 3728
+4401 incw.x 80
+4404 ldy.x 80
+4406 cpy.i 02
+4409 blo 43F5
+440B ldd.i 02
+440E std.x 80
+4410 incw.x 80
+4413 ldd.x 80
+4415 cpd.i 04
+4418 blo 4410
+441A clrw.x 80
+441D clr.x 82
+441F bset.x 82 C5
+4422 ldd 3714
+4425 loop 24 442F
+4428 ldab.i C5
+442A stab 3724
+442D bra 4434
+442F ldab.i C5
+4431 stab 145
+4434 incw.x 80
+4437 beq 441D
+4439 ldd.i 01
+443C pshd
+443D clrb
+443E call 884F F9
+4442 leas 89
+4444 rtc
+
+@ FD4445 start
+4445 pshd
+4446 call 8000 F8
+444A clry
+444C clr.x EA 372E
+4450 iny
+4451 cpy.i 02
+4454 blo 444C
+4456 sty.x 80
+4458 clry
+445A clr.x EA 3730
+445E iny
+445F cpy.i 02
+4462 blo 445A
+4464 clry
+4466 sty.x 80
+4468 ldy.x 80
+446A lsly
+446C clrw.x EA 3714
+4471 ldd.i 164
+4474 std.x EA 372C
+4478 incw.x 80
+447B beq 4468
+447D clra
+447E staa 3716
+4481 clrb
+4482 std 371A
+4485 std 3726
+4488 clr 3717
+448B call 449B FD
+448F clra
+4490 clrb
+4491 call 422C FD
+4495 bset 3716 05
+4499 puly
+449A rtc
+
+@ FD449B clear_queue
+449B pshd
+449C clry
+449E sty.x 80
+44A0 lsly
+44A2 clrw.x EA 3718
+44A7 incw.x 80
+44AA ldy.x 80
+44AC cpy.i 01
+44AF blt 44A0
+44B1 puly
+44B2 rtc
+
+@ FD44B3 cancel
+44B3 pshd
+44B4 leas 99
+44B6 cpd.i 0B
+44B9 bhs 4511
+44BB tfr 74
+44BD addd.i 06
+44C0 call 80D2 F8
+44C4 ldy.x 87
+44C6 tfr 64
+44C8 lsrd
+44C9 lsrd
+44CA lsrd
+44CB lsrd
+44CC std.x 84
+44CE tfr 64
+44D0 andb.i 0F
+44D2 clra
+44D3 tfr 46
+44D5 sty.x 80
+44D7 lsly
+44D9 ldx.x EA 7EC2
+44DD ldy.x 84
+44DF lsly
+44E1 andx.x EA 3718
+44E6 beq 44FE
+44E8 ldy.x 84
+44EA lsly
+44EC lsld
+44ED tfr 45
+44EF ldx.x E2 7EC2
+44F3 comx
+44F5 andx.x EA 3718
+44FA stx.x EA 3718
+44FE ldd 3728
+4501 cpd.x 87
+4503 bne 450B
+4505 ldd.i FFFE
+4508 std 3728
+450B ldab.x 86
+450D call 80DD F8
+4511 leas 89
+4513 rtc
+
+@ FD4514 request
+4514 pshd
+4515 leas 9A
+4517 cpd.i 0B
+451A blo 4522
+451C ldab.i 02
+451E call 911E F9
+4522 brset 3716 01 4529
+4527 bra 456B
+4529 ldy.x 86
+452B ldab.x EA 7DB7
+452F andb 3717
+4532 beq 4539
+4534 ldab.i 02
+4536 leas 88
+4538 rtc
+4539 brclr 141 02 4544
+453E ldab.i 12
+4540 call 911E F9
+4544 brclr 141 01 454F
+4549 ldab.i 14
+454B call 911E F9
+454F ldd.i 01
+4552 std.x 80
+4554 clrw.x 82
+4557 tfr 74
+4559 addd.i 04
+455C call 80D2 F8
+4560 brset 3716 01 456E
+4565 ldab.x 84
+4567 call 80DD F8
+456B clrb
+456C bra 4536
+456E ldy.x 82
+4570 lsly
+4572 ldd.x EA 3728
+4576 loop 84 45A8
+4579 ldx.x 86
+457B tfr 54
+457D lsrd
+457E lsrd
+457F lsrd
+4580 lsrd
+4581 std.x 82
+4583 tfr 54
+4585 andb.i 0F
+4587 clra
+4588 std.x 80
+458A ldy.x 82
+458C lsly
+458E lsld
+458F tfr 45
+4591 ldx.x E2 7EC2
+4595 orx.x EA 3718
+459A stx.x EA 3718
+459E ldab.x 84
+45A0 call 80DD F8
+45A4 ldab.i 01
+45A6 bra 45C5
+45A8 ldy.x 82
+45AA lsly
+45AC ldd.x EA 3728
+45B0 loop A4 45BE
+45B3 ldy.x 80
+45B5 ldab.x EA 7EF5
+45B9 andb 146
+45BC bne 45C8
+45BE ldab.x 84
+45C0 call 80DD F8
+45C4 clrb
+45C5 leas 88
+45C7 rtc
+45C8 ldy.x 82
+45CA lsly
+45CC movw.xx 86 EA 3728
+45D2 ldab.x 84
+45D4 call 80DD F8
+45D8 ldd.x 86
+45DA pshd
+45DB ldd.x 82
+45DD call 45E7 FD
+45E1 leas 82
+45E3 stab.x 85
+45E5 bra 45C5
+
+@ FD45E7 mailbox
+45E7 pshd
+45E8 leas 96
+45EA ldd.x 8F
+45EC cpd.i 0B
+45EF blo 45F7
+45F1 ldab.i C1
+45F3 call 911E F9
+45F7 ldd.x 8A
+45F9 cpd.i 02
+45FC blo 4604
+45FE ldab.i C3
+4600 call 911E F9
+4604 ldy.x 8A
+4606 dey
+4607 sty.x 84
+4609 ldy.x 8A
+460B ldab.x EA 7EF5
+460F andb 146
+4612 bne 461A
+4614 ldab.i 80
+4616 call 911E F9
+461A ldy.i 14A
+461D ldx.x 8A
+461F movb.xx E2 7EF5 40
+4625 ldy.i 170
+4628 ldx.x 8F
+462A lslx
+462C movw.xx E2 7D54 40
+4632 ldab.i 02
+4634 stab 17D
+4637 ldy.i 17C
+463A ldx.x 8F
+463C movb.xx E2 7D6A 40
+4642 ldy.x 8F
+4644 lsly
+4646 ldd.x EA 7D75
+464A std.x 82
+464C beq 4676
+464E tfr 74
+4650 addd.i 06
+4653 call 80D2 F8
+4657 ldy.i 174
+465A sty.x 87
+465C ldx.x 82
+465E stx.x 82
+4660 ldd.i 07
+4663 std.x 80
+4665 ldd.x 80
+4667 movb.xx E6 EE
+466B decw.x 80
+466E bge 4665
+4670 ldab.x 86
+4672 call 80DD F8
+4676 tfr 74
+4678 addd.i 06
+467B call 80D2 F8
+467F ldy.x 84
+4681 lsly
+4683 ldd.x EA 3728
+4687 cpd.x 8F
+4689 bne 46CA
+468B brclr 3716 01 46CA
+4690 ldy.i 146
+4693 ldx.x 8A
+4695 movb.xx E2 7EF5 40
+469B ldab.i 04
+469D stab 14A
+46A0 ldd 3714
+46A3 ldy.x 8A
+46A5 loop 24 46B4
+46A8 ldab.x EA 7EF5
+46AC orab 3725
+46AF stab 3725
+46B2 bra 46BE
+46B4 ldab.x EA 7EF5
+46B8 orab 147
+46BB stab 147
+46BE ldd.x 84
+46C0 call 8850 F9
+46C4 ldab.i 01
+46C6 stab.x 89
+46C8 bra 46F0
+46CA clr.x 89
+46CC ldy.x 84
+46CE lsly
+46D0 ldd.x EA 3728
+46D4 cpd.x 8F
+46D6 beq 46E5
+46D8 ldd.x EA 3728
+46DC loop 84 46E5
+46DF ldab.i C0
+46E1 call 911E F9
+46E5 ldd.i FFFF
+46E8 ldy.x 84
+46EA lsly
+46EC std.x EA 3728
+46F0 ldab.x 86
+46F2 call 80DD F8
+46F6 ldab.x 89
+46F8 leas 8C
+46FA rtc
+
+@ FD46FB errors
+46FB brset 144 0C 4702
+4700 bra 470B
+4702 brclr 144 40 470B
+4707 call 881F F9
+470B ldab.i 42
+470D stab 144
+4710 rtc
+
+@ FD4711 receive
+4711 pshd
+4712 leas 98
+4714 ldab 161
+4717 andb.i 10
+4719 cmpb.i 10
+471B beq 4790
+471D ldd.i 371A
+4720 std.x 82
+4722 ldy.i 160
+4725 sty 371C
+4728 ldd.i 164
+472B std 371E
+472E std 372C
+4731 ldd.i FFFF
+4734 std 3720
+4737 ldab.x 41
+4739 bitb.i 18
+473B bne 4790
+473D ldd.i 371A
+4740 call 911B F9
+4744 loop 41 4790
+4747 ldy.x 82
+4749 ldx.x EB 02
+474D andx.i FFE0
+4751 stx.x 84
+4753 clry
+4755 sty.x 80
+4757 lsly
+4759 ldd.x EA 7DD8
+475D cpd.x 84
+475F beq 476B
+4761 incw.x 80
+4764 ldy.x 80
+4766 cpy.i 0E
+4769 blo 4757
+476B ldd.x 80
+476D cpd.i 0E
+4770 bhs 478A
+4772 ldx.x 82
+4774 std.x 06
+4776 call 4798 FD
+477A loop 21 4790
+477D ldab.i 01
+477F stab 144
+4782 ldd.x 80
+4784 call 482D FD
+4788 bra 4795
+478A ldd.x 82
+478C call 911A F9
+4790 ldab.i 01
+4792 stab 144
+4795 leas 8A
+4797 rtc
+
+@ FD4798 store
+4798 leas 9C
+479A ldd.i 371A
+479D std.x 81
+479F ldy 371C
+47A2 ldab.x 4C
+47A4 andb.i 0F
+47A6 stab.x 80
+47A8 ldy 3720
+47AB ldab.x EA 7DF4
+47AF cmpb.x 80
+47B1 bhi 47BD
+47B3 ldd.i 371A
+47B6 call A3D2 F4
+47BA loop 01 47C1
+47BD clrb
+47BE leas 84
+47C0 rtc
+47C1 ldy.x 81
+47C3 ldx.x 46
+47C5 lslx
+47C7 lslx
+47C9 ldd.x E2 7E1E
+47CD bne 47D5
+47CF ldd.x E2 7E20
+47D3 beq 47F1
+47D5 ldy.i 3732
+47D8 ldx.x 81
+47DA movw.xx 06 40
+47DE ldd.x 81
+47E0 tfr 46
+47E2 ldx.x 46
+47E4 lslx
+47E6 lslx
+47E8 call.ptr E3 7E1E
+47EC loop 61 47F1
+47EF bra 47BD
+47F1 ldy.x 81
+47F3 ldx.x 46
+47F5 lslx
+47F7 ldd.x E2 7E02
+47FB beq 4829
+47FD tfr 74
+47FF addd.i 03
+4802 call 80D2 F8
+4806 ldy.x 81
+4808 ldx.x 46
+480A ldab.x E2 7DF4
+480E clra
+480F lslx
+4811 ldy.x E2 7E02
+4815 ldx.x 81
+4817 ldx.x 04
+4819 loop 44 4823
+481C movb.xx 30 70
+4820 loop 24 481C
+4823 ldab.x 83
+4825 call 80DD F8
+4829 ldab.i 01
+482B bra 47BE
+
+@ FD482D dispatch
+482D pshd
+482E pshb
+482F tfr 74
+4831 call 80D2 F8
+4835 ldy.x 81
+4837 ldab.x EA 7E8E
+483B tfr 96
+483D ldx.x 81
+483F ldab.x E2 7E9C
+4843 orab.x EA 372E
+4847 stab.x EA 372E
+484B ldab.x 80
+484D call 80DD F8
+4851 ldy.x 81
+4853 lsly
+4855 lsly
+4857 ldd.x EA 7E56
+485B bne 4863
+485D ldd.x EA 7E58
+4861 beq 486F
+4863 ldd.x 81
+4865 tfr 46
+4867 lsly
+4869 lsly
+486B call.ptr EB 7E56
+486F leas 83
+4871 rtc
+
+@ FD4872 complete
+4872 pshd
+4873 leas 97
+4875 tfr 46
+4877 dey
+4878 sty.x 87
+487A ldd.x 89
+487C cpd.i FF
+487F lbeq 49DB
+4883 tfr 46
+4885 ldab.x EA 7EF5
+4889 comb
+488A andb 147
+488D stab 147
+4890 ldy.i 14A
+4893 ldx.x 89
+4895 movb.xx E2 7EF5 40
+489B ldy.x 87
+489D lsly
+489F ldd.x EA 3728
+48A3 std.x 84
+48A5 loop A4 48B1
+48A8 ldab.i C0
+48AA call 911E F9
+48AE jmp 49DB
+48B1 ldd.x 87
+48B3 call 8851 F9
+48B7 ldd.x 84
+48B9 cpd.i FFFE
+48BC beq 4901
+48BE tfr 74
+48C0 addd.i 06
+48C3 call 80D2 F8
+48C7 ldy.x 84
+48C9 ldab.x EA 7DC2
+48CD tfr 96
+48CF ldx.x 84
+48D1 ldab.x E2 7DCD
+48D5 orab.x EA 3730
+48D9 stab.x EA 3730
+48DD ldab.x 86
+48DF call 80DD F8
+48E3 ldy.x 84
+48E5 lsly
+48E7 lsly
+48E9 ldd.x EA 7D8B
+48ED bne 48F5
+48EF ldd.x EA 7D8D
+48F3 beq 4901
+48F5 ldd.x 84
+48F7 tfr 46
+48F9 lsly
+48FB lsly
+48FD call.ptr EB 7D8B
+4901 tfr 74
+4903 addd.i 06
+4906 call 80D2 F8
+490A clry
+490C sty.x 82
+490E ldy.x 82
+4910 lsly
+4912 ldd.x EA 3718
+4916 std.x 80
+4918 lbeq 49C3
+491C ldab.x 86
+491E call 80DD F8
+4922 ldd.x 80
+4924 bita.i FF
+4926 beq 494C
+4928 bita.i F0
+492A tfr 84
+492C beq 493F
+492E lsrb
+492F lsrb
+4930 lsrb
+4931 lsrb
+4932 tfr 46
+4934 ldab.x EA 7EE2
+4938 tfr 14
+493A addd.i 0C
+493D bra 4969
+493F tfr 46
+4941 ldab.x EA 7EE2
+4945 tfr 14
+4947 addd.i 08
+494A bra 4969
+494C bitb.i F0
+494E beq 4961
+4950 lsrd
+4951 lsrd
+4952 lsrd
+4953 lsrd
+4954 tfr 46
+4956 ldab.x EA 7EE2
+495A tfr 14
+495C addd.i 04
+495F bra 4969
+4961 tfr 46
+4963 ldab.x EA 7EE2
+4967 tfr 14
+4969 std.x 80
+496B ldd.x 82
+496D lsld
+496E lsld
+496F lsld
+4970 lsld
+4971 addd.x 80
+4973 std.x 84
+4975 tfr 74
+4977 addd.i 06
+497A call 80D2 F8
+497E ldy.x 80
+4980 lsly
+4982 ldx.x EA 7EC2
+4986 ldy.x 82
+4988 lsly
+498A andx.x EA 3718
+498F beq 49CA
+4991 ldy.x 82
+4993 lsly
+4995 ldx.x 80
+4997 lslx
+4999 ldx.x E2 7EC2
+499D comx
+499F andx.x EA 3718
+49A4 stx.x EA 3718
+49A8 ldab.x 86
+49AA call 80DD F8
+49AE ldd.x 84
+49B0 ldy.x 87
+49B2 lsly
+49B4 std.x EA 3728
+49B8 pshd
+49B9 ldd.x 8B
+49BB call 45E7 FD
+49BF leas 82
+49C1 bra 49DB
+49C3 decw.x 82
+49C6 lbge 490E
+49CA ldd.i FFFF
+49CD ldy.x 87
+49CF lsly
+49D1 std.x EA 3728
+49D5 ldab.x 86
+49D7 call 80DD F8
+49DB ldab 14A
+49DE comb
+49DF andb.i 06
+49E1 stab 14A
+49E4 leas 8B
+49E6 rtc
+
+@ FD49E7 enable
+49E7 pshb
+49E8 tfr 74
+49EA call 80D2 F8
+49EE bset 3716 01
+49F2 ldab.x 80
+49F4 call 80DD F8
+49F8 leas 81
+49FA rtc
+
+@ FD49FB disable
+49FB pshb
+49FC tfr 74
+49FE call 80D2 F8
+4A02 bclr 3716 01
+4A06 ldab.x 80
+4A08 call 80DD F8
+4A0C call 449B FD
+4A10 leas 81
+4A12 rtc
+
+@ FD4A13 mask_set
+4A13 pshb
+4A14 pshb
+4A15 tfr 74
+4A17 call 80D2 F8
+4A1B ldab.x 81
+4A1D orab 3717
+4A20 stab 3717
+4A23 ldab.x 80
+4A25 call 80DD F8
+4A29 puly
+4A2A rtc
+
+@ FD4A2B mask_keep
+4A2B pshb
+4A2C pshb
+4A2D tfr 74
+4A2F call 80D2 F8
+4A33 ldab.x 81
+4A35 andb 3717
+4A38 stab 3717
+4A3B ldab.x 80
+4A3D call 80DD F8
+4A41 puly
+4A42 rtc
+
+@ FD4A43 mask_get
+4A43 ldab 3717
+4A46 rtc
+
+@ FD4A47 status
+4A47 brclr 141 02 4A52
+4A4C ldab 3716
+4A4F orab.i 80
+4A51 rtc
+4A52 brclr 141 01 4A5D
+4A57 ldab 3716
+4A5A orab.i 02
+4A5C rtc
+4A5D brset 144 0C 4A64
+4A62 bra 4A6A
+4A64 ldab 3716
+4A67 orab.i 40
+4A69 rtc
+4A6A ldab 144
+4A6D andb.i 0C
+4A6F cmpb.i 08
+4A71 beq 4A7C
+4A73 ldab 144
+4A76 andb.i 30
+4A78 cmpb.i 20
+4A7A bne 4A82
+4A7C ldab 3716
+4A7F orab.i 20
+4A81 rtc
+4A82 ldab 144
+4A85 andb.i 0C
+4A87 cmpb.i 04
+4A89 beq 4A94
+4A8B ldab 144
+4A8E andb.i 30
+4A90 cmpb.i 10
+4A92 bne 4A9A
+4A94 ldab 3716
+4A97 orab.i 10
+4A99 rtc
+4A9A ldab 3716
+4A9D andb.i 01
+4A9F rtc
+
+@ FD4ADD wake_ack
+4ADD pshb
+4ADE ldd 3726
+4AE1 beq 4AE9
+4AE3 ldab.i 11
+4AE5 call 911E F9
+4AE9 bclr 140 02
+4AED brset 141 02 4AED
+4AF2 brclr 141 02 4AFC
+4AF7 clrb
+4AF8 stab.x 80
+4AFA bra 4AFE
+4AFC ldab.i 01
+4AFE leas 81
+4B00 rtc
+
+@ F9881F error_transition
+881F ldab 351F
+8822 cmpb.i 03
+8824 bne 883A
+8826 call 49FB FD
+882A clra
+882B clrb
+882C call 422C FD
+8830 ldab.i 01
+8832 stab 3519
+8835 ldab.i 04
+8837 stab 3518
+883A call 9109 F9
+883E rtc
+
+@ F9884B confirm
+884B ldab 351F
+884E rtc
+884F rtc
+8850 rtc
+8851 ldab 3519
+8854 loop 21 8867
+8857 clr 3519
+885A clr 351C
+885D clr 351B
+8860 clr 351A
+8863 call 9108 F9
+8867 rtc
+
+@ F99108 state_read
+9108 rtc
+9109 pshb
+910A call 884B F9
+910E leas 81
+9110 rtc
+
+@ F9911A filter
+911A rtc
+911B ldab.i 01
+911D rtc
+911E rtc
+
+@ F49E88 publish390
+9E88 leas 9D
+9E8A movb 2A8D 36D8
+9E90 call A69F F9
+9E94 bclr 36D4 0F
+9E98 andb.i 0F
+9E9A orab 36D4
+9E9D stab 36D4
+9EA0 call A6E5 F9
+9EA4 std.x 80
+9EA6 stab 36D5
+9EA9 staa 36D6
+9EAC call A68F F9
+9EB0 lslb
+9EB1 lslb
+9EB2 lslb
+9EB3 lslb
+9EB4 bclr 36D4 30
+9EB8 andb.i 30
+9EBA orab 36D4
+9EBD stab 36D4
+9EC0 ldab.i 08
+9EC2 pshb
+9EC3 ldd.i 36D4
+9EC6 call AADA F4
+9ECA leas 81
+9ECC stab.x 82
+9ECE stab 36DB
+9ED1 ldd.i 0A
+9ED4 call 4514 FD
+9ED8 loop 21 9EEA
+9EDB ldab 2A8D
+9EDE cmpb.i FF
+9EE0 bhs 9EE7
+9EE2 inc 2A8D
+9EE5 bra 9EEA
+9EE7 clr 2A8D
+9EEA leas 83
+9EEC rtc
+
+@ F4A623 publish505
+A623 ldd.i 09
+A626 call 4514 FD
+A62A rtc
+
+@ F9A68F mode
+A68F ldab 1332
+A692 andb.i 04
+A694 lsrb
+A695 lsrb
+A696 rtc
+
+@ F9A69F status390
+A69F pshb
+A6A0 brset 1332 04 A6AC
+A6A5 call B31C F9
+A6A9 leas 81
+A6AB rtc
+A6AC ldab 1333
+A6AF clra
+A6B0 cmpb.i 0A
+A6B2 bhs A6DF
+A6B4 lsld
+A6B5 jmp.x FF
+
+@ F9A6B7 mode_vectors
+A6B7 vector A6CB
+A6B9 vector A6CB
+A6BB vector A6CB
+A6BD vector A6CB
+A6BF vector A6CD
+A6C1 vector A6D1
+A6C3 vector A6D1
+A6C5 vector A6D5
+A6C7 vector A6DB
+A6C9 vector A6D7
+
+@ F9A6CB mode_cases
+A6CB bra A6DF
+A6CD ldab.i 04
+A6CF bra A6E1
+A6D1 ldab.i 05
+A6D3 bra A6E1
+A6D5 bra A6DF
+A6D7 ldab.i 07
+A6D9 bra A6E1
+A6DB ldab.i 06
+A6DD bra A6E1
+A6DF ldab.i 03
+A6E1 stab.x 80
+A6E3 bra A6A9
+
+@ F9A6E5 sample
+A6E5 pshd
+A6E6 brset 1332 04 A6F3
+A6EB call 82F9 F7
+A6EF std.x 80
+A6F1 bra A6FA
+A6F3 ldd 1334
+A6F6 ldy.i 0A
+A6F9 emul
+A6FA puly
+A6FB rtc
+
+@ F9B31C status_read
+B31C call A248 F9
+B320 rtc
+
+@ F9A248 status_byte
+A248 ldab 35AD
+A24B rtc
+
+@ F99333 ultrasound_init
+9333 pshd
+9334 brset 25A 08 933B
+9339 bgnd
+933A nop
+933B brset 258 08 9342
+9340 bgnd
+9341 nop
+9342 movb.xe 85 3576
+9347 movw.xe 86 3574
+934C movw.xe 88 3572
+9351 clra
+9352 clrb
+9353 std 3570
+9356 std 356E
+9359 movw.xe 80 357C
+935E ldd.i 1768
+9361 std 3578
+9364 clrb
+9365 stab.d 26
+9367 ldd.i 1761
+936A std 357E
+936D clrw 1024
+9371 ldab.i 51
+9373 stab 3581
+9376 ldab.i FF
+9378 stab 02
+937B clr 00
+937E stab 24A
+9381 clr 248
+9384 stab 244
+9387 clr 245
+938A bset 305 20
+938E bset 302 08
+9392 bset 301 08
+9396 ldab.i 60
+9398 stab 309
+939B ldd.i 1400
+939E std 316
+93A1 ldd.i 13FF
+93A4 std 31E
+93A7 bset 300 08
+93AB puly
+93AC rtc
+
+@ F88000 counters
+8000 clr 3386
+8003 clrw 3384
+8007 rtc
+
+@ F49C51 tx_diag
+9C51 clrb
+9C52 pshb
+9C53 ldab.i 47
+9C55 call BC28 F0
+9C59 leas 81
+9C5B rtc
+
+@ F4A3BE tx_callbacks
+A3BE call 9C51 F4
+A3C2 rtc
+A3C3 call 9C51 F4
+A3C7 rtc
+A3C8 call 9C51 F4
+A3CC rtc
+A3CD call 9C51 F4
+A3D1 rtc
+
+@ F4A3D2 gate
+A3D2 pshd
+A3D3 pshb
+A3D4 tfr 46
+A3D6 ldd.x 46
+A3D8 cpd.i 0E
+A3DB bhs A454
+A3DD lsld
+A3DE jmp.x FF
+
+@ F4A3E0 gate_vectors
+A3E0 vector A3FC
+A3E2 vector A3FC
+A3E4 vector A3FE
+A3E6 vector A402
+A3E8 vector A44E
+A3EA vector A417
+A3EC vector A44E
+A3EE vector A425
+A3F0 vector A44E
+A3F2 vector A429
+A3F4 vector A42D
+A3F6 vector A431
+A3F8 vector A44A
+A3FA vector A446
+
+@ F4A3FC gate_cases
+A3FC bra A44E
+A3FE ldab.i 4A
+A400 bra A419
+A402 ldab.i 4C
+A404 pshb
+A405 pshb
+A406 ldd.x 83
+A408 call A45D F4
+A40C leas 82
+A40E stab.x 80
+A410 ldab.i 01
+A412 stab 116F
+A415 bra A458
+A417 ldab.i 4E
+A419 pshb
+A41A pshb
+A41B ldd.x 83
+A41D call A45D F4
+A421 leas 82
+A423 bra A450
+A425 ldab.i 52
+A427 bra A419
+A429 ldab.i 54
+A42B bra A419
+A42D ldab.i 56
+A42F bra A419
+A431 ldab.i 5A
+A433 pshb
+A434 pshb
+A435 ldd.x 83
+A437 call A45D F4
+A43B leas 82
+A43D stab.x 80
+A43F ldab.i 01
+A441 stab 1170
+A444 bra A458
+A446 ldab.i 5C
+A448 bra A419
+A44A ldab.i 58
+A44C bra A419
+A44E ldab.i 01
+A450 stab.x 80
+A452 bra A458
+A454 clr.x 80
+A456 bgnd
+A457 nop
+A458 ldab.x 80
+A45A leas 83
+A45C rtc
+
+@ F4A45D length
+A45D pshd
+A45E pshb
+A45F tfr 46
+A461 ldy.x 42
+A463 ldab.x 4C
+A465 andb.i 0F
+A467 ldy.x 81
+A469 ldy.x 46
+A46B cmpb.x EA 7DF4
+A46F bhs A47A
+A471 clr.x 80
+A473 ldab.i 01
+A475 pshb
+A476 ldab.x 88
+A478 bra A48D
+A47A ldab.i 01
+A47C stab.x 80
+A47E clrb
+A47F pshb
+A480 ldab.x 88
+A482 call BC28 F0
+A486 leas 81
+A488 ldab.i 01
+A48A pshb
+A48B ldab.x 87
+A48D call BC28 F0
+A491 leas 81
+A493 ldab.i 01
+A495 pshb
+A496 ldab.i 49
+A498 call BC28 F0
+A49C leas 81
+A49E ldab.x 80
+A4A0 leas 83
+A4A2 rtc
+
+@ F4A6B7 gear
+A6B7 ldab 36AC
+A6BA andb.i 0F
+A6BC cmpb.i 09
+A6BE beq A6F5
+A6C0 ldab 36AC
+A6C3 andb.i 0F
+A6C5 cmpb.i 0A
+A6C7 beq A6F5
+A6C9 ldab 36AC
+A6CC andb.i 0F
+A6CE cmpb.i 0B
+A6D0 beq A6F5
+A6D2 ldab 36AC
+A6D5 andb.i 0F
+A6D7 cmpb.i 0C
+A6D9 beq A6F5
+A6DB ldab 36AC
+A6DE andb.i 0F
+A6E0 cmpb.i 0D
+A6E2 beq A6F5
+A6E4 ldab 36AC
+A6E7 andb.i 0F
+A6E9 cmpb.i 0E
+A6EB beq A6F5
+A6ED ldab 36AC
+A6F0 andb.i 0F
+A6F2 stab 2A60
+A6F5 call 92D4 E0
+A6F9 loop 21 A716
+A6FC call 9775 E0
+A700 loop 21 A716
+A703 ldab 36AC
+A706 andb.i 0F
+A708 cmpb.i 07
+A70A bne A713
+A70C ldab.i 01
+A70E stab 2A7F
+A711 bra A716
+A713 clr 2A7F
+A716 brset 36AC 0F A71D
+A71B bra A721
+A71D ldab.i 01
+A71F bra A722
+A721 clrb
+A722 pshb
+A723 ldab.i 53
+A725 call BC28 F0
+A729 leas 81
+A72B ldab.i 01
+A72D stab 2A62
+A730 rtc
+
+@ F4A731 reverse
+A731 call 92D4 E0
+A735 loop 21 A74A
+A738 call 9775 E0
+A73C loop 61 A74A
+A73F ldab 36B2
+A742 andb.i 18
+A744 lsrb
+A745 lsrb
+A746 lsrb
+A747 stab 2A7F
+A74A clrb
+A74B stab 2A62
+A74E brset 36B2 18 A755
+A753 bra A756
+A755 incb
+A756 pshb
+A757 ldab.i 4B
+A759 call BC28 F0
+A75D leas 81
+A75F rtc
+
+@ F4A760 temperature
+A760 pshd
+A761 leas 9D
+A763 clr.x 81
+A765 ldab.i 07
+A767 pshb
+A768 ldd.i 36BC
+A76B call AB02 F4
+A76F leas 81
+A771 stab.x 82
+A773 movb.ex 80 36C3
+A778 cmpb.x 80
+A77A bne A791
+A77C ldab 36BF
+A77F stab 2A94
+A782 cmpb.i C8
+A784 bhi A78E
+A786 lsrb
+A787 addb.i D8
+A789 stab 2A95
+A78C bra A795
+A78E loop A1 A795
+A791 ldab.i 01
+A793 stab.x 81
+A795 ldab.x 81
+A797 loop 21 A79E
+A79A ldab.i 01
+A79C bra A79F
+A79E clrb
+A79F pshb
+A7A0 ldab.i 57
+A7A2 call BC28 F0
+A7A6 leas 86
+A7A8 rtc
+
+@ F4A7A9 wheels
+A7A9 pshd
+A7AA leas 92
+A7AC ldab 3681
+A7AF andb.i 0F
+A7B1 tfr 10
+A7B3 clrb
+A7B4 std.x 86
+A7B6 ldab 3680
+A7B9 clra
+A7BA tfr 46
+A7BC ory.x 86
+A7BF cpy.i FFF
+A7C2 beq A7DE
+A7C4 ldab 3682
+A7C7 ldaa.i 10
+A7C9 mul
+A7CA std.x 86
+A7CC ldab 3681
+A7CF lsrb
+A7D0 lsrb
+A7D1 lsrb
+A7D2 lsrb
+A7D3 clra
+A7D4 tfr 46
+A7D6 ory.x 86
+A7D9 cpy.i FFF
+A7DC bne A7EE
+A7DE ldab.i 01
+A7E0 stab 2A5F
+A7E3 pshb
+A7E4 ldab.i 59
+A7E6 call BC28 F0
+A7EA leas F0 11
+A7ED rtc
+A7EE ldab 3682
+A7F1 ldaa.i 10
+A7F3 mul
+A7F4 std.x 86
+A7F6 ldab 3681
+A7F9 lsrb
+A7FA lsrb
+A7FB lsrb
+A7FC lsrb
+A7FD tfr 96
+A7FF ory.x 86
+A802 clrx
+A804 sty.x 84
+A806 stx.x 82
+A808 ldab 3681
+A80B andb.i 0F
+A80D tfr 10
+A80F clrb
+A810 std.x 80
+A812 ldab 3680
+A815 orab.x 81
+A817 addd.x 84
+A819 adex.x 82
+A81C lsrx
+A81E rora
+A81F rorb
+A820 std.x 88
+A822 jsr 50B1
+A825 ldy.i 70DD
+A828 jsr 4DE3
+A82B ldy.i 70D9
+A82E jsr 4D5D
+A831 jsr 4E60
+A834 jsr 50B1
+A837 std.x 8C
+A839 stx.x 8A
+A83B ldd 2A7D
+A83E jsr 50B1
+A841 ldy.i 70D1
+A844 jsr 4DE3
+A847 std.x 86
+A849 stx.x 84
+A84B ldd.x 8C
+A84D ldx.x 8A
+A84F ldy.i 70D5
+A852 jsr 4DE3
+A855 leay 84
+A857 jsr 4C64
+A85A jsr 4E60
+A85D std 2A7D
+A860 clrb
+A861 bra A7E3
+
+@ F4A863 frame220
+A863 pshd
+A864 leas 9D
+A866 clra
+A867 staa.x 82
+A869 brset 36C7 40 A8BB
+A86E ldab 36C7
+A871 andb.i 07
+A873 tfr 10
+A875 clrb
+A876 std.x 80
+A878 ldab 36C6
+A87B clra
+A87C tfr 46
+A87E ory.x 80
+A881 cpy.i 7FF
+A884 blo A88F
+A886 ldab.i 01
+A888 stab 2A5F
+A88B stab.x 82
+A88D bra A8BB
+A88F ldab 36C7
+A892 andb.i 07
+A894 tfr 10
+A896 clrb
+A897 std.x 80
+A899 ldab 36C6
+A89C tfr 96
+A89E ory.x 80
+A8A1 leay EA FC01
+A8A5 tfr 64
+A8A7 lsld
+A8A8 lsld
+A8A9 lsld
+A8AA lsld
+A8AB lsld
+A8AC ldx.i 64
+A8AF idivs
+A8B1 stx 2A74
+A8B4 ldab.i 01
+A8B6 stab 2A73
+A8B9 bra A8BE
+A8BB clr 2A73
+A8BE brset 36CB 40 A916
+A8C3 ldab 36CB
+A8C6 andb.i 1F
+A8C8 tfr 10
+A8CA clrb
+A8CB std.x 80
+A8CD ldab 36CA
+A8D0 clra
+A8D1 tfr 46
+A8D3 ory.x 80
+A8D6 cpy.i 1FFF
+A8D9 blo A8E4
+A8DB ldab.i 01
+A8DD stab 2A5F
+A8E0 stab.x 82
+A8E2 bra A916
+A8E4 ldab 36CB
+A8E7 andb.i 1F
+A8E9 tfr 10
+A8EB clrb
+A8EC std.x 80
+A8EE ldab 36CA
+A8F1 tfr 96
+A8F3 ory.x 80
+A8F6 sty 2A8E
+A8F9 tfr 64
+A8FB cpd.i FFF
+A8FE blo A908
+A900 clr 2A90
+A903 addd.i F001
+A906 bra A913
+A908 ldab.i 01
+A90A stab 2A90
+A90D ldd.i FFF
+A910 subd 2A8E
+A913 std 2A8E
+A916 ldab.x 82
+A918 loop 21 A91F
+A91B ldab.i 01
+A91D bra A920
+A91F clrb
+A920 pshb
+A921 ldab.i 5B
+A923 call BC28 F0
+A927 leas 86
+A929 rtc
+
+@ F4A92A frame153
+A92A pshd
+A92B leas 9B
+A92D clr.x 83
+A92F ldab 3694
+A932 rolb
+A933 rolb
+A934 rolb
+A935 andb.i 01
+A937 stab.x 82
+A939 ldab 3694
+A93C andb.i 02
+A93E lsrb
+A93F stab.x 81
+A941 ldab 3693
+A944 rolb
+A945 rolb
+A946 andb.i 01
+A948 stab.x 80
+A94A ldab 3694
+A94D andb.i 04
+A94F lsrb
+A950 lsrb
+A951 orab.x 80
+A953 orab.x 81
+A955 orab.x 82
+A957 stab 2A7C
+A95A ldab.i 08
+A95C pshb
+A95D ldd.i 3693
+A960 call AADA F4
+A964 leas 81
+A966 ldab 3699
+A969 lsrb
+A96A lsrb
+A96B lsrb
+A96C lsrb
+A96D clra
+A96E std.x 81
+A970 ldab 2A93
+A973 addd.i 01
+A976 ldx.i 10
+A979 idivs
+A97B cpd.x 81
+A97D ldab 3699
+A980 lsrb
+A981 lsrb
+A982 lsrb
+A983 lsrb
+A984 stab 2A93
+A987 brclr 3693 80 A990
+A98C ldab.i 01
+A98E stab.x 83
+A990 ldab.x 83
+A992 loop 21 A99C
+A995 ldab.i 01
+A997 pshb
+A998 ldab.i 5D
+A99A bra A9AA
+A99C clrb
+A99D pshb
+A99E ldab.i 5D
+A9A0 call BC28 F0
+A9A4 leas 81
+A9A6 clrb
+A9A7 pshb
+A9A8 ldab.i 4D
+A9AA call BC28 F0
+A9AE leas 88
+A9B0 rtc
+
+@ F4A9B1 frame580
+A9B1 pshd
+A9B2 pshb
+A9B3 ldab 36BB
+A9B6 andb.i 04
+A9B8 lsrb
+A9B9 lsrb
+A9BA stab.x 80
+A9BC ldab 36BB
+A9BF andb.i 01
+A9C1 orab.x 80
+A9C3 stab 2A79
+A9C6 brclr 36BB 01 A9D2
+A9CB ldab.i 01
+A9CD pshb
+A9CE ldab.i 4D
+A9D0 bra A9E0
+A9D2 clrb
+A9D3 pshb
+A9D4 ldab.i 4D
+A9D6 call BC28 F0
+A9DA leas 81
+A9DC clrb
+A9DD pshb
+A9DE ldab.i 5D
+A9E0 call BC28 F0
+A9E4 leas 84
+A9E6 rtc
+
+@ F4A9E7 frame428
+A9E7 ldab 1179
+A9EA cmpb.i FF
+A9EC bhs A9F1
+A9EE inc 1179
+A9F1 rtc
+
+@ F4A9F2 pulses
+A9F2 pshd
+A9F3 pshd
+A9F4 clr.x 80
+A9F6 ldab.i 08
+A9F8 pshb
+A9F9 ldd.i 36B3
+A9FC call AADA F4
+AA00 leas 81
+AA02 stab.x 81
+AA04 ldab 36BA
+AA07 cmpb.x 81
+AA09 lbne AAB0
+AA0D ldd 44
+AA10 std 2A66
+AA13 ldab 44
+AA16 stab 2A63
+AA19 ldab 36B3
+AA1C cmpb.i FF
+AA1E bne AA29
+AA20 ldab.i 01
+AA22 stab.x 80
+AA24 stab 2A5F
+AA27 bra AA31
+AA29 clra
+AA2A std 2A6E
+AA2D bset 2A49 01
+AA31 ldab 36B4
+AA34 cmpb.i FF
+AA36 bne AA41
+AA38 ldab.i 01
+AA3A stab.x 80
+AA3C stab 2A5F
+AA3F bra AA49
+AA41 clra
+AA42 std 2A6C
+AA45 bset 2A49 02
+AA49 ldab 36B5
+AA4C cmpb.i FF
+AA4E bne AA59
+AA50 ldab.i 01
+AA52 stab.x 80
+AA54 stab 2A5F
+AA57 bra AA61
+AA59 clra
+AA5A std 2A6A
+AA5D bset 2A49 04
+AA61 ldab 36B6
+AA64 cmpb.i FF
+AA66 bne AA71
+AA68 ldab.i 01
+AA6A stab.x 80
+AA6C stab 2A5F
+AA6F bra AA79
+AA71 clra
+AA72 std 2A68
+AA75 bset 2A49 08
+AA79 ldab 36B7
+AA7C andb.i 30
+AA7E lsrb
+AA7F lsrb
+AA80 lsrb
+AA81 lsrb
+AA82 stab 2A65
+AA85 brset 36B7 30 AA8C
+AA8A bra AA93
+AA8C ldab.i 01
+AA8E stab.x 80
+AA90 stab 2A5F
+AA93 ldab 36B7
+AA96 rolb
+AA97 rolb
+AA98 rolb
+AA99 andb.i 03
+AA9B stab 2A64
+AA9E brset 36B7 C0 AAA7
+AAA3 ldab.x 80
+AAA5 bra AAB4
+AAA7 ldab.i 01
+AAA9 stab.x 80
+AAAB stab 2A5F
+AAAE bra AAB4
+AAB0 ldab.i 01
+AAB2 stab.x 80
+AAB4 loop 21 AABB
+AAB7 ldab.i 01
+AAB9 bra AABC
+AABB clrb
+AABC pshb
+AABD ldab.i 4F
+AABF call BC28 F0
+AAC3 leas 85
+AAC5 rtc
+
+@ F4AAC6 frame47f
+AAC6 ldab 367A
+AAC9 andb.i 1C
+AACB lsrb
+AACC lsrb
+AACD stab 2A4B
+AAD0 rtc
+
+@ F4AAD1 frame4f1
+AAD1 ldab 3679
+AAD4 andb.i 01
+AAD6 stab 2A4A
+AAD9 rtc
+
+@ F4AADA sum
+AADA pshd
+AADB leas 9C
+AADD clra
+AADE clrb
+AADF std.x 82
+AAE1 bra AAEF
+AAE3 ldy.x 84
+AAE5 ldab.x 82
+AAE7 ldab.x EE
+AAE9 addb.x 83
+AAEB stab.x 83
+AAED inc.x 82
+AAEF ldab.x 82
+AAF1 clra
+AAF2 std.x 80
+AAF4 ldab.x 89
+AAF6 tfr 46
+AAF8 dey
+AAF9 cpy.x 80
+AAFB bgt AAE3
+AAFD ldab.x 83
+AAFF leas 86
+AB01 rtc
+
+@ F4AB02 xor
+AB02 pshd
+AB03 pshd
+AB04 clra
+AB05 clrb
+AB06 std.x 80
+AB08 ldy.x 82
+AB0A bra AB15
+AB0C clra
+AB0D ldab.x EE
+AB0F eorb.x 81
+AB11 stab.x 81
+AB13 inc.x 80
+AB15 ldab.x 80
+AB17 cmpb.x 87
+AB19 blo AB0C
+AB1B ldab.x 81
+AB1D leas 84
+AB1F rtc
+
+@ F4AB20 mdps
+AB20 pshd
+AB21 leas 9A
+AB23 clr.x 84
+AB25 ldab.i 08
+AB27 pshb
+AB28 ldd.i 36CC
+AB2B call AADA F4
+AB2F leas 81
+AB31 stab.x 85
+AB33 ldab 36D3
+AB36 cmpb.x 85
+AB38 lbne AC7C
+AB3C ldab 36D1
+AB3F clra
+AB40 std.x 82
+AB42 ldab 2A82
+AB45 addd.i 01
+AB48 ldx.i 100
+AB4B idivs
+AB4D cpd.x 82
+AB4F beq AB55
+AB51 ldab.i 01
+AB53 stab.x 84
+AB55 movb 36D1 2A82
+AB5B ldab 36CC
+AB5E andb.i 0F
+AB60 stab 2A8C
+AB63 cmpb.i 06
+AB65 bne AB6B
+AB67 ldab.i 01
+AB69 stab.x 84
+AB6B ldab 36CE
+AB6E andb.i 0F
+AB70 tfr 10
+AB72 clrb
+AB73 std.x 82
+AB75 ldab 36CD
+AB78 tfr 96
+AB7A ory.x 82
+AB7D cpy.i FFF
+AB80 bne AB8B
+AB82 ldab.i 01
+AB84 stab 2A5E
+AB87 stab.x 84
+AB89 bra ABEB
+AB8B ldab 36CE
+AB8E andb.i 0F
+AB90 tfr 10
+AB92 clrb
+AB93 std.x 82
+AB95 ldab 36CD
+AB98 tfr 96
+AB9A ory.x 82
+AB9D sty 2A84
+ABA0 ldab 36CE
+ABA3 andb.i 0F
+ABA5 tfr 10
+ABA7 clrb
+ABA8 std.x 82
+ABAA ldab 36CD
+ABAD tfr 96
+ABAF ory.x 82
+ABB2 cpy.i FFF
+ABB5 bne ABBB
+ABB7 ldab.i 01
+ABB9 stab.x 84
+ABBB ldd 2A84
+ABBE cpd.i 800
+ABC1 bls ABD0
+ABC3 ldab.i 01
+ABC5 stab 2A86
+ABC8 ldd 2A84
+ABCB addd.i F800
+ABCE bra ABD9
+ABD0 clr 2A86
+ABD3 ldd.i 800
+ABD6 subd 2A84
+ABD9 std 2A84
+ABDC ldy.i 100
+ABDF emul
+ABE0 tfr 65
+ABE2 ldy.i 70CD
+ABE5 jsr 4EC6
+ABE8 std 2A84
+ABEB ldaa 36D0
+ABEE clrb
+ABEF std.x 82
+ABF1 ldab 36CF
+ABF4 clra
+ABF5 tfr 46
+ABF7 ory.x 82
+ABFA cpy.i 7FFF
+ABFD bne AC06
+ABFF ldab.i 01
+AC01 stab 2A5E
+AC04 bra AC7E
+AC06 ldaa 36D0
+AC09 clrb
+AC0A std.x 82
+AC0C ldab 36CF
+AC0F orab.x 83
+AC11 ldx.i 0A
+AC14 idivs
+AC16 stx 2A8A
+AC19 ldaa 36D0
+AC1C clrb
+AC1D std.x 82
+AC1F ldab 36CF
+AC22 clra
+AC23 tfr 46
+AC25 ory.x 82
+AC28 cpy.i 7FFF
+AC2B bhi AC40
+AC2D staa 2A87
+AC30 ldaa 36D0
+AC33 clrb
+AC34 std.x 82
+AC36 ldab 36CF
+AC39 tfr 96
+AC3B ory.x 82
+AC3E bra AC60
+AC40 ldab.i 01
+AC42 stab 2A87
+AC45 ldaa 36D0
+AC48 clrb
+AC49 std.x 82
+AC4B ldab 36CF
+AC4E orab.x 83
+AC50 tsta
+AC51 bpl AC33
+AC53 clrb
+AC54 std.x 80
+AC56 ldab 36CF
+AC59 tfr 96
+AC5B ory.x 80
+AC5E negy
+AC60 sty 2A88
+AC63 lslw 2A88
+AC67 ldd 2A88
+AC6A ldx.i 03
+AC6D idiv
+AC6F stx 2A88
+AC72 ldab 44
+AC75 stab 2A83
+AC78 ldab.x 84
+AC7A bra AC80
+AC7C ldab.i 01
+AC7E stab.x 84
+AC80 loop 21 AC87
+AC83 ldab.i 01
+AC85 bra AC88
+AC87 clrb
+AC88 pshb
+AC89 ldab.i 55
+AC8B call BC28 F0
+AC8F leas 89
+AC91 rtc
+
+@ E092D4 ready
+92D4 ldab 136A
+92D7 rtc
+
+@ E09775 config
+9775 ldab 1371
+9778 rtc
+
+@ FFC000 xirq
+C000 leas F1 EE
+C003 ldd 359A
+C006 lbne C464
+C00A ldab.d 30
+C00C decb
+C00D cmpb.i 06
+C00F lbhs C448
+C013 lsld
+C014 jmp.x FF
+
+@ FFC016 xirq_vectors
+C016 vector C022
+C018 vector C34F
+C01A vector C368
+C01C vector C371
+C01E vector C3BC
+C020 vector C3F1
+
+@ FFC022 phase1
+C022 bclr 4C FF
+C026 call 8374 E5
+C02A decb
+C02B lbne C340
+C02F leay 8B
+C031 movw.ex 40 7C95
+C036 leay 8D
+C038 movw.ex 40 7C97
+C03D clr.x 8F
+C03F ldy 357A
+C042 movb.xx 49 84
+C046 movb.xx 4A 86
+C04A movb.xx 4D 85
+C04E movb.xx 4E 87
+C052 ldx.x 46
+C054 andx.d 27
+C057 stx.x F0 10
+C05A ldd 357E
+C05D bne C061
+C05F bgnd
+C060 nop
+C061 ldd 3574
+C064 bne C068
+C066 bgnd
+C067 nop
+C068 ldd 3572
+C06B bne C06F
+C06D bgnd
+C06E nop
+C06F ldab 15C6
+C072 bitb.i 01
+C074 beq C0E2
+C076 tsty
+C078 beq C0E2
+C07A ldd.x 40
+C07C beq C0E2
+C07E ldy 357E
+C081 brclr.x 40 40 C0E2
+C085 ldab.i 01
+C087 stab.x 8F
+C089 ldy 356E
+C08C andy.x F0 10
+C090 sty.x 82
+C092 beq C0E2
+C094 ldab.x 84
+C096 cmpb.i 20
+C098 bhs C0BB
+C09A ldy 3572
+C09D clra
+C09E lsld
+C09F ldx.x EE
+C0A1 andx.x 82
+C0A4 beq C0A9
+C0A6 bset.x 8B 02
+C0A9 ldab.x 86
+C0AB cmpb.i 20
+C0AD bhs C0BB
+C0AF clra
+C0B0 lsld
+C0B1 ldx.x EE
+C0B3 andx.x 82
+C0B6 beq C0BB
+C0B8 bset.x 8C 02
+C0BB ldab.x 85
+C0BD cmpb.i 20
+C0BF bhs C0E2
+C0C1 ldy 3572
+C0C4 clra
+C0C5 lsld
+C0C6 ldx.x EE
+C0C8 andx.x 82
+C0CB beq C0D0
+C0CD bset.x 8D 02
+C0D0 ldab.x 87
+C0D2 cmpb.i 20
+C0D4 bhs C0E2
+C0D6 clra
+C0D7 lsld
+C0D8 ldx.x EE
+C0DA andx.x 82
+C0DD beq C0E2
+C0DF bset.x 8E 02
+C0E2 ldy 357E
+C0E5 brclr.x 40 40 C103
+C0E9 bclr.x 40 C0
+C0EC inc 1026
+C0EF ldab.d 26
+C0F1 cmpb.i 03
+C0F3 blo C0F8
+C0F5 clrb
+C0F6 stab.d 26
+C0F8 ldaa.i 47
+C0FA mul
+C0FB addd.i 1761
+C0FE tfr 46
+C100 sty 357E
+C103 ldab.x 40
+C105 bitb.i 80
+C107 lbeq C1EC
+C10B bset.x 40 40
+C10E ldab.x 40
+C110 andb.i 0F
+C112 stab.d 2D
+C114 movb.xx 41 8A
+C118 movb.xe 42 102B
+C11D movw.xe 43 1029
+C122 movw.xe 45 1027
+C127 ldab.x 8A
+C129 clra
+C12A addb.d 2B
+C12C rola
+C12D cpd.i FA
+C130 ble C134
+C132 bgnd
+C133 nop
+C134 ldab.x 8A
+C136 bne C13A
+C138 bgnd
+C139 nop
+C13A ldab.d 2B
+C13C bne C140
+C13E bgnd
+C13F nop
+C140 ldab.d 26
+C142 cmpb.i 03
+C144 blo C148
+C146 bgnd
+C147 nop
+C148 ldab.d 2D
+C14A ldaa.i 12
+C14C mul
+C14D addd 357C
+C150 tfr 46
+C152 sty 357A
+C155 ldab.x 48
+C157 orab 01
+C15A stab 01
+C15D ldab.x 48
+C15F stab 03
+C162 stab 01
+C165 ldaa.x 8A
+C167 clrb
+C168 std.x 80
+C16A lsrw.x 80
+C16D ldx.x 44
+C16F beq C18E
+C171 ldd.x 80
+C173 cpd.i 225
+C176 bhi C17A
+C178 bgnd
+C179 nop
+C17A addd.i FDDE
+C17D std 316
+C180 ldd.x 80
+C182 addd.i FDDD
+C185 std 31E
+C188 ldab.i 02
+C18A stab.d 30
+C18C bra C1F8
+C18E ldx.x 42
+C190 beq C1AF
+C192 ldd.x 80
+C194 cpd.i 9F
+C197 bhi C19B
+C199 bgnd
+C19A nop
+C19B addd.i FF64
+C19E std 316
+C1A1 ldd.x 80
+C1A3 addd.i FF63
+C1A6 std 31E
+C1A9 ldab.i 04
+C1AB stab.d 30
+C1AD bra C1F8
+C1AF ldy.x 40
+C1B1 beq C1D7
+C1B3 ldd.x 80
+C1B5 cpd.i 9F
+C1B8 bhi C1BC
+C1BA bgnd
+C1BB nop
+C1BC subb 3581
+C1BF sbca.i 00
+C1C1 std 316
+C1C4 ldd.x 80
+C1C6 subb 3581
+C1C9 sbca.i 00
+C1CB addd.i FFFF
+C1CE std 31E
+C1D1 ldab.i 05
+C1D3 stab.d 30
+C1D5 bra C1F8
+C1D7 ldaa.i 14
+C1D9 std 316
+C1DC ldd.i 13FF
+C1DF std 31E
+C1E2 ldd 44
+C1E5 ldx 357E
+C1E8 std.x 01
+C1EA bra C1F8
+C1EC ldd.i 1400
+C1EF std 316
+C1F2 ldd.i 13FF
+C1F5 std 31E
+C1F8 ldab.x 8F
+C1FA decb
+C1FB lbne C4D0
+C1FF ldy 3570
+C202 andy.x F0 10
+C206 sty.x 82
+C208 beq C258
+C20A ldab.x 84
+C20C cmpb.i 20
+C20E bhs C231
+C210 ldy 3572
+C213 clra
+C214 lsld
+C215 ldx.x EE
+C217 andx.x 82
+C21A beq C21F
+C21C bset.x 8B 01
+C21F ldab.x 86
+C221 cmpb.i 20
+C223 bhs C231
+C225 clra
+C226 lsld
+C227 ldx.x EE
+C229 andx.x 82
+C22C beq C231
+C22E bset.x 8C 01
+C231 ldab.x 85
+C233 cmpb.i 20
+C235 bhs C258
+C237 ldy 3572
+C23A clra
+C23B lsld
+C23C ldx.x EE
+C23E andx.x 82
+C241 beq C246
+C243 bset.x 8D 01
+C246 ldab.x 87
+C248 cmpb.i 20
+C24A bhs C258
+C24C clra
+C24D lsld
+C24E ldx.x EE
+C250 andx.x 82
+C253 beq C258
+C255 bset.x 8E 01
+C258 ldab.x 84
+C25A cmpb.i 20
+C25C bhs C2C6
+C25E ldy 3572
+C261 clra
+C262 lsld
+C263 ldd.x EE
+C265 bne C269
+C267 bgnd
+C268 nop
+C269 ldy 3574
+C26C ldab.x 84
+C26E clra
+C26F ldab.x EE
+C271 lsld
+C272 addd.i 3582
+C275 std.x 88
+C277 ldy 3572
+C27A ldab.x 84
+C27C clra
+C27D lsld
+C27E ldx.x EE
+C280 andx.d 27
+C283 beq C290
+C285 ldd.x 88
+C287 pshd
+C288 ldab.x 8D
+C28A call 93AD F9
+C28E leas 82
+C290 ldab.x 86
+C292 cmpb.i 20
+C294 bhs C2C6
+C296 ldy 3572
+C299 clra
+C29A lsld
+C29B ldd.x EE
+C29D beq C2C6
+C29F ldy 3574
+C2A2 ldab.x 86
+C2A4 clra
+C2A5 ldab.x EE
+C2A7 lsld
+C2A8 addd.i 3582
+C2AB std.x 88
+C2AD ldy 3572
+C2B0 ldab.x 86
+C2B2 clra
+C2B3 lsld
+C2B4 ldx.x EE
+C2B6 andx.d 27
+C2B9 beq C2C6
+C2BB ldd.x 88
+C2BD pshd
+C2BE ldab.x 8E
+C2C0 call 93AD F9
+C2C4 leas 82
+C2C6 ldab.x 85
+C2C8 cmpb.i 20
+C2CA lbhs C4D0
+C2CE ldy 3572
+C2D1 clra
+C2D2 lsld
+C2D3 ldd.x EE
+C2D5 bne C2D9
+C2D7 bgnd
+C2D8 nop
+C2D9 ldy 3574
+C2DC ldab.x 85
+C2DE clra
+C2DF ldab.x EE
+C2E1 lsld
+C2E2 addd.i 3582
+C2E5 std.x 88
+C2E7 ldy 3572
+C2EA ldab.x 85
+C2EC clra
+C2ED lsld
+C2EE ldx.x EE
+C2F0 andx.d 27
+C2F3 beq C300
+C2F5 ldd.x 88
+C2F7 pshd
+C2F8 ldab.x 8F
+C2FA call 93AD F9
+C2FE leas 82
+C300 ldab.x 87
+C302 cmpb.i 20
+C304 lbhs C4D0
+C308 ldy 3572
+C30B clra
+C30C lsld
+C30D ldd.x EE
+C30F lbeq C4D0
+C313 ldy 3574
+C316 ldab.x 87
+C318 clra
+C319 ldab.x EE
+C31B lsld
+C31C addd.i 3582
+C31F std.x 88
+C321 ldy 3572
+C324 ldab.x 87
+C326 clra
+C327 lsld
+C328 ldx.x EE
+C32A andx.d 27
+C32D lbeq C4D0
+C331 ldd.x 88
+C333 pshd
+C334 ldab.x F0 10
+C337 call 93AD F9
+C33B leas 82
+C33D jmp C4D0
+C340 ldd.i 1400
+C343 std 316
+C346 ldd.i 13FF
+C349 std 31E
+C34C jmp C4D0
+
+@ FFC34F phase2
+C34F ldy 357A
+C352 ldx.x 44
+C354 andx.d 29
+C357 stx.d 24
+C359 movb 1025 00
+C35F movb 1024 248
+C365 jmp C4C3
+
+@ FFC368 phase3
+C368 clr 00
+C36B clr 248
+C36E jmp C4E3
+
+@ FFC371 phase4
+C371 ldy 357A
+C374 brclr 1839 02 C37D
+C379 ldx.x 44
+C37B bra C382
+C37D ldx.x 42
+C37F orx.x 44
+C382 andx.d 29
+C385 stx.d 24
+C387 movb 1025 00
+C38D movb 1024 248
+C393 ldd.x 40
+C395 beq C3AD
+C397 ldd.i 9C
+C39A subb 3581
+C39D sbca.i 00
+C39F std 316
+C3A2 ldd.i 9B
+C3A5 subb 3581
+C3A8 sbca.i 00
+C3AA jmp C4CA
+C3AD ldd.i 9C
+C3B0 std 316
+C3B3 decb
+C3B4 std 31E
+C3B7 ldab.i 06
+C3B9 jmp C460
+
+@ FFC3BC phase5
+C3BC ldaa 01
+C3BF ldab 240
+C3C2 tfr 46
+C3C4 comy
+C3C6 sty 356E
+C3C9 ldy.x FB 71AD
+C3CD andy.d 29
+C3D0 sty.d 24
+C3D2 ldab.d 25
+C3D4 orab 00
+C3D7 stab 00
+C3DA ldab.d 24
+C3DC orab 248
+C3DF stab 248
+C3E2 ldab 3581
+C3E5 tfr 96
+C3E7 sty 316
+C3EA dey
+C3EB sty 31E
+C3EE jmp C4CD
+
+@ FFC3F1 phase6
+C3F1 ldab.i AA
+C3F3 stab 4A
+C3F6 stab 4B
+C3F9 ldaa 01
+C3FC ldab 240
+C3FF std 3570
+C402 ldy 357E
+C405 leay 47
+C407 sty 3578
+C40A ldy 357E
+C40D movb.xe 41 102C
+C412 clr 00
+C415 clr 248
+C418 ldd 44
+C41B std.d 2E
+C41D std.x 41
+C41F ldaa.d 2B
+C421 clrb
+C422 addd.i FFEC
+C425 cpd.i 3300
+C428 bls C42D
+C42A ldd.i 3300
+C42D std.d 22
+C42F ldab.i FF
+C431 stab 4E
+C434 bset 4C FF
+C438 ldaa.d 2B
+C43A clrb
+C43B lsrd
+C43C std 316
+C43F ldaa.d 2B
+C441 clrb
+C442 lsrd
+C443 addd.i FFFF
+C446 bra C45B
+
+@ FFC448 default
+C448 clr 00
+C44B clr 248
+C44E bclr 4C FF
+C452 ldd.i 1400
+C455 std 316
+C458 ldd.i 13FF
+C45B std 31E
+C45E ldab.i 01
+C460 stab.d 30
+C462 bra C4D0
+
+@ FFC464 stream
+C464 ldab.d 30
+C466 cmpb.i 80
+C468 bhs C486
+C46A clrb
+C46B call 9526 F9
+C46F bclr 4C FF
+C473 ldd.i 1388
+C476 std 316
+C479 decb
+C47A std 31E
+C47D ldab.i 80
+C47F stab.d 30
+C481 clr 3580
+C484 bra C4D0
+C486 subb.i 80
+C488 beq C4BD
+C48A loop 01 C4DB
+C48D loop 01 C4DD
+C490 decb
+C491 beq C4BF
+C493 ldab 3580
+C496 beq C4E8
+C498 decb
+C499 beq C4EC
+C49B clrb
+C49C call 9526 F9
+C4A0 ldd.i 9C
+C4A3 std 316
+C4A6 decb
+C4A7 std 31E
+C4AA clr 3580
+C4AD inc 1030
+C4B0 ldab.d 30
+C4B2 cmpb.i CC
+C4B4 bne C4D0
+C4B6 clrb
+C4B7 clrw 359A
+C4BB bra C460
+C4BD ldab.i FF
+C4BF call 9526 F9
+C4C3 ldd.i 138
+C4C6 std 316
+C4C9 decb
+C4CA std 31E
+C4CD inc 1030
+
+@ FFC4D0 tail
+C4D0 clrw 30E
+C4D4 ldab.i FF
+C4D6 stab 3577
+C4D9 bra C516
+C4DB bra C4DF
+C4DD ldab.i FF
+C4DF call 9526 F9
+C4E3 ldd.i 4E
+C4E6 bra C4C6
+C4E8 ldab.i FF
+C4EA bra C4F4
+C4EC ldy 359A
+C4EF ldab.x 70
+C4F1 sty 359A
+C4F4 call 9526 F9
+C4F8 ldd.i 4E
+C4FB std 316
+C4FE decb
+C4FF std 31E
+C502 inc 3580
+C505 bra C4D0
+C507 ldab 3577
+C50A dec 3577
+C50D loop 61 C516
+C510 bgnd
+C511 nop
+C512 leas F0 12
+C515 rti
+C516 brclr 08 01 C507
+C51B bra C512
+
+@ E589C2 echo_router
+89C2 pshb
+89C3 leas 91
+89C5 ldaa.i 47
+89C7 mul
+89C8 tfr 46
+89CA movw.xx EA 1762 81
+89D0 ldab.x 8F
+89D2 ldaa.i 47
+89D4 mul
+89D5 addd.i 1768
+89D8 std.x 8B
+89DA ldab.x 8F
+89DC ldaa.i 47
+89DE mul
+89DF tfr 46
+89E1 movw.xx EA 1764 8D
+89E7 ldab.x EA 1761
+89EB stab.x 88
+89ED cmpb.i 05
+89EF lbhs 8B3B
+89F3 tfr 74
+89F5 addd.i 01
+89F8 call 932F F0
+89FC ldab.x 8F
+89FE ldaa.i 47
+8A00 mul
+8A01 tfr 46
+8A03 ldab.x EA 1761
+8A07 ldaa.i 12
+8A09 mul
+8A0A addd.i 16EC
+8A0D std.x 89
+8A0F clrb
+8A10 stab.x 83
+8A12 stab.x 80
+8A14 ldx.x 89
+8A16 clra
+8A17 leay 84
+8A19 movb.xx E6 EE
+8A1D inc.x 80
+8A1F ldab.x 80
+8A21 cmpb.i 04
+8A23 blo 8A16
+8A25 ldd.x 8B
+8A27 pshd
+8A28 leay 83
+8A2A leay 47
+8A2C ldab.x 6F
+8A2E pshb
+8A2F ldab.i 03
+8A31 movw.xx 6E AE
+8A35 loop 21 8A31
+8A38 call 83B6 F0
+8A3C leas 89
+8A3E ldab.x F0 13
+8A41 beq 8A91
+8A43 ldy.x 8D
+8A45 andy.i 300F
+8A49 beq 8A91
+8A4B ldab.x 84
+8A4D beq 8A53
+8A4F ldab.x 85
+8A51 bne 8A6C
+8A53 ldd.x 8B
+8A55 pshd
+8A56 leay 83
+8A58 leay 47
+8A5A ldab.x 6F
+8A5C pshb
+8A5D ldab.i 03
+8A5F movw.xx 6E AE
+8A63 loop 21 8A5F
+8A66 call 8CB2 E5
+8A6A leas 89
+8A6C ldab.x 84
+8A6E cmpb.i 0F
+8A70 beq 8A78
+8A72 ldab.x 85
+8A74 cmpb.i 0F
+8A76 bne 8A91
+8A78 ldd.x 8B
+8A7A pshd
+8A7B leay 83
+8A7D leay 47
+8A7F ldab.x 6F
+8A81 pshb
+8A82 ldab.i 03
+8A84 movw.xx 6E AE
+8A88 loop 21 8A84
+8A8B call 8D03 E5
+8A8F leas 89
+8A91 ldab.x 8F
+8A93 ldaa.i 47
+8A95 mul
+8A96 tfr 46
+8A98 ldab.x EA 1761
+8A9C ldaa.i 12
+8A9E mul
+8A9F addd.i 16F0
+8AA2 std.x 89
+8AA4 ldab.i 01
+8AA6 stab.x 83
+8AA8 clrb
+8AA9 stab.x 80
+8AAB ldx.x 89
+8AAD clra
+8AAE leay 84
+8AB0 movb.xx E6 EE
+8AB4 inc.x 80
+8AB6 ldab.x 80
+8AB8 cmpb.i 04
+8ABA blo 8AAD
+8ABC ldd.x 8B
+8ABE pshd
+8ABF leay 83
+8AC1 leay 47
+8AC3 ldab.x 6F
+8AC5 pshb
+8AC6 ldab.i 03
+8AC8 movw.xx 6E AE
+8ACC loop 21 8AC8
+8ACF call 83B6 F0
+8AD3 leas 89
+8AD5 ldab.x F0 13
+8AD8 beq 8B2C
+8ADA ldy.x 8D
+8ADC andy.i C0F0
+8AE0 beq 8B2C
+8AE2 ldab.x 84
+8AE4 cmpb.i 10
+8AE6 beq 8AEE
+8AE8 ldab.x 85
+8AEA cmpb.i 10
+8AEC bne 8B07
+8AEE ldd.x 8B
+8AF0 pshd
+8AF1 leay 83
+8AF3 leay 47
+8AF5 ldab.x 6F
+8AF7 pshb
+8AF8 ldab.i 03
+8AFA movw.xx 6E AE
+8AFE loop 21 8AFA
+8B01 call 8D55 E5
+8B05 leas 89
+8B07 ldab.x 84
+8B09 cmpb.i 1F
+8B0B beq 8B13
+8B0D ldab.x 85
+8B0F cmpb.i 1F
+8B11 bne 8B2C
+8B13 ldd.x 8B
+8B15 pshd
+8B16 leay 83
+8B18 leay 47
+8B1A ldab.x 6F
+8B1C pshb
+8B1D ldab.i 03
+8B1F movw.xx 6E AE
+8B23 loop 21 8B1F
+8B26 call 8DA7 E5
+8B2A leas 89
+8B2C bset 16E2 01
+8B30 ldab.x 88
+8B32 call 8C43 E5
+8B36 ldab.i 01
+8B38 jmp 8C3B
+8B3B ldab.x F0 13
+8B3E cmpb.i 04
+8B40 bne 8B4A
+8B42 ldab.x 88
+8B44 cmpb.i 06
+8B46 lbne 8C3F
+8B4A ldab.x 8F
+8B4C ldaa.i 47
+8B4E mul
+8B4F tfr 46
+8B51 ldab.x EA 1761
+8B55 ldaa.i 12
+8B57 mul
+8B58 addd.i 16EC
+8B5B std.x 89
+8B5D clrb
+8B5E stab.x 83
+8B60 stab.x 80
+8B62 ldy.x 89
+8B64 clra
+8B65 ldab.x EE
+8B67 stab.x 88
+8B69 cmpb.i 20
+8B6B bhs 8B7A
+8B6D tfr 46
+8B6F lsly
+8B71 ldx.x EA 6AE8
+8B75 andx.x 8D
+8B78 bne 8BAD
+8B7A ldab.x 80
+8B7C clra
+8B7D leax F6
+8B7F ldab.i FF
+8B81 stab.x 04
+8B83 inc.x 80
+8B85 ldab.x 80
+8B87 cmpb.i 04
+8B89 blo 8B62
+8B8B ldab 16A6
+8B8E cmpb.i 0A
+8B90 bls 8BB5
+8B92 ldd.x 8B
+8B94 pshd
+8B95 leay 83
+8B97 leay 47
+8B99 ldab.x 6F
+8B9B pshb
+8B9C ldab.i 03
+8B9E movw.xx 6E AE
+8BA2 loop 21 8B9E
+8BA5 call 85EF F0
+8BA9 leas 89
+8BAB bra 8BB5
+8BAD ldab.x 80
+8BAF leax F6
+8BB1 ldab.x 88
+8BB3 bra 8B81
+8BB5 ldab.x 8F
+8BB7 ldaa.i 47
+8BB9 mul
+8BBA tfr 46
+8BBC ldab.x EA 1761
+8BC0 ldaa.i 12
+8BC2 mul
+8BC3 addd.i 16F0
+8BC6 std.x 89
+8BC8 ldab.i 01
+8BCA stab.x 83
+8BCC clrb
+8BCD stab.x 80
+8BCF ldy.x 89
+8BD1 clra
+8BD2 ldab.x EE
+8BD4 stab.x 88
+8BD6 cmpb.i 20
+8BD8 bhs 8BE7
+8BDA tfr 46
+8BDC lsly
+8BDE ldx.x EA 6AE8
+8BE2 andx.x 8D
+8BE5 bne 8C1A
+8BE7 ldab.x 80
+8BE9 clra
+8BEA leax F6
+8BEC ldab.i FF
+8BEE stab.x 04
+8BF0 inc.x 80
+8BF2 ldab.x 80
+8BF4 cmpb.i 04
+8BF6 blo 8BCF
+8BF8 ldab 16A7
+8BFB cmpb.i 0A
+8BFD bls 8C22
+8BFF ldd.x 8B
+8C01 pshd
+8C02 leay 83
+8C04 leay 47
+8C06 ldab.x 6F
+8C08 pshb
+8C09 ldab.i 03
+8C0B movw.xx 6E AE
+8C0F loop 21 8C0B
+8C12 call 85EF F0
+8C16 leas 89
+8C18 bra 8C22
+8C1A ldab.x 80
+8C1C leax F6
+8C1E ldab.x 88
+8C20 bra 8BEE
+8C22 bclr 16E2 04
+8C26 call 8FF8 E5
+8C2A loop 21 8C3A
+8C2D bset 16E2 04
+8C31 ldab 16CC
+8C34 loop 81 8C3A
+8C37 inc 16CC
+8C3A clrb
+8C3B call 8C57 E5
+8C3F leas F0 10
+8C42 rtc
+
+@ E58C43 echo_counter
+8C43 pshb
+8C44 ldd 185E
+8C47 cpd.i FFFF
+8C4A bhs 8C54
+8C4C ldab.x 80
+8C4E bne 8C54
+8C50 incw 185E
+8C54 leas 81
+8C56 rtc
+
+@ E58C57 echo_groups
+8C57 pshb
+8C58 leas 9D
+8C5A brset 1837 01 8C64
+8C5F brclr 1837 04 8C68
+8C64 ldab.i 01
+8C66 bra 8C69
+8C68 clrb
+8C69 stab.x 81
+8C6B brset 1837 02 8C75
+8C70 brclr 1837 08 8C79
+8C75 ldab.i 01
+8C77 bra 8C7A
+8C79 clrb
+8C7A stab.x 82
+8C7C clrb
+8C7D stab.x 80
+8C7F clra
+8C80 addd.i 01
+8C83 ldab.x F6
+8C85 loop 21 8C9F
+8C88 ldab.x 80
+8C8A tfr 96
+8C8C ldab.x EA 16A6
+8C90 cmpb.i FF
+8C92 bhs 8CA7
+8C94 ldab.x 83
+8C96 loop 21 8CA7
+8C99 inc.x EA 16A6
+8C9D bra 8CA7
+8C9F ldab.x 80
+8CA1 tfr 96
+8CA3 clr.x EA 16A6
+8CA7 inc.x 80
+8CA9 ldab.x 80
+8CAB cmpb.i 02
+8CAD blo 8C7F
+8CAF leas 84
+8CB1 rtc
+
+@ E58FF8 echo_scan
+8FF8 pshb
+8FF9 clrb
+8FFA stab.x 80
+8FFC clra
+8FFD ldy.i 03
+9000 emul
+9001 tfr 46
+9003 brclr.x EA 16A9 40 9018
+9009 ldab.x EA 16AA
+900D cmpb.i 05
+900F blo 9015
+9011 ldab.i 01
+9013 bra 9030
+9015 clr 1603
+9018 inc.x 80
+901A ldab.x 80
+901C cmpb.i 0C
+901E blo 8FFC
+9020 ldab 1603
+9023 cmpb.i 0A
+9025 bhs 902C
+9027 inc 1603
+902A bra 902F
+902C clr 16CC
+902F clrb
+9030 leas 81
+9032 rtc
+
+@ F0932F echo_age
+932F pshd
+9330 leas 9D
+9332 tst 1FDD
+9335 bne 9343
+9337 tst 1FDE
+933A bne 9343
+933C tfr 46
+933E movb.xe 40 1FDD
+9343 ldab.x F3 03
+9347 stab.x 82
+9349 subb 1FDD
+934C lsrb
+934D stab 1FDE
+9350 movb.xe 82 1FDD
+9355 pshb
+9356 ldab 2027
+9359 call BF01 E4
+935D leas 81
+935F stab 2027
+9362 ldd.i 1E51
+9365 std.x 80
+9367 bra 9381
+9369 ldab 1FDE
+936C pshb
+936D ldy.x 81
+936F ldab.x 48
+9371 call BF01 E4
+9375 leas 81
+9377 ldy.x 80
+9379 stab.x 48
+937B leay 4B
+937D sty.x 80
+937F tfr 64
+9381 cpd.i 1FDD
+9384 blo 9369
+9386 leas 85
+9388 rtc
+
+@ E4BF01 saturate_byte
+BF01 pshb
+BF02 addb.x 84
+BF04 stab.x 84
+BF06 cmpb.x 80
+BF08 bhs BF0C
+BF0A ldab.i FF
+BF0C leas 81
+
+@ E58374 inhibit
+8374 ldab 1836
+8377 cmpb.i 03
+8379 bne 837E
+837B ldab.i 01
+837D rtc
+837E clrb
+
+@ F993AD history
+93AD pshb
+93AE ldd.x 84
+93B0 bne 93B4
+93B2 bgnd
+93B3 nop
+93B4 ldab.x 80
+93B6 ldy.x 84
+93B8 cmpb.x 40
+93BA bne 93C6
+93BC ldab.x 41
+93BE cmpb.i FF
+93C0 bhs 93C8
+93C2 inc.x 41
+93C4 bra 93C8
+93C6 clr.x 41
+93C8 movb.xx 80 40
+93CC leas 81
+93CE rtc
+
+@ F99526 ports
+9526 pshb
+9527 pshb
+9528 loop 41 952F
+952B cmpb.i FF
+952D bne 9537
+952F stab 00
+9532 stab 248
+9535 puly
+9536 rtc
+9537 clr.x 80
+9539 brclr.x 81 08 9540
+953D bset.x 80 C0
+9540 brclr.x 81 04 9547
+9544 bset.x 80 30
+9547 brclr.x 81 02 954E
+954B bset.x 80 0C
+954E brclr.x 81 01 9555
+9552 bset.x 80 03
+9555 movb.xe 80 00
+955A clr.x 80
+955C brclr.x 81 80 9563
+9560 bset.x 80 C0
+9563 brclr.x 81 40 956A
+9567 bset.x 80 30
+956A brclr.x 81 20 9571
+956E bset.x 80 0C
+9571 brclr.x 81 10 9578
+9575 bset.x 80 03
+9578 ldab.x 80
+957A bra 9532
+
+@ FFCFC3 pll
+CFC3 bclr 3A 80
+CFC7 bgnd
+CFC8 nop
+CFC9 brclr 7C36 40 CFD2
+CFCE andcc 7F
+CFD0 stop
+CFD2 bra CFD2
+CFD4 rti
+
+@ FFCFD5 second_trap
+CFD5 bclr 3A 80
+CFD9 bgnd
+CFDA nop
+CFDB brclr 7C36 40 CFE4
+CFE0 andcc 7F
+CFE2 stop
+CFE4 bra CFE4
+CFE6 rti

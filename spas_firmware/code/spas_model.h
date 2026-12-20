@@ -1,6 +1,8 @@
 #ifndef SPAS_MODEL_H
 #define SPAS_MODEL_H
 /* Offline PC library, K3 YD SPAS 96880-A7000. No target entry point. */
+#include "Boot/boot.h"
+#include "CanCore/can_core.h"
 #include "Gear/spas_gear.h"
 #include "StockStudy/stock_model.h"
 #include "StockStudy2/spas_more.h"
