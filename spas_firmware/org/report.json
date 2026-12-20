@@ -1,0 +1,35 @@
+{
+  "created": "2026-12-20T17:30:08.255787+09:00",
+  "state": "MATCH",
+  "ranges_inclusive": {
+    "P": [
+      "780000-79FFFF",
+      "7C0000-7FFFFF"
+    ],
+    "D": [
+      "100000-107FFF"
+    ]
+  },
+  "scope": "Raw P and D reads, not an atomic snapshot or logical EEE export.",
+  "probe": "READY C483 FE 510",
+  "P": {
+    "result": "MATCH",
+    "pass_sha256": [
+      "2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b",
+      "2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b"
+    ],
+    "size": 393216,
+    "file": "P-Flash.bin",
+    "sha256": "2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b"
+  },
+  "D": {
+    "result": "MATCH",
+    "pass_sha256": [
+      "4f67a4aa248f076e4779f25913af0b26ccc48ad502658f30473b2a4c43cd2d8d",
+      "4f67a4aa248f076e4779f25913af0b26ccc48ad502658f30473b2a4c43cd2d8d"
+    ],
+    "size": 32768,
+    "file": "D-Flash.bin",
+    "sha256": "4f67a4aa248f076e4779f25913af0b26ccc48ad502658f30473b2a4c43cd2d8d"
+  }
+}
