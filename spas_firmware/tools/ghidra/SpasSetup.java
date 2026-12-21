@@ -159,27 +159,11 @@ public class SpasSetup extends GhidraScript {
 	}
 
 	/**
-	 * 페이지 창 참조 해석용 문맥값.
-	 * PPAGE: 각 페이지 블록은 자기 페이지 번호. 고정 페이지 FD/FF 는 호출자에 따라 달라지므로 지정하지 않는다.
-	 * RPAGE=FD, EPAGE=FE: 시작 코드에서 RPAGE=FD 로 두고, EPAGE 는 리셋값 FE 그대로 쓴다.
-	 * GPAGE=7F: 시작 코드가 main 진입 직전에 설정한다.
+	 * 페이지 레지스터 기본 문맥값. 값과 근거는 SpasContext 에 있다.
+	 * G 명령의 GPAGE 는 분석 뒤 SpasPageContext 가 명령마다 앞의 `MOVB #$vv,$0010` 값으로 다시 지정한다.
 	 */
 	void setPageContext() throws Exception {
-		ProgramContext ctx = currentProgram.getProgramContext();
-		Register ppage = currentProgram.getRegister("PPAGE");
-		Register rpage = currentProgram.getRegister("RPAGE");
-		Register epage = currentProgram.getRegister("EPAGE");
-		Register gpage = currentProgram.getRegister("GPAGE");
-		for (int pg : pflashPages()) {
-			Address s = a(pageBase(pg));
-			Address e = a(pageBase(pg) + 0x3FFF);
-			if (pg != 0xFD && pg != 0xFF) {
-				ctx.setValue(ppage, s, e, BigInteger.valueOf(pg));
-			}
-			ctx.setValue(rpage, s, e, BigInteger.valueOf(0xFD));
-			ctx.setValue(epage, s, e, BigInteger.valueOf(0xFE));
-			ctx.setValue(gpage, s, e, BigInteger.valueOf(0x7F));
-		}
+		SpasContext.setDefaults(currentProgram);
 	}
 
 	/** 함수의 호출 규약이 정해지지 않았을 때 디컴파일러가 쓰는 모델. 대부분이 CALL/RTC 함수다. */

@@ -35,6 +35,48 @@
  차량:  spas_core + hal_esp32 (ESP-IDF)  ─►  ESP32-S3 보드 ─►  (나중에) spas_core + hal_<MCU>
 ```
 
+### 3.1 원본 P-Flash 의 두 프로그램
+
+원본 P-Flash 에는 부트로더와 앱이 따로 들어 있다. 에뮬레이터로 리셋부터 main 이후까지 실행하고 Ghidra 디컴파일로 확인했다(2026-12-21).
+둘은 서로 다른 시작 코드, 벡터 처리, GPAGE 기본값(부트로더 7F, 앱 0F)을 쓴다.
+대체 펌웨어의 1차 대상은 **앱**이다. 부트로더(재프로그래밍 기능)를 새 펌웨어로 옮길지는 따로 정한다(11장).
+
+| 구역 | 글로벌 주소 | 내용 |
+|---|---|---|
+| 부트로더 | FF:E000–FFFF (7FE000–7FFFFF) | 리셋 코드 E2D0, 부트 main E83B, 하드웨어 벡터 FF10–FFFE 와 분기 스텁, 플래시 드라이버 |
+| 부트로더 | FE:8000–A582 (7F8000–7FA582) | 클럭·PLL 초기화(FE:8000), 진입 판단(FE:8953), 앱 검사(FE:8BF2, 8AAC) |
+| 앱 | E0–E7, F0–FD 페이지, FF:C000–DBFF | 앱 시작 코드 CDD1, main F9:8D04, 앱 벡터 표 FD:7F10–7FFF |
+| 앱 끝 표식 | 7FDBF8, 7FDFF8 | `A5 96` (앱 검사가 읽는 프로그램 완료 표식) |
+
+### 3.2 부트로더
+
+1. **리셋 → E2D0 (부트로더 시작 코드).** SP=3FFF, RPAGE=FD, PPAGE=FF. 복사 표(E2BA)로 부트로더 RAM 을 초기화하고 2386–2FFF 를 0 으로 채운다. GPAGE 를 7F 로 두고 `JSR E83B`.
+2. **E83B (부트로더 main).** `SEI` 후 FE:8000 에서 클럭·PLL(SYNR C5, REFDV 80)을 맞춘다. 그다음 두 가지를 판단한다.
+   - FE:8953 재프로그래밍 요청: 전원 리셋(CRGFLG.PORF)이 아니고 RAM 0FD000 이 `A5A5` 면 1 을 돌려준다. 그러면 부트로더에 머문다(E866 이후). 0FD000 은 매번 지운다.
+   - FE:8BF2 앱 검사: 7FF09D 의 표(표식 B5, 2개 영역: 780000+7DC00, 7FDC00+400)에서 각 영역 끝 16바이트를 읽어 `A5 96` 표식을 확인한다. CRC 는 아니다. 모두 맞으면 1.
+   - 요청이 없고 앱 검사가 통과하면 `JSR [7FFE]` 로 앱 리셋 벡터(FD:7FFE = CDD1)로 간다.
+3. **인터럽트 분기.** 하드웨어 벡터 FF10–FFF6 은 모두 `LDAB #벡터 하위 바이트; JMP EAD6` 스텁이다. EAD6 은 7FF0B8 의 바이트(7F)를 상위, B 를 하위로 한
+   로컬 주소(예: FF10 → 7F10)에서 처리 함수 주소를 읽어 점프한다. 즉 앱 실행 중에도 인터럽트는 부트로더 스텁을 거쳐 앱 벡터 표로 간다.
+4. 부트로더에 머무는 경로(E866 이후, 재프로그래밍)는 아직 분석하지 않았다.
+
+### 3.3 앱
+
+1. **CDD1 (앱 시작 코드, 부트로더와 별도).** 설정 표 FD:7C36–7C44 에서 RPAGE=FD, EPAGE=FE, PPAGE=FE, IVBR=FF 를 읽고 DIRECT=10, SP=4000, COPCTL=00(7C44) 으로 둔다.
+   7C36 bit7 이 켜져 있으면 RAM 시험(55/AA 패턴, RPAGE 를 바꿔 가며 전 영역)을 한다. 실패하면 7FCED8 의 BGND 트랩으로 간다.
+   이어서 앱 복사 표(FD:50D6)로 초기값을 RAM 으로 복사하고(0F:D034 788바이트, 0F:A000 58바이트), 0 초기화 구역을 채운다.
+   이 복사 표의 GPAGE 값이 0F 라서 main 진입 때 GPAGE=0F 가 된다.
+2. **D017 → `CALL F9:8D04` (앱 main).** main 은 돌아오지 않고 F9:8D28 의 작업 루프를 돈다.
+3. **앱 벡터 표 FD:7F10–7FFF.** 실제 인터럽트 처리 함수를 정한다. 쓰지 않는 104칸은 모두 D01C 를 가리키고, D01C 는 `BGND; NOP` 다(처리 함수 없는 인터럽트 트랩).
+4. GPAGE 는 앱 실행 중 기본 0F 다. G 명령 앞에서 다른 값을 쓰면 끝나고 0F 로 되돌린다. D-Flash 에 24비트 포인터로 접근하는 곳은 포인터 상위 바이트를 GPAGE 에 넣는다(실행에서 본 곳 8곳, 값 10).
+5. 코드 곳곳의 `B?? +2; BGND; NOP` 은 단언(assert) 트랩이다(notes/emu.md 6절). BDM 이 꺼진 실차에서는 멈추지 않고 다음 명령으로 이어진다.
+
+### 3.4 대체 펌웨어에 주는 영향
+
+- 앱 쪽: 앱 시작 코드(CDD1: 페이지 설정, RAM 시험, 초기값 복사)와 main 이후를 재현한다. 부트로더가 하던 클럭 설정은 HAL 초기화가 맡는다.
+- 부트로더 쪽(옮길지 미정): 옮기지 않으면 진단 재프로그래밍 경로가 없어진다. 앱이 0FD000 에 `A5A5` 를 쓰고 리셋해서 부트로더로 들어가는 경로가 있을 수 있는데,
+  앱 쪽에서 이 값을 쓰는 곳은 아직 찾지 않았다.
+- 인터럽트: 새 펌웨어는 부트로더 스텁 없이 앱 벡터 표의 처리 함수에 바로 연결하면 된다. 처리 함수 없는 인터럽트의 동작(D01C 트랩)도 정해야 한다.
+
 ## 4. 저장소 구조
 
 ```
@@ -44,7 +86,8 @@ spas_firmware/
 │  ├─ spas_core/       원본 로직, 순수 C. 의존성은 hal 만
 │  ├─ hal/             hal.h 인터페이스
 │  ├─ hal_esp32/       ESP-IDF 구현 (TWAI, GPTimer/RMT/MCPWM, NVS, 워치독)
-│  └─ hal_pc/          PC 구현 (입력 주입, 출력 기록, 가상 시간)
+│  ├─ hal_pc/          PC 구현 (입력 주입, 출력 기록, 가상 시간)
+│  └─ emu_s12x/        원본 실행용 HCS12X 에뮬레이터 (native 전용)
 ├─ src/
 │  └─ main.c           ESP32 진입점: HAL 초기화 → spas_core 스케줄러
 ├─ test/
@@ -52,7 +95,7 @@ spas_firmware/
 │  └─ test_vs_emu/     원본 에뮬레이터와의 비교 시험
 ├─ tools/
 │  ├─ ghidra/          Ghidra 프로젝트 생성·동기화 스크립트
-│  └─ emu/             HCS12X 에뮬레이터, 입력 생성기, 커버리지 집계
+│  └─ emu/             입력 생성기, 커버리지 집계·보고
 ├─ config/             symbols.csv 등 Ghidra 와 주고받는 텍스트 자료
 ├─ notes/              설계·분석 문서
 ├─ org/                원본 덤프 (수정 금지)
@@ -75,12 +118,12 @@ board_build.flash_size = 8MB
 debug_tool = esp-builtin    ; 내장 USB-JTAG
 framework = espidf
 lib_deps = spas_core, hal, hal_esp32
-lib_ignore = hal_pc
+lib_ignore = hal_pc, emu_s12x
 
 [env:native]
 platform = native
 build_src_filter = -<*>     ; ESP32 main.c 제외
-lib_deps = spas_core, hal, hal_pc
+lib_deps = spas_core, hal, hal_pc, emu_s12x
 lib_ignore = hal_esp32
 test_framework = unity
 ```
@@ -151,20 +194,83 @@ void hal_wdt_kick(void);
 
 ### 7.1 에뮬레이터
 
-- 원본 `org/P-Flash.bin`, `org/D-Flash.bin` 을 그대로 실행하는 HCS12X 에뮬레이터 하나를 `tools/emu/` 에 둔다.
-- legacy 의 모듈별 `cpu.py` 5개는 이것으로 통합하고 더 쓰지 않는다.
-- 주변장치(MSCAN, ECT 타이머, Flash 제어기, CRG/PLL)는 HAL 과 같은 수준의 동작만 모델링한다: 같은 입력 큐에서 받고 같은 형식으로 출력을 남긴다.
-- 실행한 분기를 기록한다(분기 커버리지).
+원본 `org/P-Flash.bin`, `org/D-Flash.bin` 을 그대로 실행하는 HCS12X 에뮬레이터 하나를 `lib/emu_s12x/` 에 C 로 둔다.
+legacy 의 모듈별 `cpu.py` 5개는 이것으로 대체하고 더 쓰지 않는다.
+
+- **C 로 작성:** 커버리지를 늘리려면 입력 조합을 수천~수만 번 돌려야 해서 Python 해석 방식은 느리다.
+- **같은 프로세스:** `native` 시험에서 `spas_core` 와 한 프로세스에 띄워 틱마다 나란히 돌리고 비교한다.
+- **ESP32 빌드에서 제외:** `[env:esp32]` 의 `lib_ignore` 에 넣는다.
+
+```
+lib/emu_s12x/
+├─ cpu.c        HCS12X 명령어 (CPU12X 전체, 0x18 확장, CALL/RTC, G-명령)
+├─ mem.c        MMC: 로컬→글로벌 변환 (PPAGE/RPAGE/EPAGE/GPAGE), Flash·RAM·EEE
+├─ int.c        인터럽트: 벡터, 우선순위, I/X 마스크
+├─ periph/
+│  ├─ mscan.c   CAN0: 수신 버퍼, 송신 버퍼 3개, 플래그, 인터럽트
+│  ├─ ect.c     타이머, 입력 캡처, 출력 비교 (초음파 타이밍)
+│  ├─ pit.c     주기 타이머 / RTI (스케줄러 틱 원천)
+│  ├─ crg.c     PLL 잠금, COP 워치독
+│  ├─ ftm.c     Flash 명령 (D-Flash 쓰기·지우기, EEE)
+│  ├─ atd.c     아날로그 입력 (사용하면)
+│  └─ port.c    디지털 입출력
+├─ cover.c      분기 커버리지 (명령 주소별 실행, 조건 분기 taken/not-taken)
+└─ emu.h        외부 API
+```
+
+주변장치는 레지스터 동작을 전부 흉내 내지 않는다. **HAL 과 같은 경계까지만** 모델링해서 에뮬레이터와 `hal_pc` 의 입출력 형식을 같게 한다.
+구현하지 않은 레지스터 접근은 주소와 PC 를 로그로 남기고, 필요한 것부터 채운다.
+
+```c
+emu_t *emu_create(const uint8_t *pflash, const uint8_t *dflash);
+void   emu_reset(emu_t *e);
+void   emu_run_ticks(emu_t *e, uint32_t ticks);       /* 스케줄러 틱 단위 진행 */
+
+/* hal 과 같은 단위의 입출력 */
+void   emu_can_push(emu_t *e, const hal_can_frame *f);
+bool   emu_can_pop_tx(emu_t *e, hal_can_frame *f, uint32_t *tick);
+void   emu_us_set_echo(emu_t *e, uint8_t sensor, const hal_us_echo *echo);
+void   emu_din_set(emu_t *e, hal_input in, bool v);
+bool   emu_dout_get(emu_t *e, hal_output out);
+
+/* 검사용 */
+uint8_t emu_read_global(emu_t *e, uint32_t addr);     /* RAM 비교 */
+const emu_nv_log *emu_nv_log(emu_t *e);               /* D-Flash 기록 내역 */
+const emu_cover  *emu_cover(emu_t *e);
+```
+
+#### 만들기 전에 확인할 것
+
+1. **XGATE 사용 여부.** 쓴다면 XGATE 도 에뮬레이트해야 한다. XGATE 설정 레지스터 접근으로 확인한다.
+2. **실제로 쓰는 주변장치.** 원본 코드가 접근하는 레지스터 주소를 모아 구현 목록을 정한다.
+3. **EEE 사용 여부.** D-Flash 를 EEE 로 쓰는지, Flash 명령으로 직접 쓰는지에 따라 `ftm.c` 범위가 정해진다.
+
+#### 에뮬레이터 자체의 검증
+
+비교 기준이 틀리면 모든 비교가 무의미하므로 에뮬레이터부터 검증한다.
+
+- 명령어 단위 시험: CPU12X 레퍼런스 매뉴얼의 결과와 플래그 기준.
+- legacy `cpu.py` 가 검증해 둔 구간(부팅, CAN 처리 등)에 같은 입력을 넣어 레지스터·메모리 결과를 대조한다.
+- 부팅을 끝까지 실행해 시작 코드의 RAM 초기화 결과와 `main` 진입 상태가 정적 분석과 맞는지 확인한다.
 
 ### 7.2 비교
 
-- 같은 입력 시퀀스를 원본(에뮬레이터)과 `spas_core + hal_pc` 에 넣는다.
+같은 입력 이벤트 목록(시각, 종류, 값)을 에뮬레이터와 `spas_core + hal_pc` 에 넣고 틱마다 나란히 진행한다.
+
+```
+입력 이벤트 목록
+   ├─► emu:       해당 틱까지 입력 주입 → emu_run_ticks(1)
+   └─► spas_core: hal_pc 에 같은 입력 주입 → 스케줄러 1틱
+   ▼ 매 틱 비교
+송신 CAN 프레임 · 디지털 출력 · D-Flash 기록 · 대응 RAM 변수
+   ▼ 첫 불일치에서 멈추고 틱, 항목, 원본 값, 새 값, 원본 PC 위치 보고
+```
+
 - 비교 대상
   1. 송신 CAN 프레임: ID, 데이터, 순서, 시각(틱)
   2. 디지털 출력, 경고음, 표시
   3. 비휘발 기록: 주소, 내용, 순서
-  4. 주요 RAM 상태: 대응표로 원본 주소와 새 C 변수를 짝지어 매 주기 비교
-- 차이가 나면 첫 번째로 달라진 주기와 변수를 보고한다.
+  4. 주요 RAM 상태: `config/ram_map.csv` 의 대응표(원본 글로벌 주소 ↔ `spas_core` 변수)로 매 틱 비교. 기능을 옮길 때마다 표가 늘어난다.
 
 ### 7.3 입력 생성 (실차 녹화 없이)
 
@@ -213,3 +319,4 @@ void hal_wdt_kick(void);
 - 원본 입출력 전체 목록: CAN 속도, 초음파 센서 수와 구동 방식, 그 밖의 디지털·아날로그 입출력
 - 장착용 최종 MCU
 - 비휘발 데이터 이전 방식 (원본 D-Flash 의 보정·이력 레코드를 새 저장소 형식으로)
+- 부트로더(재프로그래밍)를 새 펌웨어로 옮길지, 옮긴다면 원본 진입 조건(0FD000 = A5A5, 비전원 리셋)과 진단 세션을 그대로 따를지 (3.2, 3.4)

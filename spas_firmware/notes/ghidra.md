@@ -49,16 +49,59 @@ powershell -NoProfile -ExecutionPolicy Bypass -File tools/ghidra/sync.ps1 -Impor
 ### config/symbols.csv
 
 ```
-address,local,kind,name
-7DBE47,F6:BE47,func,flash_copy
-0FD1F6,,data,g_buf_ptr
+address,local,kind,name,source
+7D23C8,F4:A3C8,func,can_tx_505,legacy/docs/CanCore/routes.csv:25
+0FF6AD,,data,can_rx_690_buf,legacy/docs/CanCore/routes.csv:4
+7DBE47,F6:BE47,func,flash_copy,ghidra
 ```
 
 - `address`: 글로벌 주소(16진수). 가져오기는 이 열만 쓴다.
 - `local`: 읽기용 `페이지:CPU 주소`. P-Flash 만 채운다.
 - `kind`: `func` 는 함수가 없으면 만들고 이름을 붙인다. `data`, `label` 은 그 주소의 기본 라벨이 된다.
+- `source`: 이름의 근거. `legacy/...:줄` 은 legacy 자료의 그 줄, `ghidra` 는 Ghidra 에서 붙이거나 바꾼 이름이다.
+  내보내기는 같은 주소·같은 이름이면 기존 source 를 유지한다.
 - 출처가 USER_DEFINED 인 이름만 내보낸다. `FUN_`, `DAT_`, 설정 스크립트가 만든 벡터 라벨(`vec_`, `isr_`, `_stext`)은 빠진다. 벡터 라벨도 이름을 바꾸면 내보내진다.
-- 가져오기는 csv 에 없는 이름을 지우지 않는다.
+- 가져오기는 csv 에 없는 이름을 지우지 않는다. Ghidra 에서 붙인 이름이 csv 와 다르면 Ghidra 쪽을 두고 로그에 `kept ghidra name` 으로 남긴다.
+  다른 함수의 중간 주소인 `func` 행은 함수를 만들지 않는다.
+- 내보내기는 함수 경계도 `build/functions.csv` 로 쓴다. 마지막 줄 `# complete N functions` 가 없으면 잘린 파일이다.
+
+### legacy 이름 가져오기
+
+`tools/legacy_names.py` 가 legacy 분석 자료에서 근거가 있는 이름만 골라 `config/symbols.csv` 에 더한다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/ghidra/sync.ps1 -Export
+python tools/legacy_names.py
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/ghidra/sync.ps1 -Import
+```
+
+근거로 인정하는 것:
+
+| 자료 | 이름 |
+|---|---|
+| `docs/CanCore/routes.csv` (ROM 송수신 표) | `can_rx_<ID>`, `can_tx_<ID>` 처리 함수, `can_rx_<ID>_buf` 등 버퍼, README 의 수신·완료 플래그 |
+| `docs/CanCore/services25.csv`, `subservices103.csv` | `diag_sid<SID>`, `diag_sid<SID>_<선택 바이트>`, 표 시작 주소 |
+| `docs/Boot/schedule.csv`, `vectors.csv` | `sched_common`, `sched_slot<N>`, `sched_table`, `isr_can0_rx`, `isr_ect<N>` 등 |
+| `docs/CanCore/ultrasound.csv`, `docs/StockStudy2/ultrasonic_dispatch.csv` | `us_history_<N>`, `us_state_<N>`, `us_status_<N>` |
+| legacy C 함수 바로 위 주석이 주소 하나로 시작 | 그 C 함수 이름. 범위·목록·"after"·"to" 로 시작하는 주석과 밑줄 없는 한 단어 이름은 제외 |
+| 문서 표에서 주소 하나에 역할을 적은 행 | 스크립트의 `CURATED` 목록. 설명을 영어로 옮긴 이름은 legacy 식별자가 있으면 양보한다 |
+
+넣지 않는 것은 사유와 함께 `config/symbol_conflicts.csv` 에 남는다. 매번 다시 쓴다.
+
+- 기존 csv 행과 주소가 같고 이름이 다름 → 기존 행 유지
+- 한 주소에 legacy 이름이 둘 이상 → 둘 다 넣지 않음
+- 한 이름이 여러 주소 → 모두 넣지 않음
+- `func` 인데 Ghidra 기준 다른 함수의 중간 주소
+  - legacy C·문서 행 출처: 함수 안 라벨(`kind=label`)로 넣는다. legacy 는 함수 중간의 코드 조각을 별도 C 함수로 옮긴 경우가 있다.
+  - ROM 표 출처: 넣지 않는다.
+
+2026-12-21 에 함수 중간 주소 10개(`flow_switch`, `mode_recode`, `mode_dispatch`, `mode_hmi`, `choices_limit`, `wheel_filter`,
+`hmi_step`, `flow_calibrate`, `search_calibrate`, `evaluate_cycle_from_ram`)를 확인했다. 모두 CALL 참조와 원시 CALL 바이트 패턴이
+없고, legacy 자료에도 점프 표나 CALL 진입이 없으며, 같은 함수 안의 분기 대상이거나 직전 명령에서 이어지는 주소였다.
+Ghidra 함수 경계가 맞다고 보고 라벨로 넣었다.
+
+충돌을 정리하려면 고른 이름을 Ghidra 에서 붙이고 `-Export` 하거나, csv 에 직접 행을 넣는다(source 는 근거로).
+기존 행은 legacy_names.py 가 바꾸지 않으므로 다음 실행에서 그 이름이 유지된다.
 
 ### include/*.h
 
@@ -98,7 +141,23 @@ address,local,kind,name
 | PPAGE | 각 페이지 블록의 페이지 번호 (FD, FF 제외) | 페이지 창 코드는 자기 페이지가 선택된 상태에서만 실행된다 |
 | RPAGE | FD | 시작 코드 `movb #$FD, $0016` |
 | EPAGE | FE | 시작 코드가 설정하지 않으므로 리셋값 |
-| GPAGE | 7F | 시작 코드가 main 직전에 `movb #$7F, $0010` |
+| GPAGE | G 명령마다 따로 (기본: 앱 0F, 부트로더 7F) | 아래 GPAGE 절 |
+
+### GPAGE
+
+에뮬레이터로 확인하니 main 진입 때 GPAGE 는 0F 다. `movb #$7F, $0010`(E32A)은 부트로더 시작 코드가 부트로더 main(E83B) 앞에서 쓰는 값이고,
+앱 시작 코드(CDD1)의 복사 표가 GPAGE 를 0F 로 바꾼다(notes/design.md 3.1).
+Cosmic 코드는 G 명령 앞에서 GPAGE 를 쓰고 끝나면 기본값(앱 0F, 부트로더 7F)으로 되돌린다. Ghidra HCS12X 언어는 이 메모리 쓰기를 따라가지 않으므로
+`SpasPageContext.java` 가 G 명령마다 앞쪽 명령을 거슬러 찾아 GPAGE 를 명령 단위 문맥으로 지정하고 다시 디스어셈블한다.
+
+| 분류 | 개수 | 값 |
+|---|---|---|
+| movb_imm | 340 | 바로 앞 `MOVB #$vv,$0010` 의 vv |
+| inherit / inherit_call | 3,198 / 764 | 쓰기가 보이지 않음 → 구역 기본값(분기 합류점·호출에서 멈춤) |
+| dynamic | 15 | `STAA $0010`(24비트 포인터 상위 바이트), `MOVB n,SP → $0010`(복사 표) 등 실행 중에 정해짐. 기본값을 두고 목록에 남김 |
+
+목록은 `build/ghidra_gpage.csv`. `tools/emu/check_gpage.py` 로 에뮬레이터 실행값과 대조했다: 실행된 G 명령 257곳 중 dynamic 이 아닌 246곳 모두 일치.
+dynamic 11곳의 실제 값은 대부분 10(D-Flash)이다.
 
 ## 호출 규약
 

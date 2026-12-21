@@ -1,0 +1,174 @@
+/* emu_s12x 내부 구조. 외부에서는 emu.h 만 쓴다. */
+#ifndef EMU_S12X_INT_H
+#define EMU_S12X_INT_H
+
+#include "emu.h"
+
+/* MMC 레지스터 (S12XE) */
+#define R_GPAGE  0x0010
+#define R_DIRECT 0x0011
+#define R_PPAGE  0x0015
+#define R_RPAGE  0x0016
+#define R_EPAGE  0x0017
+#define R_IVBR   0x0121
+
+/* CCR */
+#define F_C 0x01
+#define F_V 0x02
+#define F_Z 0x04
+#define F_N 0x08
+#define F_I 0x10
+#define F_H 0x20
+#define F_X 0x40
+#define F_S 0x80
+
+/* 글로벌 메모리 구역 */
+#define G_RAM    0x0FA000u
+#define G_RAM_N  0x6000u
+#define G_DFLASH 0x100000u
+#define G_EEE    0x13F000u
+#define G_EEE_N  0x1000u
+
+#define CAN_RXQ 64
+#define CAN_TXQ 256
+#define NV_LOG  4096
+#define REG_LOG 0x800
+
+typedef struct {
+	/* MSCAN0 */
+	uint8_t tx[3][16];         /* 송신 버퍼 3개: IDR0–3, DSR0–7, DLR, TBPR, TSRH, TSRL */
+	uint8_t tbsel;             /* CANTBSEL 로 선택된 버퍼 번호(0–2), 없으면 0xFF */
+	emu_can_frame rxq[CAN_RXQ];
+	int rx_head, rx_n;
+	emu_can_frame txq[CAN_TXQ];
+	uint64_t txq_cycle[CAN_TXQ];
+	int tx_head, tx_n;
+	uint8_t tx_pending;        /* TXE 가 0 이 된 버퍼(전송 대기) */
+} mscan_t;
+
+typedef struct {
+	uint64_t base_cycle;       /* TCNT 기준 시점 */
+	uint16_t base_tcnt;
+	uint16_t last_tcnt;    /* 출력 비교 검사용 */
+} ect_t;
+
+typedef struct {
+	uint64_t next[8];          /* 채널별 다음 시간 종료 사이클 */
+	uint64_t period[8];
+} pit_t;
+
+typedef struct {
+	uint16_t value[16];
+	uint64_t done_cycle;   /* 변환 완료 시점, 0 이면 진행 중 아님 */
+} atd_t;
+
+typedef struct {
+	uint8_t value[0x800];   /* 핀 입력, 데이터 레지스터 주소로 색인 */
+} port_t;
+
+struct emu {
+	/* CPU */
+	uint8_t a, b;
+	uint16_t x, y, sp, pc;
+	uint16_t ccr;
+	uint16_t tmp2, tmp3;
+	emu_state_t state;
+	char halt_reason[160];
+	uint64_t cycles, insns;
+	uint16_t ipc;              /* 지금 명령의 시작 PC(로컬) */
+	uint32_t gpc;              /* 지금 명령의 시작 PC(글로벌) */
+	bool cond_seen;            /* 이번 명령이 조건 분기였는지 */
+	bool cond_taken;
+
+	/* 메모리 */
+	uint8_t regs[0x800];
+	uint8_t ram[G_RAM_N];
+	uint8_t dflash[EMU_DFLASH_SIZE];
+	uint8_t eee[G_EEE_N];
+	uint8_t pflash[EMU_PFLASH_SIZE];
+	uint8_t cover[EMU_PFLASH_SIZE];
+
+	/* 인터럽트 */
+	uint8_t int_prio[128];     /* 벡터(오프셋/2)별 우선순위, 기본 1 */
+	bool xirq_low;
+
+	/* 주변장치 */
+	uint64_t crg_lock_at;     /* PLL 이 다시 잠기는 사이클, 0 이면 없음 */
+	mscan_t can;
+	ect_t ect;
+	pit_t pit;
+	atd_t atd;
+	port_t port;
+	uint16_t fccob[6];
+	emu_nv_event nv[NV_LOG];
+	size_t nv_n;
+
+	/* 기록 */
+	emu_reg_use reglog[REG_LOG];
+	int16_t reglog_idx[0x800];
+	size_t reglog_n;
+	emu_unmapped unmapped[EMU_UNMAPPED_LOG];
+	uint32_t unmapped_n;
+	uint32_t tick_addr;
+	emu_trace_fn trace;
+	void *trace_user;
+};
+
+/* mem.c */
+uint8_t mem_read8(emu_t *e, uint32_t g);
+uint8_t mem_peek8(emu_t *e, uint32_t g); /* 부수 효과·사이클 없음 */
+void mem_write8(emu_t *e, uint32_t g, uint8_t v);
+uint32_t mem_l2g(const emu_t *e, uint16_t a);
+int pflash_offset(uint32_t g); /* P-Flash 글로벌 → 파일 오프셋, 아니면 -1 */
+void emu_halt(emu_t *e, const char *fmt, ...);
+
+/* 레지스터 디스패치: 주변장치 모듈이 처리하면 true */
+bool crg_read(emu_t *e, uint16_t a, uint8_t *v);
+bool crg_write(emu_t *e, uint16_t a, uint8_t v);
+void crg_reset(emu_t *e);
+void crg_update(emu_t *e);
+bool ect_read(emu_t *e, uint16_t a, uint8_t *v);
+void ect_update(emu_t *e);
+void ect_rebase(emu_t *e);
+bool ect_write(emu_t *e, uint16_t a, uint8_t v);
+void ect_reset(emu_t *e);
+uint16_t ect_tcnt(emu_t *e);
+bool pit_read(emu_t *e, uint16_t a, uint8_t *v);
+bool pit_write(emu_t *e, uint16_t a, uint8_t v);
+void pit_reset(emu_t *e);
+void pit_update(emu_t *e);
+bool mscan_read(emu_t *e, uint16_t a, uint8_t *v);
+bool mscan_write(emu_t *e, uint16_t a, uint8_t v);
+void mscan_reset(emu_t *e);
+void mscan_update(emu_t *e);
+bool ftm_read(emu_t *e, uint16_t a, uint8_t *v);
+bool ftm_write(emu_t *e, uint16_t a, uint8_t v);
+void ftm_reset(emu_t *e);
+bool atd_read(emu_t *e, uint16_t a, uint8_t *v);
+void atd_update(emu_t *e);
+bool atd_write(emu_t *e, uint16_t a, uint8_t v);
+void atd_reset(emu_t *e);
+bool port_read(emu_t *e, uint16_t a, uint8_t *v);
+bool port_write(emu_t *e, uint16_t a, uint8_t v);
+bool pwm_read(emu_t *e, uint16_t a, uint8_t *v);
+bool pwm_write(emu_t *e, uint16_t a, uint8_t v);
+bool int_reg_read(emu_t *e, uint16_t a, uint8_t *v);
+bool int_reg_write(emu_t *e, uint16_t a, uint8_t v);
+
+/* int.c */
+void int_reset(emu_t *e);
+/* 받아들일 인터럽트가 있으면 벡터 오프셋(0x10–0xF4), 없으면 0 */
+uint8_t int_pending(emu_t *e, uint8_t *prio);
+void int_enter(emu_t *e, uint8_t vec, uint8_t prio);
+
+/* cpu.c */
+void cpu_reset(emu_t *e);
+void cpu_exec(emu_t *e);
+void cpu_push8(emu_t *e, uint8_t v);
+void cpu_push16(emu_t *e, uint16_t v);
+
+/* cover.c */
+void cover_exec(emu_t *e);
+void cover_entry(emu_t *e);
+
+#endif

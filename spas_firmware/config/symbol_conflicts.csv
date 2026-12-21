@@ -1,0 +1,10 @@
+address,local,name,kind,source,reason
+7D1E88,F4:9E88,publish_912,func,legacy/code/CanCore/can_core.c:191,같은 주소에 다른 legacy 이름: tx_fields
+7D1E88,F4:9E88,tx_fields,func,legacy/code/StockStudy2/spas_more.c:79,같은 주소에 다른 legacy 이름: publish_912
+7D27A9,F4:A7A9,can_rx_1f1,func,legacy/docs/CanCore/routes.csv:14,같은 주소에 다른 legacy 이름: rear_pair
+7D27A9,F4:A7A9,rear_pair,func,legacy/code/SPAS_390_math.c:24,같은 주소에 다른 legacy 이름: can_rx_1f1
+7D7690,F5:B690,diag_mode_change,func,legacy/docs/CanCore/diagnostic.md:19,대체됨: 같은 주소에 legacy 식별자 spas_net_transition
+7D77DD,F5:B7DD,diag_find_subitem,func,legacy/docs/CanCore/diagnostic.md:17,대체됨: 같은 주소에 legacy 식별자 spas_net_match
+7D7BD5,F5:BBD5,diag_state,func,legacy/docs/CanCore/diagnostic.md:15,대체됨: 같은 주소에 legacy 식별자 spas_net_diag
+7E50CD,F9:90CD,sched_slot19,func,legacy/docs/Boot/schedule.csv:22,같은 주소에 다른 legacy 이름: spas_fault_65
+7E50CD,F9:90CD,spas_fault_65,func,legacy/code/CanCore/faults.c:16,같은 주소에 다른 legacy 이름: sched_slot19

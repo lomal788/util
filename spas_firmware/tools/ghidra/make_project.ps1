@@ -24,6 +24,7 @@ $ErrorActionPreference = 'Continue'
     -scriptPath $scripts `
     -preScript SpasSetup.java `
     -postScript SpasDiscover.java `
+    -postScript SpasPageContext.java `
     -postScript SpasImportSymbols.java `
     -postScript SpasCallConv.java `
     -postScript SpasImportHeaders.java *> $log
