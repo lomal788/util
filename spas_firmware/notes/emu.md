@@ -240,7 +240,8 @@ legacy 검증처럼 함수를 떼어 CALL 을 건너뛰지 않는다. 리셋 벡
 - HAL 단위 입출력(`emu_us_set_echo`, `emu_din_set`, `emu_dout_get`)과 `hal_can_frame` 타입 연결.
 - COP 시간 초과 리셋(지금은 자기 분기 대기만 리셋으로 처리), RTI, 실제 사이클 수.
 - 함수 포인터 CALL(4B)·`JMP 0,Y` 대상 정리. (`JMP [D,PC]` 분기표 93개는 실행 확인 44 + 정적 49 로 정의 완료, [ghidra.md](ghidra.md))
-- 정적 분기표 흐름 실패 3건(FF:C014, FF:CAD7) 뒤 데이터 확인.
+- 정적 분기표 흐름 실패 3건(앱 `isr_xirq`·`isr_ect5`): 표 크기는 맞음, 막은 데이터(7FC035·7FCB12)를 지우고 디스어셈블.
+- 정적 분기표 49개의 미실행 항목에 도달하는 입력 만들기(커버리지).
 - 새로 풀린 코드의 BGND 3개를 포함해 `SpasExportBgnd`·`bgnd_report.py` 다시 돌리기.
 - 진단 시험을 KWP2000 세션(81/85 외 확장 세션)과 서비스 표에 맞춰 다시 짜기, 합성 신호 값 범위를 실제 신호 정의로 바꾸기.
 - S12XBDMV2·S12XECRG 원문 확인.

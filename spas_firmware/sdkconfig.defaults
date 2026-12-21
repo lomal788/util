@@ -1,0 +1,11 @@
+# SPAS replacement firmware defaults (ESP32-S3 N8R2). ASCII only: kconfgen reads this file as cp949 on Windows.
+CONFIG_ESPTOOLPY_FLASHSIZE_8MB=y
+# PSRAM unused (notes/design.md)
+# CONFIG_SPIRAM is not set
+CONFIG_FREERTOS_HZ=1000
+# Keep TWAI ISR in IRAM so frames are not lost during flash writes
+CONFIG_TWAI_ISR_IN_IRAM=y
+CONFIG_ESP_TASK_WDT_EN=y
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=1
+# Console on built-in USB Serial/JTAG
+CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
