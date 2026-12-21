@@ -176,6 +176,8 @@ typedef struct {
 	emu_us_pulse p[EMU_US_PULSES];   /* start_us 오름차순, 겹치지 않게 */
 } emu_us_echo;
 void emu_us_set_echo(emu_t *e, uint8_t ch, const emu_us_echo *echo);   /* 다음 측정부터 적용, NULL 이면 에코 없음 */
+void emu_us_set_echo_diag(emu_t *e, uint8_t ch, const emu_us_echo *echo); /* 진단 주기 에코, NULL 이면 진단 주기도 위 에코 */
+void emu_us_set_echo_side(emu_t *e, uint8_t ch, const emu_us_echo *echo); /* 측면 주기 에코(PTS 만 구동), NULL 이면 위 에코 */
 void emu_us_enable(emu_t *e, bool on);         /* 기본 켬. 끄면 PTT 핀과 XIRQ 를 건드리지 않는다 */
 void emu_set_osc_hz(emu_t *e, uint32_t hz);    /* 외부 오실레이터, 기본 8 MHz */
 uint32_t emu_bus_hz(const emu_t *e);           /* CRG 설정으로 계산한 버스 클럭 */
@@ -184,6 +186,8 @@ typedef struct {
 	uint32_t arms;           /* 채널 측정 시작 수 (채널 합) */
 	uint32_t edges;          /* 핀 에지 수 */
 	uint32_t captures;       /* 그중 캡처된 수 */
+	uint32_t diag_arms;      /* 그중 진단 주기 에코로 시작한 수 */
+	uint32_t side_arms;      /* 그중 측면 주기 에코로 시작한 수 */
 } emu_us_stats;
 void emu_us_get_stats(const emu_t *e, emu_us_stats *s);
 

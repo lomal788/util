@@ -45,7 +45,8 @@ class UsEcho(C.Structure):
 
 
 class UsStats(C.Structure):
-    _fields_ = [('xirq_pulses', C.c_uint32), ('arms', C.c_uint32), ('edges', C.c_uint32), ('captures', C.c_uint32)]
+    _fields_ = [('xirq_pulses', C.c_uint32), ('arms', C.c_uint32), ('edges', C.c_uint32), ('captures', C.c_uint32),
+                ('diag_arms', C.c_uint32), ('side_arms', C.c_uint32)]
 
 
 class MemAccess(C.Structure):
@@ -85,7 +86,8 @@ for name, res, args in [
     ('emu_atd_link', None, [_P, C.c_int, C.c_uint16, C.c_uint8, C.c_uint16, C.c_uint16]),
     ('emu_can_rx_stats', None, [_P, C.POINTER(C.c_uint32), C.POINTER(C.c_uint32), C.POINTER(C.c_uint32)]),
     ('emu_ect_edge', None, [_P, C.c_int]),
-    ('emu_us_set_echo', None, [_P, C.c_uint8, C.c_void_p]), ('emu_us_enable', None, [_P, C.c_bool]),
+    ('emu_us_set_echo', None, [_P, C.c_uint8, C.c_void_p]), ('emu_us_set_echo_diag', None, [_P, C.c_uint8, C.c_void_p]),
+    ('emu_us_set_echo_side', None, [_P, C.c_uint8, C.c_void_p]), ('emu_us_enable', None, [_P, C.c_bool]),
     ('emu_set_osc_hz', None, [_P, C.c_uint32]), ('emu_bus_hz', C.c_uint32, [_P]),
     ('emu_us_get_stats', None, [_P, C.c_void_p]),
     ('emu_call', C.c_int, [_P, C.c_uint8, C.c_uint16, C.c_bool, C.c_void_p, C.c_char_p, C.c_size_t, C.c_void_p,
@@ -187,12 +189,18 @@ class Emu:
         ptr = _lib.emu_cover_map(self.h, C.byref(n))
         return C.string_at(ptr, n.value)
 
-    def us_set_echo(self, ch, pulses):
-        """채널 ch(0–7)의 에코: [(시작 µs, 폭 µs), ...] 최대 4개. 빈 목록이면 에코 없음"""
+    def us_set_echo(self, ch, pulses, diag=False, side=False):
+        """채널 ch(0–7)의 에코: [(시작 µs, 폭 µs), ...] 최대 4개. 빈 목록이면 에코 없음.
+        diag=True 면 진단 주기(isr_xirq 패턴 5·6), side=True 면 측면 주기(패턴 4, PTS 만 구동) 에코.
+        그 둘은 None 이면 보통 에코를 쓴다."""
+        fn = _lib.emu_us_set_echo_diag if diag else _lib.emu_us_set_echo_side if side else _lib.emu_us_set_echo
+        if pulses is None:
+            fn(self.h, ch, None)
+            return
         ech = UsEcho(min(len(pulses), US_PULSES))
         for i, (st, w) in enumerate(pulses[:US_PULSES]):
             ech.p[i] = UsPulse(st, w)
-        _lib.emu_us_set_echo(self.h, ch, C.byref(ech))
+        fn(self.h, ch, C.byref(ech))
 
     def us_enable(self, on): _lib.emu_us_enable(self.h, bool(on))
     def set_osc_hz(self, hz): _lib.emu_set_osc_hz(self.h, hz)

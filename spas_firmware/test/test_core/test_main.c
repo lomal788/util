@@ -76,10 +76,10 @@ static void test_inputs(void)
 	hal_pc_ain_set(HAL_AIN_POWER, 0);
 	TEST_ASSERT_EQUAL_HEX8(0, hal_ain(HAL_AIN_POWER));
 	TEST_ASSERT_EQUAL_HEX8(0, hal_ain(HAL_AIN_COUNT));      /* 범위 밖 */
-	TEST_ASSERT_FALSE(hal_din(HAL_IN_SWITCH));
-	hal_pc_din_set(HAL_IN_SWITCH, true);
-	TEST_ASSERT_TRUE(hal_din(HAL_IN_SWITCH));
-	TEST_ASSERT_FALSE(hal_din(HAL_IN_BUTTON2));
+	TEST_ASSERT_FALSE(hal_din(HAL_IN_PAS_SWITCH));
+	hal_pc_din_set(HAL_IN_PAS_SWITCH, true);
+	TEST_ASSERT_TRUE(hal_din(HAL_IN_PAS_SWITCH));
+	TEST_ASSERT_FALSE(hal_din(HAL_IN_SPAS_SWITCH));
 }
 
 static void test_us_multi_echo(void)

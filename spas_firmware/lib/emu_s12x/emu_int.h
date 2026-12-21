@@ -78,6 +78,13 @@ typedef struct {
 	bool on;
 	uint32_t osc_hz;
 	emu_us_echo echo[EMU_US_CHANNELS];
+	emu_us_echo diag[EMU_US_CHANNELS]; /* 진단 주기 에코(count 0 이면 echo 사용) */
+	emu_us_echo side[EMU_US_CHANNELS]; /* 측면 주기 에코(count 0 이면 echo 사용) */
+	uint16_t drive_or;         /* TIE 전체 해제 뒤 켜진 송신 출력 합: PTS b6–7 << 8 | PORTA */
+	uint8_t use_side;          /* 이번 측정에 측면 에코를 쓰는 채널 */
+	uint8_t bursts;            /* TIE 전체 해제 뒤 송신 출력이 0 → 켜짐 된 횟수 */
+	bool drive_on;             /* 송신 출력(PORTA·PTS b6–7)이 켜져 있음 */
+	uint8_t use_diag;          /* 이번 측정에 진단 에코를 쓰는 채널 */
 	uint8_t armed;             /* 에지 일정이 진행 중인 채널 */
 	uint64_t t0[EMU_US_CHANNELS];      /* 측정 시작 사이클 */
 	uint8_t next[EMU_US_CHANNELS];     /* 다음 에지 번호: 짝수 = 하강(에코 시작), 홀수 = 상승 */
@@ -186,6 +193,7 @@ void us_update(emu_t *e);
 void us_tie_write(emu_t *e, uint8_t old, uint8_t v);
 void us_pwm_cnt_write(emu_t *e, uint16_t a);
 uint8_t us_line_pins(const emu_t *e, uint16_t data, uint8_t pins);
+void us_port_write(emu_t *e, uint16_t a);
 void ect_rebase(emu_t *e);
 bool ect_write(emu_t *e, uint16_t a, uint8_t v);
 void ect_reset(emu_t *e);

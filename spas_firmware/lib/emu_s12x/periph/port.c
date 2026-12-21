@@ -57,6 +57,7 @@ bool port_write(emu_t *e, uint16_t a, uint8_t v)
 	const port_def *p = find(a, &is_in);
 	if (p && is_in) return true;
 	e->regs[a] = v;
+	us_port_write(e, a);
 	return true;
 }
 

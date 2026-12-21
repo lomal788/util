@@ -279,3 +279,30 @@ Ghidra 에 디스어셈블된 `JMP [D,PC]` 를 모두 찾아 분기표를 정의
 7FC4A6 `DECB` → 7FC4A7 `STD 031E` → 7FC4AA `CLR 3580` → 7FC4AD `INC 1030` → 7FC4B0 `LDAB 30` 이다. `SpasRedisassemble` 로 7FC4A6–7FC4AF 를
 지우고 7FC4A7, 7FC4A6 순으로 다시 디스어셈블했다(126,668).
 - headless 가 멈추면 다른 Ghidra 가 프로젝트를 열었는지 먼저 본다: `ghidra/SPAS.lock`, `SPAS.lock~`.
+
+## 디컴파일이 B 레지스터 인자·반환값을 놓치는 문제 (2026-12-21)
+
+Cosmic 호출 규약은 첫 바이트 인자와 바이트 반환값을 B 에 둔다. 피호출 함수의 Ghidra 시그니처가 `void f(void)` 로 남아 있으면 디컴파일이
+호출 앞의 `LDAB #n` 을 지우고, 호출 뒤 `TBEQ B`·`DBNE B`·`STAB` 가 쓰는 값을 **앞선 다른 호출의 반환값**으로 잇는다. 틀린 C 가 그럴듯하게 나온다.
+
+| 위치 | 디컴파일 | 실제(리스팅) |
+| --- | --- | --- |
+| F1:8853–886E (`FUN_7c482e`) | `bVar3 = FUN_7d24a4(); FUN_781440(bVar3); FUN_7e039b(); if (bVar3 == 0) AC5B &= 0x7f` → AC5B.7 = `[EA5B]` | `F4:A4A4`(EA5B) 결과는 `E0:9440` 인자로만 쓰이고, AC5B.7 은 `F8:839B`(→ `F4:A289`, 후진 판정) 반환값이다 |
+| F1:8A37·8AB9 (`FUN_7c482e`) | `FUN_7dff7d();` 인자 없음 | `LDAB #2` / `LDAB #3` / `CLRB` 뒤 `CALL F7:BF7D` = `GSTAB 0xBB58` (BB58 = B) |
+| (사용자 보고, 앞선 세션) | 세 번째 사례 | 위치를 다시 찾아 이 표에 채울 것 |
+
+같은 함수에서 `extraout_A`, `in_RAM_000fac4c` 처럼 지역 변수로 둔갑한 전역 접근(GPAGE `G*` 명령)과 "Heritage AFTER dead removal" 경고가 함께 나왔다.
+
+### C 로 옮길 때 디컴파일을 믿어도 되는지 판단하는 기준
+
+다음 중 하나라도 해당하면 그 부분은 리스팅(`SpasListing.java`)으로 확인하고, 값은 에뮬레이터 기록(`emu_mem_trace`)으로 확인한다.
+
+1. 호출 직전에 `LDAB`·`CLRB`·`LDD`·`TFR x,B` 가 있는데 디컴파일 호출에 인자가 없다.
+2. 호출 직후에 `TBEQ/TBNE/DBEQ/DBNE B`, `TSTB`, `CMPB`, `STAB`·`GSTAB` 가 있는데 디컴파일은 그 호출의 반환값을 쓰지 않는다(또는 반환값이 앞선 호출 변수로 이어진다).
+3. 피호출 함수가 `LDAB x; RTC`(값 돌려주기) 나 `GSTAB x; RTC`(B 저장) 같은 짧은 잎 함수인데 시그니처가 `void (void)` 다.
+4. 디컴파일에 `extraout_A/B`, `in_RAM_…`, `UNK_…` 지역 변수, "Heritage AFTER dead removal", "Bad instruction", `halt_baddata` 가 보인다.
+5. `switch` 가 `halt_baddata` 로 잘렸거나(`JMP [D,PC]` 뒤 표), 디컴파일이 시간 초과다(`FUN_7c4dce`).
+
+위에 해당하지 않는 산술·분기 본문은 대체로 맞았다. 해당하는 함수는 "리스팅 확인" 표시 전에는 C 의 근거로 쓰지 않는다.
+
+남은 일: 잎 함수 시그니처 자동 지정 스크립트(본문이 B 를 먼저 읽으면 `byte` 인자, `RTC` 직전에 B 를 정하면 `byte` 반환). 지정 뒤 위 두 함수 디컴파일이 리스팅과 같아지는지 확인.

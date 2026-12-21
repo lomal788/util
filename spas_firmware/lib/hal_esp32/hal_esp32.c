@@ -31,7 +31,7 @@ static bool recovering;
 static adc_oneshot_unit_handle_t adc;
 static adc_cali_handle_t adc_cali;
 static const adc_channel_t ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL_ESP32_AIN_VOLT_CH };
-static const gpio_num_t din_pin[HAL_IN_COUNT] = { HAL_ESP32_IN_SWITCH, HAL_ESP32_IN_BUTTON2, HAL_ESP32_IN_PJ7 };
+static const gpio_num_t din_pin[HAL_IN_COUNT] = { HAL_ESP32_IN_PAS_SWITCH, HAL_ESP32_IN_SPAS_SWITCH, HAL_ESP32_IN_PJ7 };
 
 static uint8_t nv_mirror[HAL_NV_SIZE];
 static nvs_handle_t nv_handle;

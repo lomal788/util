@@ -10,6 +10,12 @@
  *    Low 로 읽힌다. isr_xirq 는 단계 5(FF:C3BC)에서 송신 전 선이 High 인지(아니면 상태 0x02), 단계 6(FF:C3F1)에서 송신 중 선이
  *    Low 인지(아니면 0x01) 본다. 대응: PORTA 비트 0–5 → PTT 비트 0–5, PORTA 비트 6·7 → PORTB 비트 5·6, PTS 비트 6·7 → PORTB 비트 4·7.
  *    PORTB 비트 4–7 은 평소 High(풀업). notes/emu.md §8.7.
+ * 4. 진단 주기: isr_xirq 는 패턴 5·6 에서만 단계 2 에 명령 펄스를 한 번 더 보낸다(패턴 표 +4 워드). 이 주기의 기록은 FUN_7c12af 가
+ *    센서 자기 진단 응답으로 분류하고, 나머지 패턴(0–4)의 기록은 거리로 쓴다. TIE 를 모두 끈 뒤(단계 1) 송신 출력이 두 번 이상 켜졌으면
+ *    진단 주기로 보고, 그때 무장하는 채널은 emu_us_set_echo_diag 로 정한 에코를 쓴다(정하지 않았으면 보통 에코). notes/emu.md §8.9.
+ * 5. 측면 주기: 패턴 4 는 측면 센서(id 10·1F, 수신 선 PORTB b4·b7)를 재며 기록 ch6·7 을 거리로 읽는다. 이 패턴과 진단 패턴 6 만
+ *    PORTB 바이트(= DDRB)가 6F 라 PORTB b4·b7 이 둘 다 입력이다. 진단 주기가 아니고 무장 순간 DDRB b4·b7 이 0 이면 측면 주기로 보고
+ *    emu_us_set_echo_side 의 에코를 쓴다.
  * 시간 변환: 사이클 = µs × 버스 클럭 / 10^6. 에뮬레이터는 버스 접근 1 회를 1 사이클로 세므로, 이 값은 TCNT 와 같은 척도다.
  */
 #include <string.h>
@@ -35,6 +41,7 @@
 #define PORTA    0x000
 #define PORTB    0x001
 #define DDRA     0x002
+#define DDRB     0x003
 #define PTS      0x248
 #define DDRS     0x24A
 
@@ -72,11 +79,16 @@ void us_reset(emu_t *e)
 	bool on = e->us.on;
 	uint32_t osc = e->us.osc_hz;
 	emu_us_echo echo[EMU_US_CHANNELS];
+	emu_us_echo diag[EMU_US_CHANNELS], side[EMU_US_CHANNELS];
 	memcpy(echo, e->us.echo, sizeof echo);
+	memcpy(diag, e->us.diag, sizeof diag);
+	memcpy(side, e->us.side, sizeof side);
 	memset(&e->us, 0, sizeof e->us);
 	e->us.on = on;
 	e->us.osc_hz = osc ? osc : 8000000u;
 	memcpy(e->us.echo, echo, sizeof echo);
+	memcpy(e->us.diag, diag, sizeof diag);
+	memcpy(e->us.side, side, sizeof side);
 	if (on) e->port.value[PTT] = 0xFF; /* 센서 선 해제: High */
 }
 
@@ -95,6 +107,45 @@ void emu_us_set_echo(emu_t *e, uint8_t ch, const emu_us_echo *echo)
 		if (e->us.echo[ch].count > EMU_US_PULSES) e->us.echo[ch].count = EMU_US_PULSES;
 	}
 	else memset(&e->us.echo[ch], 0, sizeof e->us.echo[ch]);
+}
+
+void emu_us_set_echo_diag(emu_t *e, uint8_t ch, const emu_us_echo *echo)
+{
+	if (ch >= EMU_US_CHANNELS) return;
+	if (echo) {
+		e->us.diag[ch] = *echo;
+		if (e->us.diag[ch].count > EMU_US_PULSES) e->us.diag[ch].count = EMU_US_PULSES;
+	}
+	else memset(&e->us.diag[ch], 0, sizeof e->us.diag[ch]);
+}
+
+void emu_us_set_echo_side(emu_t *e, uint8_t ch, const emu_us_echo *echo)
+{
+	if (ch >= EMU_US_CHANNELS) return;
+	if (echo) {
+		e->us.side[ch] = *echo;
+		if (e->us.side[ch].count > EMU_US_PULSES) e->us.side[ch].count = EMU_US_PULSES;
+	}
+	else memset(&e->us.side[ch], 0, sizeof e->us.side[ch]);
+}
+
+/* 이번 측정에 쓰는 에코 */
+static const emu_us_echo *cur(const emu_t *e, int ch)
+{
+	if (e->us.use_diag & (1u << ch)) return &e->us.diag[ch];
+	if (e->us.use_side & (1u << ch)) return &e->us.side[ch];
+	return &e->us.echo[ch];
+}
+
+/* port_write 가 부른다: PORTA·PTS 쓰기마다 송신 출력이 새로 켜졌는지 센다 */
+void us_port_write(emu_t *e, uint16_t a)
+{
+	if (!e->us.on || (a != PORTA && a != PTS)) return;
+	uint16_t drv = (uint16_t)((e->regs[PTS] & e->regs[DDRS] & 0xC0) << 8 | (e->regs[PORTA] & e->regs[DDRA]));
+	bool on = drv != 0;
+	e->us.drive_or |= drv;
+	if (on && !e->us.drive_on && e->us.bursts < 255) e->us.bursts++;
+	e->us.drive_on = on;
 }
 
 void emu_us_get_stats(const emu_t *e, emu_us_stats *s) { *s = e->us.st; }
@@ -133,7 +184,7 @@ static void schedule(emu_t *e, int ch)
 {
 	us_t *u = &e->us;
 	int k = u->next[ch];
-	const emu_us_pulse *p = &u->echo[ch].p[k >> 1];
+	const emu_us_pulse *p = &cur(e, ch)->p[k >> 1];
 	uint32_t at = p->start_us + ((k & 1) ? p->width_us : 0);
 	u->edge_at[ch] = u->t0[ch] + us_cycles(e, at);
 }
@@ -142,13 +193,22 @@ void us_tie_write(emu_t *e, uint8_t old, uint8_t v)
 {
 	us_t *u = &e->us;
 	if (!u->on) return;
+	if (!v) { u->bursts = 0; u->drive_or = 0; return; }    /* 단계 1: TIE 를 모두 끔 = 새 주기 */
+	bool diag = u->bursts >= 2;
+	bool side = !diag && !(e->regs[DDRB] & 0x90);
 	uint8_t rise = (uint8_t)(v & ~old);
 	for (int ch = 0; rise && ch < EMU_US_CHANNELS; ch++) {
 		uint8_t bit = (uint8_t)(1u << ch);
 		if (!(rise & bit)) continue;
 		u->st.arms++;
 		e->port.value[PTT] |= bit;
-		if (!u->echo[ch].count) { u->armed &= (uint8_t)~bit; continue; }
+		if (diag && u->diag[ch].count) u->use_diag |= bit;
+		else u->use_diag &= (uint8_t)~bit;
+		if (side && u->side[ch].count) u->use_side |= bit;
+		else u->use_side &= (uint8_t)~bit;
+		if (u->use_diag & bit) u->st.diag_arms++;
+		if (u->use_side & bit) u->st.side_arms++;
+		if (!cur(e, ch)->count) { u->armed &= (uint8_t)~bit; continue; }
 		u->t0[ch] = e->cycles;
 		u->next[ch] = 0;
 		schedule(e, ch);
@@ -175,7 +235,7 @@ static void edge(emu_t *e, int ch)
 		u->st.captures++;
 	}
 	u->next[ch] = (uint8_t)(k + 1);
-	if (u->next[ch] >= 2 * u->echo[ch].count) u->armed &= (uint8_t)~bit;
+	if (u->next[ch] >= 2 * cur(e, ch)->count) u->armed &= (uint8_t)~bit;
 	else schedule(e, ch);
 }
 

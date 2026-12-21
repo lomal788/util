@@ -103,8 +103,8 @@ uint8_t hal_ain(hal_ain_ch ch);
  */
 
 typedef enum {
-	HAL_IN_SWITCH = 0,          /* 원본 PE3. PAS(주차 거리 경고) 스위치, 누르면 Low. 누를 때마다 켜짐/꺼짐 */
-	HAL_IN_BUTTON2,             /* 원본 PM7. 두 번째 버튼 (주차 보조로 보임, 추정) */
+	HAL_IN_PAS_SWITCH = 0,          /* 원본 PE3. PAS(주차 거리 경고) 스위치, 누르면 Low. 누를 때마다 켜짐/꺼짐 */
+	HAL_IN_SPAS_SWITCH,         /* 원본 PM7. SPAS(주차 보조) 버튼. 기어 D 에서 짧게 누르면 시스템 모드 2→4 */
 	HAL_IN_PJ7,                 /* 원본 PJ7. 설정 [D13A] 에 따라서만 읽는다. 용도 미확인 */
 	HAL_IN_COUNT
 } hal_input;

@@ -20,8 +20,8 @@
 #define HAL_ESP32_AIN_DIV_DEN    3100
 
 /* 디지털 입력. 원본과 같이 누르면 Low, 내부 풀업 */
-#define HAL_ESP32_IN_SWITCH      GPIO_NUM_6      /* 원본 PE3 */
-#define HAL_ESP32_IN_BUTTON2     GPIO_NUM_7      /* 원본 PM7 */
+#define HAL_ESP32_IN_PAS_SWITCH      GPIO_NUM_6      /* 원본 PE3 */
+#define HAL_ESP32_IN_SPAS_SWITCH    GPIO_NUM_7      /* 원본 PM7 */
 #define HAL_ESP32_IN_PJ7         GPIO_NUM_15     /* 원본 PJ7 */
 
 /* NVS 저장 이름 */
