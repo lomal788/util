@@ -126,6 +126,7 @@ uint8_t mem_peek8(emu_t *e, uint32_t g)
 
 static void mtrace_note(emu_t *e, uint32_t g, uint8_t v, uint8_t w)
 {
+	if (g < e->mtrace_lo || g > e->mtrace_hi) return;
 	if (e->mlog_n < EMU_MEM_LOG) e->mlog[e->mlog_n] = (emu_mem_access){ g, e->gpc, v, w };
 	e->mlog_n++;
 }

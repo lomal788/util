@@ -2,11 +2,15 @@
  *
  * TWAI 설정은 E:/programming/python/TWAI_S3_LISEN-master 의 twai_base.cpp 를 참고했다
  * (500 kbit/s, ESP_INTR_FLAG_IRAM, 모두 받는 필터).
- * 초음파와 디지털 입출력은 원본 입출력 분석 뒤 구현한다. 지금은 아무 일도 하지 않는다.
+ * 초음파와 디지털 출력은 원본 입출력 분석 뒤 구현한다. 지금은 아무 일도 하지 않는다.
  */
 #include <string.h>
 
+#include "driver/gpio.h"
 #include "driver/twai.h"
+#include "esp_adc/adc_cali.h"
+#include "esp_adc/adc_cali_scheme.h"
+#include "esp_adc/adc_oneshot.h"
 #include "esp_err.h"
 #include "esp_log.h"
 #include "esp_task_wdt.h"
@@ -23,6 +27,11 @@ static uint32_t rx_overrun_seen;
 static uint32_t bus_off_count;
 static bool can_ok;
 static bool recovering;
+
+static adc_oneshot_unit_handle_t adc;
+static adc_cali_handle_t adc_cali;
+static const adc_channel_t ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL_ESP32_AIN_VOLT_CH };
+static const gpio_num_t din_pin[HAL_IN_COUNT] = { HAL_ESP32_IN_SWITCH, HAL_ESP32_IN_BUTTON2, HAL_ESP32_IN_PJ7 };
 
 static uint8_t nv_mirror[HAL_NV_SIZE];
 static nvs_handle_t nv_handle;
@@ -64,13 +73,30 @@ static bool nv_init(void)
 	return true;
 }
 
+static bool io_init(void)
+{
+	adc_oneshot_unit_init_cfg_t u = { .unit_id = ADC_UNIT_1 };
+	if (adc_oneshot_new_unit(&u, &adc) != ESP_OK) return false;
+	adc_oneshot_chan_cfg_t c = { .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12 };
+	for (int i = 0; i < HAL_AIN_COUNT; i++)
+		if (adc_oneshot_config_channel(adc, ain_ch[i], &c) != ESP_OK) return false;
+	adc_cali_curve_fitting_config_t k = { .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12 };
+	if (adc_cali_create_scheme_curve_fitting(&k, &adc_cali) != ESP_OK) adc_cali = NULL;  /* 보정 없으면 원시값 환산 */
+
+	gpio_config_t g = { .mode = GPIO_MODE_INPUT, .pull_up_en = GPIO_PULLUP_ENABLE };
+	for (int i = 0; i < HAL_IN_COUNT; i++) g.pin_bit_mask |= 1ULL << din_pin[i];
+	return gpio_config(&g) == ESP_OK;
+}
+
 bool hal_init(void)
 {
+	bool io_ok = io_init();
+	if (!io_ok) ESP_LOGE(TAG, "io init failed");
 	nv_ok = nv_init();
 	if (!nv_ok) ESP_LOGE(TAG, "nv init failed");
 	can_ok = can_init();
 	esp_task_wdt_add(NULL);   /* 호출한 태스크(메인 루프)를 감시한다 */
-	return nv_ok && can_ok;
+	return nv_ok && can_ok && io_ok;
 }
 
 /* ---------------------------------------------------------------- 시간 */
@@ -161,10 +187,27 @@ void hal_can_recover(void)
 void hal_us_trigger(uint8_t sensor) { (void)sensor; }
 bool hal_us_result(uint8_t sensor, hal_us_echo *out) { (void)sensor; (void)out; return false; }
 
-/* ---------------------------------------------------------------- 디지털 입출력 (미구현) */
+/* ---------------------------------------------------------------- 아날로그 입력 */
 
-bool hal_din(hal_input in) { (void)in; return false; }
-void hal_dout(hal_output out, bool on) { (void)out; (void)on; }
+uint8_t hal_ain(hal_ain_ch ch)
+{
+	int raw, mv;
+	if (ch >= HAL_AIN_COUNT || !adc || adc_oneshot_read(adc, ain_ch[ch], &raw) != ESP_OK) return 0;
+	if (!adc_cali || adc_cali_raw_to_voltage(adc_cali, raw, &mv) != ESP_OK) mv = raw * 3100 / 4095;
+	uint32_t ecu_mv = (uint32_t)mv * HAL_ESP32_AIN_DIV_NUM / HAL_ESP32_AIN_DIV_DEN;
+	uint32_t code = ecu_mv * 255u / 5000u;
+	return (uint8_t)(code > 255 ? 255 : code);
+}
+
+/* ---------------------------------------------------------------- 디지털 입출력 */
+
+bool hal_din(hal_input in)
+{
+	if (in >= HAL_IN_COUNT) return false;
+	return gpio_get_level(din_pin[in]) == 0;   /* 누르면 Low */
+}
+
+void hal_dout(hal_output out, bool on) { (void)out; (void)on; }  /* 출력 핀 미정 */
 
 /* ---------------------------------------------------------------- 비휘발 */
 

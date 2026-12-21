@@ -58,35 +58,67 @@ bool hal_can_recv(hal_can_frame *f);        /* 받은 프레임이 없으면 fal
 hal_can_state hal_can_status(hal_can_status_t *st); /* st 는 NULL 가능 */
 void hal_can_recover(void);                 /* 버스 오프 복구 시작 (원본의 복구 정책은 spas_core 가 정한다) */
 
-/* ------------------------------------------------------------ 초음파 센서 (형식 미정) */
+/* ------------------------------------------------------------ 초음파 센서
+ *
+ * 원본: ECT 입력 캡처 8채널이 센서 8개를 하나씩 맡는다. 측정 시작(t0) 뒤 첫 하강 에지를 잡고,
+ * 이어서 하강(에코 시작)과 상승(에코 끝)을 번갈아 최대 7번 캡처한다 → 에코 최대 4개 (notes/emu.md 8절).
+ * HAL 은 t0 기준 µs 로 돌려주고, 거리·폭 환산(원본 TCNT 1 = 2 µs)은 spas_core 가 원본 공식대로 한다.
+ * 에뮬레이터 emu_us_echo 와 같은 모양이다.
+ */
 
-#define HAL_US_SENSORS 8        /* 원본: ECT 입력 캡처 8채널이 센서 8개를 하나씩 맡는다 (notes/emu.md 8절) */
+#define HAL_US_SENSORS 8        /* 원본: ECT 입력 캡처 8채널 */
+#define HAL_US_ECHOES  4        /* 원본: 캡처 최대 7번 = 에코 4개(마지막은 끝 에지 없음 가능) */
 
 typedef struct {
-	bool valid;
-	uint16_t first_us;          /* 송신부터 첫 에코까지 */
-	uint16_t width_us;          /* 첫 에코 폭 */
-	uint8_t count;              /* 에코 개수 */
+	uint16_t start_us;          /* t0 부터 에코 시작(선 Low)까지 */
+	uint16_t width_us;          /* 에코 폭(선 Low 유지). 0 이면 측정 창 안에서 끝 에지를 못 잡음 */
+} hal_us_pulse;
+
+typedef struct {
+	uint8_t count;              /* 0 이면 에코 없음 */
+	hal_us_pulse p[HAL_US_ECHOES];   /* start_us 오름차순 */
 } hal_us_echo;
 
 void hal_us_trigger(uint8_t sensor);
 bool hal_us_result(uint8_t sensor, hal_us_echo *out);
 
-/* ------------------------------------------------------------ 디지털 입출력 (종류 미정) */
+/* ------------------------------------------------------------ 아날로그 입력 (원본 ATD0)
+ *
+ * 원본은 ATD 를 8비트로 변환해 쓴다(ATDCTL5 = 10, 16채널). spas_core 가 원본과 같은 문턱값을 쓰도록
+ * HAL 은 "원본 ECU 핀에서 ATD 가 읽었을 8비트 코드(0–255, 기준 5 V)"를 돌려준다. 전압 환산과 분압은 구현이 맡는다.
+ * 채널의 물리적 의미는 원본 동작에서 나온 추정이다 (notes/emu.md 8.2).
+ */
 
 typedef enum {
-	HAL_IN_IGN = 0,             /* 점화 */
-	HAL_IN_SWITCH,              /* SPAS 스위치 */
+	HAL_AIN_POWER = 0,          /* 원본 PAD00(AN0). 전원 상태 [34FB]. 0 이면 센서·스위치 입력을 끈다 */
+	HAL_AIN_VOLT,               /* 원본 PAD02(AN2). 전압 상태 [34FA] */
+	HAL_AIN_COUNT
+} hal_ain_ch;
+
+uint8_t hal_ain(hal_ain_ch ch);
+
+/* ------------------------------------------------------------ 디지털 입력
+ *
+ * 값은 "눌림 = true" 다. 원본 핀 극성(누르면 Low)은 구현이 맡는다. 디바운스(원본 8샘플)는 spas_core 가 한다.
+ */
+
+typedef enum {
+	HAL_IN_SWITCH = 0,          /* 원본 PE3. PAS(주차 거리 경고) 스위치, 누르면 Low. 누를 때마다 켜짐/꺼짐 */
+	HAL_IN_BUTTON2,             /* 원본 PM7. 두 번째 버튼 (주차 보조로 보임, 추정) */
+	HAL_IN_PJ7,                 /* 원본 PJ7. 설정 [D13A] 에 따라서만 읽는다. 용도 미확인 */
 	HAL_IN_COUNT
 } hal_input;
 
+bool hal_din(hal_input in);
+
+/* ------------------------------------------------------------ 디지털 출력 (종류 미정) */
+
 typedef enum {
-	HAL_OUT_SWITCH_LED = 0,     /* 스위치 표시등 */
-	HAL_OUT_POWER_HOLD,         /* 전원 유지 */
+	HAL_OUT_SWITCH_LED = 0,     /* 스위치 표시등 (자리값) */
+	HAL_OUT_POWER_HOLD,         /* 전원 유지 (자리값) */
 	HAL_OUT_COUNT
 } hal_output;
 
-bool hal_din(hal_input in);
 void hal_dout(hal_output out, bool on);
 
 /* ------------------------------------------------------------ 비휘발 저장 (원본 D-Flash/EEE 대체) */

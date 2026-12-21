@@ -10,6 +10,20 @@
 #define HAL_ESP32_CAN_RXQ    64     /* 수신 대기열. spas_core 가 1 ms 마다 비운다 */
 #define HAL_ESP32_CAN_TXQ    32
 
+/* 아날로그 입력 (ADC1, 12 dB 감쇠: 핀 0–약 3.1 V)
+ * hal_ain 은 원본 ECU 핀 전압을 5 V 기준 8비트 코드로 돌려준다.
+ * 원본 핀 전압 = ESP32 핀 전압 × DIV_NUM / DIV_DEN. 외부 분압이 정해지면 고친다.
+ */
+#define HAL_ESP32_AIN_POWER_CH   ADC_CHANNEL_0   /* GPIO1 */
+#define HAL_ESP32_AIN_VOLT_CH    ADC_CHANNEL_1   /* GPIO2 */
+#define HAL_ESP32_AIN_DIV_NUM    5000            /* 자리값: 3.1 V 를 원본 5 V 로 늘린다 */
+#define HAL_ESP32_AIN_DIV_DEN    3100
+
+/* 디지털 입력. 원본과 같이 누르면 Low, 내부 풀업 */
+#define HAL_ESP32_IN_SWITCH      GPIO_NUM_6      /* 원본 PE3 */
+#define HAL_ESP32_IN_BUTTON2     GPIO_NUM_7      /* 원본 PM7 */
+#define HAL_ESP32_IN_PJ7         GPIO_NUM_15     /* 원본 PJ7 */
+
 /* NVS 저장 이름 */
 #define HAL_ESP32_NV_NS      "spas"
 #define HAL_ESP32_NV_KEY     "nv"

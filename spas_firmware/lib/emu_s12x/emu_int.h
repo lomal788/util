@@ -59,7 +59,14 @@ typedef struct {
 } pit_t;
 
 typedef struct {
+	uint16_t addr;         /* 0 이면 연결 없음. 따라갈 포트 데이터 레지스터 */
+	uint8_t mask;
+	uint16_t on, off;      /* 핀이 1/0 일 때 변환값 */
+} atd_link_t;
+
+typedef struct {
 	uint16_t value[16];
+	atd_link_t link[16];   /* 출력 핀 피드백: 래치 값으로 변환값을 정한다 */
 	uint64_t done_cycle;   /* 변환 완료 시점, 0 이면 진행 중 아님 */
 } atd_t;
 
@@ -143,6 +150,7 @@ struct emu {
 	/* 함수 단위 실행 */
 	bool fetching;             /* 명령 바이트 읽는 중(메모리 기록에서 뺀다) */
 	bool mtrace;
+	uint32_t mtrace_lo, mtrace_hi;   /* 기록할 글로벌 주소 범위 */
 	emu_mem_access mlog[EMU_MEM_LOG];
 	uint32_t mlog_n;
 	uint32_t stub_addr[EMU_STUB_MAX];

@@ -70,6 +70,34 @@ static void test_nv_roundtrip(void)
 	TEST_ASSERT_FALSE(hal_nv_write(HAL_NV_SIZE - 2, w, 4));
 }
 
+static void test_inputs(void)
+{
+	TEST_ASSERT_EQUAL_HEX8(0x7D, hal_ain(HAL_AIN_POWER));   /* 리셋 값: 측정이 도는 상태 */
+	hal_pc_ain_set(HAL_AIN_POWER, 0);
+	TEST_ASSERT_EQUAL_HEX8(0, hal_ain(HAL_AIN_POWER));
+	TEST_ASSERT_EQUAL_HEX8(0, hal_ain(HAL_AIN_COUNT));      /* 범위 밖 */
+	TEST_ASSERT_FALSE(hal_din(HAL_IN_SWITCH));
+	hal_pc_din_set(HAL_IN_SWITCH, true);
+	TEST_ASSERT_TRUE(hal_din(HAL_IN_SWITCH));
+	TEST_ASSERT_FALSE(hal_din(HAL_IN_BUTTON2));
+}
+
+static void test_us_multi_echo(void)
+{
+	hal_us_echo in = { .count = 3, .p = { { 1000, 200 }, { 2500, 120 }, { 9000, 0 } } }, out;
+	hal_pc_us_set(7, &in);
+	TEST_ASSERT_FALSE(hal_us_result(7, &out));              /* trigger 전에는 결과 없음 */
+	hal_us_trigger(7);
+	TEST_ASSERT_TRUE(hal_us_result(7, &out));
+	TEST_ASSERT_EQUAL_UINT8(3, out.count);
+	TEST_ASSERT_EQUAL_UINT16(2500, out.p[1].start_us);
+	TEST_ASSERT_EQUAL_UINT16(120, out.p[1].width_us);
+	TEST_ASSERT_EQUAL_UINT16(0, out.p[2].width_us);
+	TEST_ASSERT_FALSE(hal_us_result(7, &out));              /* 한 번 읽으면 다음 trigger 까지 없음 */
+	TEST_ASSERT_FALSE(hal_us_result(HAL_US_SENSORS, &out)); /* 범위 밖 */
+	TEST_ASSERT_EQUAL_UINT32(1, hal_pc_us_trigger_count(7));
+}
+
 int main(void)
 {
 	UNITY_BEGIN();
@@ -78,5 +106,7 @@ int main(void)
 	RUN_TEST(test_sched_period);
 	RUN_TEST(test_bus_off_recovery);
 	RUN_TEST(test_nv_roundtrip);
+	RUN_TEST(test_inputs);
+	RUN_TEST(test_us_multi_echo);
 	return UNITY_END();
 }

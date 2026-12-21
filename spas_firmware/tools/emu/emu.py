@@ -82,6 +82,7 @@ for name, res, args in [
     ('emu_run_cycles', C.c_int, [_P, C.c_uint64]),
     ('emu_cover_map', C.c_void_p, [_P, C.POINTER(C.c_size_t)]),
     ('emu_atd_set', None, [_P, C.c_int, C.c_uint16]),
+    ('emu_atd_link', None, [_P, C.c_int, C.c_uint16, C.c_uint8, C.c_uint16, C.c_uint16]),
     ('emu_can_rx_stats', None, [_P, C.POINTER(C.c_uint32), C.POINTER(C.c_uint32), C.POINTER(C.c_uint32)]),
     ('emu_ect_edge', None, [_P, C.c_int]),
     ('emu_us_set_echo', None, [_P, C.c_uint8, C.c_void_p]), ('emu_us_enable', None, [_P, C.c_bool]),
@@ -90,6 +91,7 @@ for name, res, args in [
     ('emu_call', C.c_int, [_P, C.c_uint8, C.c_uint16, C.c_bool, C.c_void_p, C.c_char_p, C.c_size_t, C.c_void_p,
                            C.c_uint64]),
     ('emu_mem_trace', None, [_P, C.c_bool]),
+    ('emu_mem_trace_range', None, [_P, C.c_bool, C.c_uint32, C.c_uint32]),
     ('emu_mem_log', C.c_void_p, [_P, C.POINTER(C.c_size_t), C.POINTER(C.c_uint32)]),
     ('emu_stub', C.c_bool, [_P, C.c_uint32, C.c_uint16]), ('emu_stub_clear', None, [_P]),
     ('emu_stub_log', C.c_void_p, [_P, C.POINTER(C.c_size_t), C.POINTER(C.c_uint32)]),
@@ -208,7 +210,9 @@ class Emu:
                             len(args), C.byref(out), max_cycles)
         return res, out
 
-    def mem_trace(self, on): _lib.emu_mem_trace(self.h, bool(on))
+    def mem_trace(self, on, lo=None, hi=None):
+        if lo is None: _lib.emu_mem_trace(self.h, bool(on))
+        else: _lib.emu_mem_trace_range(self.h, bool(on), lo, hi)
 
     def mem_log(self):
         """([(글로벌 주소, 글로벌 PC, 값, 쓰기 여부)], 전체 건수)"""
@@ -227,6 +231,7 @@ class Emu:
                 (arr[i] for i in range(n.value))], total.value
 
     def atd_set(self, ch, value): _lib.emu_atd_set(self.h, ch, value)
+    def atd_link(self, ch, addr, mask, on, off=0): _lib.emu_atd_link(self.h, ch, addr, mask, on, off)
     def ect_edge(self, ch): _lib.emu_ect_edge(self.h, ch)
 
     def regs(self):

@@ -376,7 +376,14 @@ int emu_call(emu_t *e, uint8_t page, uint16_t addr, bool far_call,
 
 void emu_mem_trace(emu_t *e, bool on)
 {
+	emu_mem_trace_range(e, on, 0, 0xFFFFFFFFu);
+}
+
+void emu_mem_trace_range(emu_t *e, bool on, uint32_t lo, uint32_t hi)
+{
 	e->mtrace = on;
+	e->mtrace_lo = lo;
+	e->mtrace_hi = hi;
 	if (on) e->mlog_n = 0;
 }
 

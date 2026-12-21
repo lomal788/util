@@ -18,6 +18,7 @@ static hal_can_state can_state;
 static hal_us_echo us_next[HAL_US_SENSORS];
 static bool us_ready[HAL_US_SENSORS];
 static uint32_t us_count[HAL_US_SENSORS];
+static uint8_t ain[HAL_AIN_COUNT];
 static bool din[HAL_IN_COUNT];
 static bool dout[HAL_OUT_COUNT];
 static uint8_t nv[HAL_NV_SIZE];
@@ -33,6 +34,7 @@ void hal_pc_reset(void)
 	memset(us_next, 0, sizeof us_next);
 	memset(us_ready, 0, sizeof us_ready);
 	memset(us_count, 0, sizeof us_count);
+	memset(ain, 0x7D, sizeof ain);
 	memset(din, 0, sizeof din);
 	memset(dout, 0, sizeof dout);
 	memset(nv, 0xFF, sizeof nv);
@@ -128,6 +130,11 @@ bool hal_us_result(uint8_t sensor, hal_us_echo *out)
 	*out = us_next[sensor];
 	return true;
 }
+
+/* ---------------------------------------------------------------- 아날로그 입력 */
+
+void hal_pc_ain_set(hal_ain_ch ch, uint8_t code) { if (ch < HAL_AIN_COUNT) ain[ch] = code; }
+uint8_t hal_ain(hal_ain_ch ch) { return ch < HAL_AIN_COUNT ? ain[ch] : 0; }
 
 /* ---------------------------------------------------------------- 디지털 입출력 */
 

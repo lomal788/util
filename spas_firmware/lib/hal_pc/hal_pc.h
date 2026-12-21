@@ -22,7 +22,10 @@ void hal_pc_can_set_state(hal_can_state s);
 void hal_pc_us_set(uint8_t sensor, const hal_us_echo *echo); /* 다음 trigger 뒤 결과로 줄 값 */
 uint32_t hal_pc_us_trigger_count(uint8_t sensor);
 
-/* 디지털 입출력 */
+/* 아날로그 입력: 원본 8비트 ATD 코드. 리셋 값은 측정이 도는 정상 상태(0x7D ≈ 원본 시험의 12비트 2000) */
+void hal_pc_ain_set(hal_ain_ch ch, uint8_t code);
+
+/* 디지털 입출력 (true = 눌림) */
 void hal_pc_din_set(hal_input in, bool v);
 bool hal_pc_dout_get(hal_output out);
 

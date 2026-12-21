@@ -15,6 +15,7 @@ legacy 검증처럼 CALL 을 건너뛰거나 함수 하나만 떼어 돌리지 �
   dropout   버스 무신호 뒤 복귀
 
 하드웨어 입력(처음부터): ATD 채널 0·2 = 2000(전원 전압, 0.1 V 단위로 보면 약 13 V), PE3 = High(스위치 놓음),
+ATD 채널 6·8 = PP7·PP6 출력 피드백(켜면 2000, 끄면 0),
 초음파 8채널 에코(emu_us_set_echo). 에코는 50 틱마다 바꾼다(가까움 → 멂 → 없음). notes/emu.md 8절.
 
 프레임 내용 규칙은 legacy/docs/CanCore(network.md, faults.md, 912_914.md)와 legacy/code/CanCore/can_core.c 에서 가져왔다.
@@ -108,8 +109,8 @@ class Vehicle:
             return [v & 0xFF, (v >> 8 & 0x0F) | (v & 0x0F) << 4, v >> 4 & 0xFF, 0, 0, 0, 0, 0]
         if cid == 0x153:
             return [0x80 if kind == 'bit7' else 0x00, 0, 0, 0, 0, 0, 0x30, 0]
-        if cid == 0x43F:
-            return [0x0F if kind == 'nibble' else (0x07 if self.reverse else self.gear), 0]
+        if cid == 0x43F:   # 기어 니블은 B1 하위 4비트(can_rx_43f 가 36AC 를 읽음), 7 = 후진
+            return [0, 0x0F if kind == 'nibble' else (0x07 if self.reverse else self.gear)]
         if cid == 0x690:
             return [0, 0x18 if kind == 'mask' else (0x08 if self.reverse else 0), 0, 0, 0, 0]
         if cid == 0x580:
@@ -224,6 +225,7 @@ def trace_one_tick(e, depth, maxc, skip=()):
 
 ATD_SUPPLY = 2000              # ATD0·ATD2 (12비트 입력, 원본은 8비트로 읽음)
 PE3 = (0x0008, 0x08)           # PORTE 비트 3: SPAS 스위치, 놓은 상태 High
+FEEDBACK = ((6, 0x80), (8, 0x40))  # ATD ch6 ← PTP 비트 7, ch8 ← PTP 비트 6 (notes/emu.md §8.5)
 
 
 def set_echoes(e, step):
@@ -262,6 +264,8 @@ def main():
     e.atd_set(0, ATD_SUPPLY)
     e.atd_set(2, ATD_SUPPLY)
     e.port_input(PE3[0], PE3[1], PE3[1])
+    for ch, mask in FEEDBACK:                                  # PP7·PP6 출력 피드백(없으면 고장 52·55)
+        e.atd_link(ch, 0x258, mask, ATD_SUPPLY)
     cov = Coverage()
     veh = Vehicle()
     traps = {}

@@ -91,6 +91,8 @@ bool emu_can_pop_tx(emu_t *e, emu_can_frame *f, uint64_t *cycle);
 void emu_can_rx_stats(const emu_t *e, uint32_t *accepted, uint32_t *filtered, uint32_t *dropped);
 void emu_ect_edge(emu_t *e, int ch);                           /* 입력 캡처 채널에 지금 에지 발생 */
 void emu_atd_set(emu_t *e, int ch, uint16_t value);            /* 오른쪽 정렬 변환값 */
+/* ch 를 출력 래치 피드백으로: (regs[addr] & mask) ? on : off. addr=0 이면 해제 */
+void emu_atd_link(emu_t *e, int ch, uint16_t addr, uint8_t mask, uint16_t on, uint16_t off);
 void emu_port_input(emu_t *e, uint16_t reg, uint8_t mask, uint8_t value); /* 입력 핀 값 */
 void emu_xirq(emu_t *e, bool level_low);
 
@@ -205,6 +207,7 @@ typedef struct {
 } emu_mem_access;
 #define EMU_MEM_LOG 65536
 void emu_mem_trace(emu_t *e, bool on);         /* 켜면 기록을 비우고 시작한다 */
+void emu_mem_trace_range(emu_t *e, bool on, uint32_t lo, uint32_t hi); /* 글로벌 주소 lo–hi 만 기록 */
 const emu_mem_access *emu_mem_log(const emu_t *e, size_t *n, uint32_t *total);
 
 /* 하위 호출 대역: gaddr 에 도착하면 실행하지 않고 기록한 뒤 D = ret_d 로 바로 복귀한다.
