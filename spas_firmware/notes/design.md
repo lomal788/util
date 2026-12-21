@@ -10,7 +10,7 @@
   - 같은 입력(CAN, 초음파 센서, 버튼, 차속)에 대해 같은 출력(CAN 송신, 경고, DTC, 비휘발 기록)을 낸다.
   - 원본 바이너리와 바이트 단위로 같을 필요는 없다. 원본 컴파일러도 쓰지 않는다.
 - 원본은 CAN 버스 1개만 쓴다.
-- 개발과 검증은 ESP32 에서 하고, 차량에 장착할 최종 보드는 필요하면 다른 MCU(예: 자동차용 NXP S32K 계열)로 옮긴다.
+- 개발과 검증은 ESP32-S3 (N8R2: Flash 8MB, quad PSRAM 2MB) 에서 하고, 차량에 장착할 최종 보드는 필요하면 다른 MCU(예: 자동차용 NXP S32K 계열)로 옮긴다.
 
 ## 2. 원칙
 
@@ -32,7 +32,7 @@
                  │   spas_core + hal_pc ─► 출력·상태 ───────────┘                   │
                  └───────────────────────────────────────────────────────────────┘
 
- 차량:  spas_core + hal_esp32 (ESP-IDF)  ─►  ESP32 보드  ─►  (나중에) spas_core + hal_<MCU>
+ 차량:  spas_core + hal_esp32 (ESP-IDF)  ─►  ESP32-S3 보드 ─►  (나중에) spas_core + hal_<MCU>
 ```
 
 ## 4. 저장소 구조
@@ -70,7 +70,9 @@ build_flags = -std=gnu11 -Wall -Wextra
 
 [env:esp32]
 platform = espressif32
-board = esp32dev            ; CAN 1개라 TWAI 1개인 기본 ESP32 로 충분
+board = esp32-s3-devkitc-1  ; ESP32-S3 N8R2, TWAI 1개 (원본 CAN 1개)
+board_build.flash_size = 8MB
+debug_tool = esp-builtin    ; 내장 USB-JTAG
 framework = espidf
 lib_deps = spas_core, hal, hal_esp32
 lib_ignore = hal_pc
@@ -82,6 +84,14 @@ lib_deps = spas_core, hal, hal_pc
 lib_ignore = hal_esp32
 test_framework = unity
 ```
+
+### 개발 보드
+
+- **ESP32-S3 N8R2** (예: ESP32-S3-DevKitC-1 N8R2). TWAI 1개로 원본의 CAN 1개를 처리한다.
+- 고른 이유: 내장 USB-JTAG 으로 프로브 없이 디버깅·업로드·로그가 되고, 쓸 수 있는 GPIO 가 많다.
+- PSRAM 은 원본 기능에 필요 없다. ESP-IDF 에서는 sdkconfig 의 `CONFIG_SPIRAM` 을 꺼 둔다. quad PSRAM(R2)이라 추가 핀을 차지하지 않는다. octal PSRAM(R8) 모델은 GPIO35~37 을 차지하므로 쓰지 않는다.
+- CAN 트랜시버는 3.3V 동작 제품을 쓴다(예: SN65HVD230, TJA1051T/3).
+- 일반 모듈의 동작 온도는 -40~85°C 다. 차량 장착용은 나중에 자동차용 MCU 로 옮길 때 다시 정한다.
 
 ## 5. spas_core (로직)
 
