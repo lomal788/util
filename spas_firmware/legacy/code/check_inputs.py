@@ -3,7 +3,7 @@ from pathlib import Path
 import hashlib, zipfile
 
 code=Path(__file__).resolve().parent
-archive=code.parent/'SPAS_20261220_173008_original.zip'
+archive=code.parent.parent/'SPAS_20261220_173008_original.zip'
 
 def check(data, expected, name):
     if hashlib.sha256(data).hexdigest()!=expected:

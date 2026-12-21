@@ -10,7 +10,7 @@ sha=lambda b:hashlib.sha256(b).hexdigest()
 assert len(d)==32768 and sha(d)=='4f67a4aa248f076e4779f25913af0b26ccc48ad502658f30473b2a4c43cd2d8d'
 assert len(p)==393216 and sha(p)=='2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b'
 log=['P '+sha(p),'D '+sha(d)]
-archive=root.parent/'SPAS_20261220_173008_original.zip'
+archive=root.parent.parent/'SPAS_20261220_173008_original.zip'
 if archive.is_file():
  with zipfile.ZipFile(archive) as z:
     assert z.read('P-Flash.bin')==p and z.read('D-Flash.bin')==d
