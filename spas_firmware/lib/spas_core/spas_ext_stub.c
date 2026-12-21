@@ -1,0 +1,97 @@
+/* spas_ext.h 대역: 아직 옮기지 않은 원본 함수 자리. 부른 순서·인자를 기록하고 정해 둔 값을 돌려준다. */
+#include <string.h>
+
+#include "hal.h"
+#include "spas_ext.h"
+#include "spas_ext_stub.h"
+
+#define RET_MAX 48
+typedef struct { uint32_t fn, v; } ret_ent;
+static ret_ent rets[RET_MAX];
+static unsigned rets_n;
+static ext_call log_[EXT_LOG_MAX];
+static size_t log_n;
+static uint16_t tq[64];
+static unsigned tq_head, tq_n;
+static uint8_t six[8][8];
+
+static void rec(uint32_t fn, uint32_t a, uint32_t b)
+{
+	if (log_n < EXT_LOG_MAX) log_[log_n] = (ext_call){ fn, a, b };
+	log_n++;
+}
+
+static uint32_t ret(uint32_t fn, uint32_t a)
+{
+	rec(fn, a, 0);
+	for (unsigned i = 0; i < rets_n; i++)
+		if (rets[i].fn == fn) return rets[i].v;
+	return fn == EXT_F9_911B ? 1u : 0u;
+}
+
+void ext_stub_reset(void)
+{
+	rets_n = 0;
+	log_n = 0;
+	tq_head = tq_n = 0;
+	memset(six, 0, sizeof six);
+}
+
+void ext_stub_ret(uint32_t fn, uint32_t value)
+{
+	for (unsigned i = 0; i < rets_n; i++)
+		if (rets[i].fn == fn) { rets[i].v = value; return; }
+	if (rets_n < RET_MAX) rets[rets_n++] = (ret_ent){ fn, value };
+}
+
+void ext_stub_tcnt_push(uint16_t v)
+{
+	if (tq_n < 64) tq[(tq_head + tq_n++) % 64] = v;
+}
+
+void ext_stub_6xx(uint8_t n, const uint8_t d[8]) { if (n < 8) memcpy(six[n], d, 8); }
+const ext_call *ext_stub_log(size_t *n) { *n = log_n < EXT_LOG_MAX ? log_n : EXT_LOG_MAX; return log_; }
+void ext_stub_log_clear(void) { log_n = 0; }
+
+void dem_report(uint8_t ev, uint8_t status) { rec(EXT_F0_BC28, ev, status); }
+uint8_t dem_state(uint8_t ev) { return (uint8_t)ret(EXT_F0_BD6A, ev); }
+uint8_t dem_bd72(uint8_t ev) { return (uint8_t)ret(EXT_F0_BD72, ev); }
+void dem_mask_set(uint32_t mask) { rec(EXT_F0_BEE9, mask, 0); }
+void dem_mask_clear(uint32_t mask) { rec(EXT_F0_BEFA, mask, 0); }
+uint8_t dem_bfd5(void) { return (uint8_t)ret(EXT_F0_BFD5, 0); }
+
+uint8_t cfg_92d4(void) { return (uint8_t)ret(EXT_E0_92D4, 0); }
+uint8_t cfg_9775(void) { return (uint8_t)ret(EXT_E0_9775, 0); }
+uint8_t cfg_98d4(void) { return (uint8_t)ret(EXT_E0_98D4, 0); }
+uint8_t cfg_a294(void) { return (uint8_t)ret(EXT_E0_A294, 0); }
+uint8_t cfg_8473(void) { return (uint8_t)ret(EXT_E0_8473, 0); }
+
+uint16_t spas_tcnt(void)
+{
+	if (tq_n) { uint16_t v = tq[tq_head]; tq_head = (tq_head + 1) % 64; tq_n--; return v; }
+	return (uint16_t)(hal_time_us() / 2u);
+}
+
+uint8_t diag_pre_7df(const uint8_t *data, uint8_t dlc) { (void)data; return (uint8_t)ret(EXT_F6_9A74, dlc); }
+uint8_t diag_pre_7b1(const uint8_t *data, uint8_t dlc) { (void)data; return (uint8_t)ret(EXT_F6_92EF, dlc); }
+void diag_tx_7b9_done(void) { rec(EXT_F6_98B3, 0, 0); }
+void diag_isotp_init(void) { rec(EXT_F6_922E, 0, 0); }
+void diag_srv_init(uint8_t b) { rec(EXT_F5_BB1B, b, 0); }
+
+void comm_init(void) { rec(EXT_F9_87ED, 0, 0); }
+void comm_tx_confirm(uint8_t hw) { rec(EXT_F9_8851, hw, 0); }
+uint8_t comm_rx_accept(void) { return (uint8_t)ret(EXT_F9_911B, 0); }
+void comm_rx_unknown(void) { rec(EXT_F9_911A, 0, 0); }
+void comm_error(uint8_t code) { rec(EXT_F9_911E, code, 0); }
+
+uint8_t up_390_state(void) { return (uint8_t)ret(EXT_F9_A69F, 0); }
+uint16_t up_390_steer(void) { return (uint16_t)ret(EXT_F9_A6E5, 0); }
+uint8_t up_390_mode(void) { return (uint8_t)ret(EXT_F9_A68F, 0); }
+void up_6xx_build(uint8_t n, uint8_t out[8]) { rec(EXT_E3_6XX, n, 0); memcpy(out, six[n & 7], 8); }
+void up_choices_poll(void) { rec(EXT_F4_9BC7, 0, 0); }
+void up_hmi(void) { rec(EXT_F4_9F70, 0, 0); }
+void up_a1cb(void) { rec(EXT_F4_A1CB, 0, 0); }
+void up_9b4e(void) { rec(EXT_F4_9B4E, 0, 0); }
+void up_8236(void) { rec(EXT_F8_8236, 0, 0); }
+
+void spas_bgnd(uint32_t gaddr) { rec(EXT_BGND, gaddr, 0); }

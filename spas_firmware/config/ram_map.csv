@@ -1,0 +1,74 @@
+addr,size,c_name,kind,note
+116C,1,can_net.hmi_116c,u,
+116D,1,can_net.hmi_116d,u,
+116F,1,can_net.flag580,u,F4:A3D2 가 580 에서 세운다
+1170,1,can_net.flag220,u,F4:A3D2 가 220 에서 세운다
+1175,1,can_net.bfd5_done,u,
+1179,1,can_net.cnt428,u,428 수신 횟수
+2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
+2A4A,1,can_net.sens_off,u,4F1 B3 b0
+2A4B,1,can_net.v47f,u,47F B0 b2–4
+2A4C,10,can_net.lvl505,a,505 B1–B5 3비트 단계(F4:A6A8)
+2A56,1,can_net.b1_505,u,505 B1 b0–1
+2A57,1,can_net.tmr505,u,505 B6 상위 유지 시간
+2A58,1,can_net.b6hi505,u,505 B6 b4–7
+2A59,1,can_net.b6mid505,u,505 B6 b2–3
+2A5A,1,can_net.b6lo505,u,505 B6 b0–1
+2A5B,1,can_net.unk_2a5b,u,초기값 1  getter F4:A4A4
+2A5C,1,can_net.unk_2a5c,u,
+2A5D,1,can_net.unk_2a5d,u,
+2A5E,1,can_net.inv392,u,392 무효
+2A5F,1,can_net.inv_chs,u,1F1·220·4B1 무효
+2A60,1,can_net.gear,u,43F B1 하위 4비트
+2A61,1,can_net.wheel_stuck,u,F4:9B4E 가 쓴다
+2A62,1,can_net.rev_src,u,43F = 1  690 = 0
+2A63,1,can_net.tcnt_hi_4b1,u,
+2A64,1,can_net.dir_b46,u,4B1 B4 >> 6
+2A65,1,can_net.dir_b44,u,4B1 B4 b4–5
+2A66,2,can_net.tcnt_4b1,u,
+2A68,2,can_net.wheel3,u,4B1 B3
+2A6A,2,can_net.wheel2,u,4B1 B2
+2A6C,2,can_net.wheel1,u,4B1 B1
+2A6E,2,can_net.wheel0,u,4B1 B0
+2A73,1,can_net.v220_ok,u,
+2A74,2,can_net.v220,s,((B2–B3) - 3FF) * 32 / 100
+2A76,1,can_net.unk_2a76,u,getter 만 있음
+2A77,1,can_net.unk_2a77,u,getter 만 있음
+2A78,1,can_net.unk_2a78,u,getter 만 있음
+2A79,1,can_net.v580,u,
+2A7A,1,can_net.unk_2a7a,u,getter 만 있음
+2A7B,1,can_net.unk_2a7b,u,getter 만 있음 (F8:970C 가 쓴다)
+2A7C,1,can_net.v153,u,
+2A7D,2,can_net.speed,u,1F1 차속
+2A7F,1,can_net.reverse,u,
+2A80,1,can_net.unk_2a80,u,getter 만 있음
+2A81,1,can_net.unk_2a81,u,getter 만 있음
+2A82,1,can_net.cnt392,u,
+2A83,1,can_net.tcnt_hi_392,u,
+2A84,2,can_net.mag392a,u,|B1–B2 - 800h| * 256 / 375
+2A86,1,can_net.sign392a,u,
+2A87,1,can_net.sign392b,u,
+2A88,2,can_net.mag392b,u,2|B3–B4| / 3
+2A8A,2,can_net.div392b,s,B3–B4 / 10
+2A8C,1,can_net.mdps,u,392 B0 하위 4비트
+2A8D,1,can_net.cnt390,u,390 B4
+2A8E,2,can_net.mag220b,u,
+2A90,1,can_net.sign220b,u,
+2A91,1,can_net.unk_2a91,u,
+2A92,1,can_net.unk_2a92,u,
+2A93,1,can_net.cnt153,u,
+2A94,1,can_net.v350,u,
+2A95,1,can_net.v350_t,u,v350/2 - 40
+2A97,1,can_net.cfg_cnt,u,F4:A218 이 지운다
+3676,158,can_buf,a,수신·송신 버퍼 (주소는 can_drv.c 표)
+3714,2,can_drv.mode,u,0 = 인터럽트 방식
+3716,1,can_drv.ctl,u,b0 송신 허가
+3717,1,can_drv.block,u,송신 막기 마스크
+3718,2,can_drv.pending,u,송신 대기 비트
+3720,2,can_drv.rx_idx,u,처리 중 수신 인덱스
+3722,2,can_drv.init_arg,u,FD:422C 인자
+3726,2,can_drv.unk_3726,u,
+3728,2,can_drv.tx_busy,u,실린 송신 인덱스  FFFF 비었음
+372E,2,can_drv.rx_flag,a,수신 표시 (읽는 곳 없음)
+3730,2,can_drv.tx_flag,a,송신 완료 표시
+3732,2,can_drv.pre_idx,u,사전 처리 인덱스
