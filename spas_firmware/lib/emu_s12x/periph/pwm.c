@@ -1,4 +1,5 @@
-/* PWM (0300–0327): 레지스터 저장만 한다. 출력 파형은 만들지 않는다.
+/* PWM (0300–0327): 쓴 값을 레지스터에 저장하고 쓰기 기록(emu_pwm_log)에 남긴다. 출력 파형은 만들지 않는다.
+ * 계수기 30C–313 은 쓴 값을 저장하되(초음파 출력 대조용) 읽으면 0 이다(쓰면 0 으로 리셋되는 하드웨어 동작).
  * 레지스터: PWME 300, PWMPOL 301, PWMCLK 302, PWMPRCLK 303, PWMCAE 304, PWMCTL 305, PWMPRSC 307,
  *          PWMSCLA 308, PWMSCLB 309, PWMCNT0–7 30C–313, PWMPER0–7 314–31B, PWMDTY0–7 31C–323, PWMSDN 324.
  * 펌웨어는 초음파 구동 주기마다 채널 4·5 를 다시 설정한다. 송신 파형이 필요해지면 emu_pwm_* 로 노출한다.
@@ -14,7 +15,8 @@ bool pwm_read(emu_t *e, uint16_t a, uint8_t *v)
 
 bool pwm_write(emu_t *e, uint16_t a, uint8_t v)
 {
-	if (a >= 0x30C && a <= 0x313) return true; /* 계수기에 쓰면 0 으로 리셋 */
+	e->pwmlog[e->pwmlog_n % EMU_PWM_LOG] = (emu_pwm_write){ e->cycles, a, v };
+	e->pwmlog_n++;
 	e->regs[a] = v;
 	return true;
 }

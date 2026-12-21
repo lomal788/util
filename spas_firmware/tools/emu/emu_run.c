@@ -8,6 +8,9 @@
  *     -r  모델링하지 않은 레지스터 접근 목록 출력
  *     -v  최근 PC 를 명령 바이트·레지스터와 함께 출력
  *     -L  파일  실행한 명령 주소별로 관찰한 길이(다음 PC - PC, 1–8)와 호출·인터럽트 진입 여부를 csv 로 쓴다(디코더 대조용)
+ *     -B  BGND 에서 멈춘다(기본: 기록하고 다음 명령으로 진행)
+ *     -R  자기 자신으로 가는 분기(COP 리셋 대기)에서 전원이 아닌 리셋을 한다(기본: 멈춤)
+ *     -T  파일  BGND 분류표(기본 build/bgnd_traps.csv, tools/emu/bgnd_report.py 출력). 밟은 BGND 보고에 분류를 붙인다
  */
 #include <stdio.h>
 #include <stdlib.h>
@@ -59,6 +62,57 @@ static uint8_t *load(const char *path, size_t want)
 	return buf;
 }
 
+/* bgnd_traps.csv: address,local,kind,function,via,next_byte */
+#define TRAP_MAX 1024
+static struct { uint32_t g; char local[12], kind[16], func[48]; } traps[TRAP_MAX];
+static int ntraps;
+
+static void load_traps(const char *path)
+{
+	FILE *f = fopen(path, "r");
+	if (!f) return;
+	char line[256];
+	if (!fgets(line, sizeof line, f)) { fclose(f); return; }
+	while (ntraps < TRAP_MAX && fgets(line, sizeof line, f)) {
+		char *col[6] = { 0 };
+		int k = 0;
+		for (char *t = strtok(line, ",\r\n"); t && k < 6; t = strtok(NULL, ",\r\n")) col[k++] = t;
+		if (k < 4) continue;
+		traps[ntraps].g = (uint32_t)strtoul(col[0], NULL, 16);
+		snprintf(traps[ntraps].local, sizeof traps[0].local, "%s", col[1]);
+		snprintf(traps[ntraps].kind, sizeof traps[0].kind, "%s", col[2]);
+		snprintf(traps[ntraps].func, sizeof traps[0].func, "%s", col[3]);
+		ntraps++;
+	}
+	fclose(f);
+}
+
+static int find_trap(uint32_t g)
+{
+	for (int i = 0; i < ntraps; i++) if (traps[i].g == g) return i;
+	return -1;
+}
+
+static void report_bgnd(emu_t *e)
+{
+	size_t n;
+	uint32_t total;
+	const emu_bgnd_event *b = emu_bgnd_log(e, &n, &total);
+	printf("bgnd traps hit: %u\n", total);
+	/* 주소별로 묶어 첫 틱·첫 사이클·횟수를 낸다 */
+	for (size_t i = 0; i < n; i++) {
+		size_t j;
+		for (j = 0; j < i; j++) if (b[j].pc == b[i].pc) break;
+		if (j < i) continue;
+		unsigned count = 0;
+		for (size_t k = i; k < n; k++) if (b[k].pc == b[i].pc) count++;
+		int t = find_trap(b[i].pc);
+		printf("  BGND %06X %-8s %-13s x%u first tick=%u cycle=%llu %s\n", b[i].pc, t >= 0 ? traps[t].local : "?",
+		       t >= 0 ? traps[t].kind : "unlisted", count, b[i].tick, (unsigned long long)b[i].cycle, t >= 0 ? traps[t].func : "");
+	}
+	if (total > n) printf("  (first %zu of %u recorded)\n", n, total);
+}
+
 static void dump_regs(emu_t *e)
 {
 	emu_regs r;
@@ -73,7 +127,8 @@ int main(int argc, char **argv)
 	uint64_t cycles = 50000000ull;
 	uint32_t ticks = 0;
 	int last = 32, show_regs = 0;
-	const char *len_out = NULL;
+	const char *len_out = NULL, *trap_csv = "build/bgnd_traps.csv";
+	int bgnd_halt = 0, hang_reset = 0;
 
 	for (int i = 1; i < argc; i++) {
 		const char *a = argv[i];
@@ -87,12 +142,18 @@ int main(int argc, char **argv)
 		else if (!strcmp(a, "-r")) show_regs = 1;
 		else if (!strcmp(a, "-v")) verbose = 1;
 		else if (!strcmp(a, "-L") && v) { len_out = v; i++; }
+		else if (!strcmp(a, "-B")) bgnd_halt = 1;
+		else if (!strcmp(a, "-R")) hang_reset = 1;
+		else if (!strcmp(a, "-T") && v) { trap_csv = v; i++; }
 		else { fprintf(stderr, "unknown argument %s\n", a); return 2; }
 	}
 
 	uint8_t *p = load(pp, EMU_PFLASH_SIZE), *d = load(dp, EMU_DFLASH_SIZE);
 	emu_t *e = emu_create(p, d);
 	emu_set_trace(e, trace, NULL);
+	emu_set_bgnd_halt(e, bgnd_halt != 0);
+	emu_set_hang_reset(e, hang_reset != 0);
+	load_traps(trap_csv);
 
 	uint32_t done = 0;
 	if (ticks) {
@@ -141,6 +202,19 @@ int main(int argc, char **argv)
 	if (show_regs)
 		for (size_t i = 0; i < n; i++)
 			printf("  %04X r=%u w=%u first_pc=%06X\n", ru[i].addr, ru[i].reads, ru[i].writes, ru[i].first_pc);
+
+	report_bgnd(e);
+	{
+		size_t nh;
+		uint32_t th;
+		const emu_bgnd_event *h = emu_hang_log(e, &nh, &th);
+		printf("reset waits (branch to self): %u\n", th);
+		for (size_t i = 0; i < nh && i < 16; i++)
+			printf("  %06X tick=%u cycle=%llu\n", h[i].pc, h[i].tick, (unsigned long long)h[i].cycle);
+	}
+
+	size_t npwm;
+	printf("pwm register writes: %u\n", emu_pwm_log(e, NULL, 0, &npwm));
 
 	const emu_nv_event *nv = emu_nv_log(e, &n);
 	printf("flash commands: %zu\n", n);

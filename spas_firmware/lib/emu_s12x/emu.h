@@ -87,6 +87,8 @@ uint64_t emu_instructions(const emu_t *e);
 /* ---- 입력 ---- */
 bool emu_can_push(emu_t *e, const emu_can_frame *f);           /* 수신 대기열에 넣는다 */
 bool emu_can_pop_tx(emu_t *e, emu_can_frame *f, uint64_t *cycle);
+/* 수신 집계: 앞 버퍼에 올린 수, 수락 필터로 버린 수, 대기열이 가득해 버린 수 */
+void emu_can_rx_stats(const emu_t *e, uint32_t *accepted, uint32_t *filtered, uint32_t *dropped);
 void emu_ect_edge(emu_t *e, int ch);                           /* 입력 캡처 채널에 지금 에지 발생 */
 void emu_atd_set(emu_t *e, int ch, uint16_t value);            /* 오른쪽 정렬 변환값 */
 void emu_port_input(emu_t *e, uint16_t reg, uint8_t mask, uint8_t value); /* 입력 핀 값 */
@@ -113,6 +115,35 @@ typedef struct {
 #define EMU_UNMAPPED_LOG 256
 const emu_unmapped *emu_unmapped_log(const emu_t *e, size_t *n, uint32_t *total);
 const uint8_t *emu_cover_map(const emu_t *e, size_t *n);       /* 인덱스 = P-Flash.bin 오프셋 */
+
+/* BGND: 기본은 BDM 이 꺼진 실차처럼 다음 명령으로 진행하고 기록만 한다(근거: notes/emu.md 6절).
+ * emu_set_bgnd_halt(e, true) 면 예전처럼 멈춘다(halt 이유에 주소). 기록은 처음 EMU_BGND_LOG 건과 전체 건수. */
+typedef struct {
+	uint32_t pc;     /* 글로벌 주소 */
+	uint64_t cycle;
+	uint16_t tick;   /* 그때의 스케줄러 틱 계수기 값(emu_set_tick_counter) */
+} emu_bgnd_event;
+#define EMU_BGND_LOG 1024
+void emu_set_bgnd_halt(emu_t *e, bool halt);
+const emu_bgnd_event *emu_bgnd_log(const emu_t *e, size_t *n, uint32_t *total);
+
+/* 자기 자신으로 가는 무조건 분기(BRA *, LBRA *, JMP *)는 COP 리셋을 기다리는 대기다. COP 시간 초과는 모델링하지 않으므로
+ * 기본은 멈추고(halt 이유에 주소), emu_set_hang_reset(e, true) 면 그 자리에서 전원이 아닌 리셋(emu_reset_warm)을 한다.
+ * 기록 형식은 BGND 와 같다(주소, 사이클, 틱). */
+#define EMU_HANG_LOG 256
+void emu_set_hang_reset(emu_t *e, bool reset);
+const emu_bgnd_event *emu_hang_log(const emu_t *e, size_t *n, uint32_t *total);
+void emu_reset_warm(emu_t *e); /* RAM·EEE 유지, CPU·레지스터 초기화, CRGFLG.PORF=0 */
+
+/* PWM 레지스터 쓰기 기록(0300–0327). 최근 EMU_PWM_LOG 건을 고리로 보관한다. 쓴 값은 레지스터에도 남는다. */
+typedef struct {
+	uint64_t cycle;
+	uint16_t addr;
+	uint8_t value;
+} emu_pwm_write;
+#define EMU_PWM_LOG 4096
+/* 오래된 것부터 n 건을 out 에 복사하고 전체 쓰기 건수를 돌려준다 */
+uint32_t emu_pwm_log(const emu_t *e, emu_pwm_write *out, size_t max, size_t *n);
 
 /* 명령마다 호출(검증·추적용). NULL 이면 끈다. */
 typedef void (*emu_trace_fn)(void *user, emu_t *e, uint32_t global_pc);

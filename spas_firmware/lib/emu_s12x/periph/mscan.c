@@ -27,6 +27,7 @@ void mscan_reset(emu_t *e)
 	memset(&e->can.tx, 0, sizeof e->can.tx);
 	e->can.tbsel = 0;
 	e->can.rx_head = e->can.rx_n = 0;
+	e->can.rx_accepted = e->can.rx_filtered = e->can.rx_dropped = 0;
 	e->can.tx_head = e->can.tx_n = 0;
 	e->can.tx_pending = 0;
 	e->regs[CTL0] = 0x01;
@@ -125,7 +126,8 @@ void mscan_update(emu_t *e)
 		e->can.rx_n--;
 		uint8_t idr[4];
 		encode_id(f, idr);
-		if (!accept(e, idr)) continue;
+		if (!accept(e, idr)) { e->can.rx_filtered++; continue; }
+		e->can.rx_accepted++;
 		uint8_t *b = &e->regs[RXBUF];
 		memcpy(b, idr, 4);
 		memcpy(b + 4, f->data, 8);
@@ -138,7 +140,7 @@ void mscan_update(emu_t *e)
 
 bool emu_can_push(emu_t *e, const emu_can_frame *f)
 {
-	if (e->can.rx_n >= CAN_RXQ) return false;
+	if (e->can.rx_n >= CAN_RXQ) { e->can.rx_dropped++; return false; }
 	e->can.rxq[(e->can.rx_head + e->can.rx_n++) % CAN_RXQ] = *f;
 	return true;
 }
@@ -212,4 +214,11 @@ bool mscan_write(emu_t *e, uint16_t a, uint8_t v)
 	}
 	e->regs[a] = v;
 	return true;
+}
+
+void emu_can_rx_stats(const emu_t *e, uint32_t *accepted, uint32_t *filtered, uint32_t *dropped)
+{
+	if (accepted) *accepted = e->can.rx_accepted;
+	if (filtered) *filtered = e->can.rx_filtered;
+	if (dropped) *dropped = e->can.rx_dropped;
 }

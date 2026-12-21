@@ -8,7 +8,8 @@
   {다음 명령, Ghidra 대상} 안에 있어야 한다. 대상에 한 번도 가지 않았으면(메모리 조건 분기 등) unreached 로만 센다.
 - 간접 분기·복귀(대상 없음), 인덱스 JMP/JSR/CALL 은 도착지가 상태에 달려 있어 실행만 한다.
 - SWI 는 Ghidra 가 벡터 주소(FFF6)를 대상으로 두므로 벡터에 든 주소와 비교한다.
-- 멈춤 이유로 미구현을 센다: undefined opcode / unimplemented ... / BGND.
+- BGND 는 BDM 이 꺼진 실차처럼 다음 바이트로 진행하는지 따로 센다(Ghidra 는 흐름 끝으로 둔다).
+- 멈춤 이유로 미구현을 센다: undefined opcode / unimplemented ....
 - 상태에 따라 나는 멈춤(Flash 명령 등)은 runtime 으로 따로 센다.
 결과는 니모닉별 표로 build/emu/static_check.csv 에 쓴다.
 """
@@ -56,6 +57,9 @@ def main(path):
                     e.set_regs(q)
                     e.step()
                     if e.state() == HALT:
+                        if e.halt_reason().startswith('branch to self'):
+                            seen.add(g)     # 자기 자신으로 가는 분기: 에뮬레이터가 COP 리셋 대기로 멈춘다
+                            continue
                         why = e.halt_reason()
                         break
                     seen.add(e.gpc())
@@ -84,6 +88,13 @@ def main(path):
                 s['runtime'] += 1
                 runtime.append((g, mn, why))
             continue
+        if mn == 'BGND':
+            # Ghidra 는 BGND 를 흐름 끝으로 둔다. 에뮬레이터는 BDM 이 꺼진 실차처럼 다음 바이트로 진행한다.
+            got = (e.regs().pc - r.pc) & 0xFFFF
+            s['bgnd_pass' if got == 1 else 'len_bad'] += 1
+            if got != 1:
+                bad_len.append((g, mn, 1, got))
+            continue
         if flow == 0:
             got = (e.regs().pc - r.pc) & 0xFFFF
             if got == n:
@@ -94,7 +105,8 @@ def main(path):
         else:
             s['indirect'] += 1
     out = ROOT / 'build/emu/static_check.csv'
-    cols = ['total', 'len_ok', 'len_bad', 'flow_ok', 'flow_bad', 'unreached', 'indirect', 'unimplemented', 'runtime']
+    cols = ['total', 'len_ok', 'len_bad', 'flow_ok', 'flow_bad', 'unreached', 'indirect', 'bgnd_pass', 'unimplemented',
+            'runtime']
     with out.open('w', encoding='utf-8') as f:
         f.write('mnemonic,' + ','.join(cols) + '\n')
         for mn in sorted(stats):
@@ -107,6 +119,7 @@ def main(path):
     print(f"  static branch/call target match {tot['flow_ok']}, mismatch {tot['flow_bad']} "
           f"(target never taken with test states {tot['unreached']})")
     print(f"  indirect jump/return (executed only) {tot['indirect']}")
+    print(f"  BGND passed through to next byte (BDM disabled) {tot['bgnd_pass']}")
     print(f"  unimplemented {tot['unimplemented']}, runtime halt {tot['runtime']}")
     by = collections.Counter(mn for _, mn, _ in unimpl)
     print('  unimplemented by mnemonic: ' + ', '.join(f'{k} {v}' for k, v in by.most_common()))

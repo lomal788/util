@@ -640,7 +640,18 @@ void cpu_exec(emu_t *e)
 	if (ldst(e, op, 0)) return;
 
 	switch (op) {
-	case 0x00: emu_halt(e, "BGND at %06X", e->gpc); return;
+	case 0x00:                                                   /* BGND */
+		if (e->bgnd_halt) { emu_halt(e, "BGND at %06X", e->gpc); return; }
+		/* BDM 이 꺼져 있으면(ENBDM=0, 일반 단일 칩 리셋 상태) BDM 펌웨어가 곧바로 사용자 프로그램으로 돌아간다.
+		 * PC 는 BGND 다음 바이트. 지연 사이클은 문서에 수치가 없어 명령 1개 분량만 센다. */
+		if (e->bgnd_n < EMU_BGND_LOG) {
+			emu_bgnd_event *b = &e->bgnd[e->bgnd_n];
+			b->pc = e->gpc;
+			b->cycle = e->cycles;
+			b->tick = emu_tick_value(e);
+		}
+		e->bgnd_n++;
+		return;
 	case 0x01: emu_halt(e, "unimplemented MEM at %06X", e->gpc); return;
 	case 0x02: e->y++; flag(e, F_Z, e->y == 0); return;          /* INY */
 	case 0x03: e->y--; flag(e, F_Z, e->y == 0); return;          /* DEY */

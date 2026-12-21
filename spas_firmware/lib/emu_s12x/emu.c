@@ -19,20 +19,9 @@ emu_t *emu_create(const uint8_t *pflash, const uint8_t *dflash)
 
 void emu_destroy(emu_t *e) { free(e); }
 
-/* 전원 리셋. RAM·EEE 는 0, D-Flash 는 생성 때 이미지 그대로 둔다(리셋은 Flash 를 지우지 않는다). */
-void emu_reset(emu_t *e)
+static void reset_cpu_periph(emu_t *e)
 {
 	memset(e->regs, 0, sizeof e->regs);
-	memset(e->ram, 0, sizeof e->ram);
-	memset(e->eee, 0, sizeof e->eee);
-	memset(e->port.value, 0, sizeof e->port.value);
-	e->port.value[0x08] = 0x03; /* PE0 XIRQ, PE1 IRQ: 비활성(High) */
-	memset(e->reglog_idx, 0xFF, sizeof e->reglog_idx);
-	e->reglog_n = 0;
-	e->unmapped_n = 0;
-	e->nv_n = 0;
-	e->cycles = e->insns = 0;
-
 	e->regs[R_PPAGE] = 0xFE;
 	e->regs[R_RPAGE] = 0xFD;
 	e->regs[R_EPAGE] = 0xFE;
@@ -47,6 +36,36 @@ void emu_reset(emu_t *e)
 	ftm_reset(e);
 	atd_reset(e);
 	cpu_reset(e);
+}
+
+/* 전원 리셋. RAM·EEE 는 0, D-Flash 는 생성 때 이미지 그대로 둔다(리셋은 Flash 를 지우지 않는다). */
+void emu_reset(emu_t *e)
+{
+	memset(e->ram, 0, sizeof e->ram);
+	memset(e->eee, 0, sizeof e->eee);
+	memset(e->port.value, 0, sizeof e->port.value);
+	e->port.value[0x08] = 0x03; /* PE0 XIRQ, PE1 IRQ: 비활성(High) */
+	memset(e->reglog_idx, 0xFF, sizeof e->reglog_idx);
+	e->reglog_n = 0;
+	e->unmapped_n = 0;
+	e->bgnd_n = 0;
+	e->pwmlog_n = 0;
+	e->hang_n = 0;
+	e->nv_n = 0;
+	e->cycles = e->insns = 0;
+	reset_cpu_periph(e);
+}
+
+/* 전원이 아닌 리셋(COP 등): RAM·EEE·핀 입력·기록·사이클은 그대로 두고 CPU 와 레지스터만 초기화한다. PORF 는 0.
+ * MSCAN 수신 집계는 이어서 센다. 모든 리셋 벡터(FFFA/FFFC/FFFE)가 E2D0 이라 같은 시작점이다. */
+void emu_reset_warm(emu_t *e)
+{
+	uint32_t acc = e->can.rx_accepted, fil = e->can.rx_filtered, drop = e->can.rx_dropped;
+	reset_cpu_periph(e);
+	e->regs[0x37] &= (uint8_t)~0x40; /* CRGFLG.PORF */
+	e->can.rx_accepted = acc;
+	e->can.rx_filtered = fil;
+	e->can.rx_dropped = drop;
 }
 
 emu_state_t emu_state(const emu_t *e) { return e->state; }
@@ -91,6 +110,17 @@ emu_state_t emu_step(emu_t *e)
 		cover_exec(e);
 		/* BSR, JSR(dir/ext/idx), CALL(ext/idx): 도착 주소를 호출 진입점으로 표시 */
 		if (op == 0x07 || op == 0x15 || op == 0x16 || op == 0x17 || op == 0x4A || op == 0x4B) cover_entry(e);
+		/* 자기 자신으로 가는 무조건 분기(BRA/LBRA/JMP): 인터럽트 말고는 빠져나갈 수 없는 대기. 원본은 이 뒤 COP 리셋을 기다린다. */
+		if (e->pc == e->ipc && (op == 0x20 || op == 0x06 || (op == 0x18 && mem_peek8(e, e->gpc + 1) == 0x20))) {
+			if (e->hang_n < EMU_HANG_LOG) {
+				e->hang[e->hang_n].pc = e->gpc;
+				e->hang[e->hang_n].cycle = e->cycles;
+				e->hang[e->hang_n].tick = emu_tick_value(e);
+			}
+			e->hang_n++;
+			if (e->hang_reset) emu_reset_warm(e);
+			else emu_halt(e, "branch to self at %06X (waiting for COP reset)", e->gpc);
+		}
 	}
 	return e->state;
 }
@@ -102,7 +132,7 @@ emu_state_t emu_run_cycles(emu_t *e, uint64_t cycles)
 	return e->state;
 }
 
-static uint16_t tick_value(emu_t *e)
+uint16_t emu_tick_value(emu_t *e)
 {
 	return (uint16_t)(mem_peek8(e, e->tick_addr) << 8 | mem_peek8(e, e->tick_addr + 1));
 }
@@ -111,16 +141,44 @@ uint32_t emu_run_ticks(emu_t *e, uint32_t ticks, uint64_t max_cycles)
 {
 	uint64_t end = e->cycles + max_cycles;
 	uint32_t done = 0;
-	uint16_t last = tick_value(e);
+	uint16_t last = emu_tick_value(e);
 	while (done < ticks && e->cycles < end) {
 		if (emu_step(e) == EMU_HALT) break;
-		uint16_t now = tick_value(e);
+		uint16_t now = emu_tick_value(e);
 		if (now != last) { done++; last = now; }
 	}
 	return done;
 }
 
 void emu_set_tick_counter(emu_t *e, uint32_t g) { e->tick_addr = g; }
+
+void emu_set_bgnd_halt(emu_t *e, bool halt) { e->bgnd_halt = halt; }
+
+void emu_set_hang_reset(emu_t *e, bool reset) { e->hang_reset = reset; }
+
+const emu_bgnd_event *emu_hang_log(const emu_t *e, size_t *n, uint32_t *total)
+{
+	*n = e->hang_n < EMU_HANG_LOG ? e->hang_n : EMU_HANG_LOG;
+	if (total) *total = e->hang_n;
+	return e->hang;
+}
+
+const emu_bgnd_event *emu_bgnd_log(const emu_t *e, size_t *n, uint32_t *total)
+{
+	*n = e->bgnd_n < EMU_BGND_LOG ? e->bgnd_n : EMU_BGND_LOG;
+	if (total) *total = e->bgnd_n;
+	return e->bgnd;
+}
+
+uint32_t emu_pwm_log(const emu_t *e, emu_pwm_write *out, size_t max, size_t *n)
+{
+	uint32_t have = e->pwmlog_n < EMU_PWM_LOG ? e->pwmlog_n : EMU_PWM_LOG;
+	uint32_t first = e->pwmlog_n - have;
+	size_t k = 0;
+	for (uint32_t i = 0; i < have && k < max; i++) out[k++] = e->pwmlog[(first + i) % EMU_PWM_LOG];
+	if (n) *n = k;
+	return e->pwmlog_n;
+}
 
 void emu_xirq(emu_t *e, bool level_low) { e->xirq_low = level_low; }
 

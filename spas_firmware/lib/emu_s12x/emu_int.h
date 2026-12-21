@@ -44,6 +44,7 @@ typedef struct {
 	uint64_t txq_cycle[CAN_TXQ];
 	int tx_head, tx_n;
 	uint8_t tx_pending;        /* TXE 가 0 이 된 버퍼(전송 대기) */
+	uint32_t rx_accepted, rx_filtered, rx_dropped; /* 앞 버퍼에 올림 / 수락 필터로 버림 / 대기열 가득 */
 } mscan_t;
 
 typedef struct {
@@ -108,6 +109,14 @@ struct emu {
 	int16_t reglog_idx[0x800];
 	size_t reglog_n;
 	emu_unmapped unmapped[EMU_UNMAPPED_LOG];
+	bool bgnd_halt;
+	bool hang_reset;
+	emu_bgnd_event hang[EMU_HANG_LOG];
+	uint32_t hang_n;
+	emu_bgnd_event bgnd[EMU_BGND_LOG];
+	uint32_t bgnd_n;
+	emu_pwm_write pwmlog[EMU_PWM_LOG];
+	uint32_t pwmlog_n;
 	uint32_t unmapped_n;
 	uint32_t tick_addr;
 	emu_trace_fn trace;
@@ -121,6 +130,7 @@ void mem_write8(emu_t *e, uint32_t g, uint8_t v);
 uint32_t mem_l2g(const emu_t *e, uint16_t a);
 int pflash_offset(uint32_t g); /* P-Flash 글로벌 → 파일 오프셋, 아니면 -1 */
 void emu_halt(emu_t *e, const char *fmt, ...);
+uint16_t emu_tick_value(emu_t *e);
 
 /* 레지스터 디스패치: 주변장치 모듈이 처리하면 true */
 bool crg_read(emu_t *e, uint16_t a, uint8_t *v);
