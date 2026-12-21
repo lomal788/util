@@ -3,14 +3,20 @@
 #include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
+#include "diag_mem.h"
 
 const can_ram_entry can_ram_map[] = {
+	{ 0x1000, 2, diag_boot_flag, 2, "diag.boot_flag" },
+	{ 0x100A, 2, diag_app_flag, 2, "diag.app_flag" },
 	{ 0x116C, 1, &can_net.hmi_116c, 0, "can_net.hmi_116c" },
 	{ 0x116D, 1, &can_net.hmi_116d, 0, "can_net.hmi_116d" },
+	{ 0x116E, 1, &can_net.diag_116e, 0, "can_net.diag_116e" },
 	{ 0x116F, 1, &can_net.flag580, 0, "can_net.flag580" },
 	{ 0x1170, 1, &can_net.flag220, 0, "can_net.flag220" },
 	{ 0x1175, 1, &can_net.bfd5_done, 0, "can_net.bfd5_done" },
 	{ 0x1179, 1, &can_net.cnt428, 0, "can_net.cnt428" },
+	{ 0x11A3, 5, diag_jobs, 2, "diag.jobs" },
+	{ 0x11B3, 2, diag_sec_delay, 2, "diag.sec_delay" },
 	{ 0x2A49, 1, &can_net.wheel_upd, 0, "can_net.wheel_upd" },
 	{ 0x2A4A, 1, &can_net.sens_off, 0, "can_net.sens_off" },
 	{ 0x2A4B, 1, &can_net.v47f, 0, "can_net.v47f" },
@@ -66,6 +72,10 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x2A94, 1, &can_net.v350, 0, "can_net.v350" },
 	{ 0x2A95, 1, &can_net.v350_t, 0, "can_net.v350_t" },
 	{ 0x2A97, 1, &can_net.cfg_cnt, 0, "can_net.cfg_cnt" },
+	{ 0x2CEA, 0x2B, &diag_svc_ram[0], 2, "diag.svc" },
+	{ 0x2D15, 0xFF, &diag_svc_ram[0x2D15 - DIAG_SVC_LO], 2, "diag.buf" },
+	{ 0x2E14, 0x10, &diag_svc_ram[0x2E14 - DIAG_SVC_LO], 2, "diag.ch" },
+	{ 0x2E58, 0x25, diag_tp_ram, 2, "diag.tp" },
 	{ 0x3518, 1, &can_comm.busoff, 0, "can_comm.busoff" },
 	{ 0x3519, 1, &can_comm.recovering, 0, "can_comm.recovering" },
 	{ 0x351A, 1, &can_comm.evt_sent, 0, "can_comm.evt_sent" },
@@ -81,7 +91,8 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x3718, 2, &can_drv.pending, 0, "can_drv.pending" },
 	{ 0x3720, 2, &can_drv.rx_idx, 0, "can_drv.rx_idx" },
 	{ 0x3722, 2, &can_drv.init_arg, 0, "can_drv.init_arg" },
-	{ 0x3726, 2, &can_drv.unk_3726, 0, "can_drv.unk_3726" },
+	{ 0x3724, 2, can_drv.irq_save, 2, "can_drv.irq_save" },
+	{ 0x3726, 2, &can_drv.irq_lock, 0, "can_drv.irq_lock" },
 	{ 0x3728, 2, &can_drv.tx_busy, 0, "can_drv.tx_busy" },
 	{ 0x372E, 2, can_drv.rx_flag, 2, "can_drv.rx_flag" },
 	{ 0x3730, 2, can_drv.tx_flag, 2, "can_drv.tx_flag" },

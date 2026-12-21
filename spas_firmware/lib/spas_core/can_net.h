@@ -69,6 +69,7 @@ typedef struct {
 	uint8_t cfg_cnt;        /* 2A97  F4:A218 이 지운다 */
 	uint8_t hmi_116c;       /* 116C */
 	uint8_t hmi_116d;       /* 116D */
+	uint8_t diag_116e;      /* 116E  F4:ACA1 이 1(진단 29: 송신 다시 켬), F4:AC9D 가 0(28: 끔) */
 	uint8_t flag580;        /* 116F  F4:A3D2 가 580 에서 세운다 */
 	uint8_t flag220;        /* 1170  F4:A3D2 가 220 에서 세운다 */
 	uint8_t bfd5_done;      /* 1175 */
@@ -83,6 +84,8 @@ void can_net_tx_done(void);                      /* F4:A3BE/A3C3/A3C8 → F4:9C5
 void can_net_supervise(void);                    /* F4:9D9D  sched_slot0·slot2 (2틱) */
 void can_net_slot7(void);                        /* F4:9DAA */
 void can_net_slot8(void);                        /* F4:A5B5 */
+void can_net_ac9d(void);                         /* F4:AC9D  [116E] = 0 */
+void can_net_aca1(void);                         /* F4:ACA1  [116E] = 1 */
 
 /* 수신 처리기 (FD:7E56) */
 void can_rx_690(void);  /* F4:A731 */

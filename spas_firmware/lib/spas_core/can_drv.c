@@ -4,6 +4,7 @@
 #include "can_drv.h"
 #include "can_comm.h"
 #include "can_net.h"
+#include "diag_tp.h"
 #include "spas_ext.h"
 
 can_drv_state can_drv;
@@ -50,7 +51,7 @@ void can_drv_init(void)
 	memset(can_drv.tx_flag, 0, sizeof can_drv.tx_flag);
 	can_drv.mode = 0;
 	can_drv.ctl = 0;
-	can_drv.unk_3726 = 0;
+	can_drv.irq_lock = 0;
 	can_drv.block = 0;
 	can_drv.pending = 0;       /* FD:449B */
 	can_drv_hw_init(0);
@@ -62,6 +63,8 @@ void can_drv_hw_init(uint16_t arg)
 {
 	can_drv.init_arg = arg;
 	can_drv.tx_busy = CAN_NONE;
+	if (can_drv.mode == 1) can_drv.irq_save[0] = 0xC5;   /* FD:4422: 수신·오류 인터럽트 켬, 잠겨 있으면 풀 때 켠다 */
+	else can_drv.rier = 0xC5;
 	if (hal_can_status(NULL) == HAL_CAN_BUS_OFF) hal_can_recover();
 }
 
@@ -129,7 +132,9 @@ static uint8_t tx_load(uint8_t hw, uint16_t idx)
 	hal_can_frame f = { .id = e->id, .ext = false, .dlc = e->dlc };
 	if (e->buf) memcpy(f.data, CAN_BUF(e->buf), 8);
 	if (can_drv.tx_busy == idx && (can_drv.ctl & 1) && hal_can_send(&f)) {
-		/* 원본: CANTFLG 로 송신 시작, CANTIER 켬, F9:8850(빈 함수) */
+		/* 원본: CANTFLG 로 송신 시작, CANTIER 켬(잠겨 있으면 [3725] 에), F9:8850(빈 함수) */
+		if (can_drv.mode == 1) can_drv.irq_save[1] |= (uint8_t)(1u << hw);
+		else can_drv.tier |= (uint8_t)(1u << hw);
 		return 1;
 	}
 	if (can_drv.tx_busy != idx && can_drv.tx_busy != CAN_NONE) comm_error(0xC0);
@@ -170,6 +175,7 @@ void can_drv_tx_cancel(uint16_t idx)
 void can_drv_tx_done(uint8_t hw)
 {
 	if (hw == 0xFF) return;
+	can_drv.tier &= (uint8_t)~(1u << hw);                /* FD:488A */
 	uint16_t idx = can_drv.tx_busy;
 	if (idx == CAN_NONE) { comm_error(0xC0); return; }
 	can_comm_tx_confirm((uint8_t)(hw - 1));         /* F9:8851 */
@@ -198,6 +204,31 @@ void can_drv_tx_disable(void) { can_drv.ctl &= (uint8_t)~1u; can_drv.pending = 0
 void can_drv_block_set(uint8_t m) { can_drv.block |= m; }
 void can_drv_block_and(uint8_t m) { can_drv.block &= m; }
 uint8_t can_drv_block_get(void) { return can_drv.block; }
+
+/* FD:4B44: 처음 잠글 때 CANRIER·CANTIER 를 [3724] 에 두고 끈다(FD:41AA). 저전력 확인(CANCTL1 SLPAK → 오류 12h)은 하드웨어 상태라 뺐다 */
+void can_drv_irq_lock(void)
+{
+	if ((int16_t)can_drv.irq_lock >= 0x7F) comm_error(0x04);
+	if (can_drv.irq_lock == 0) {
+		can_drv.irq_save[0] = can_drv.rier;
+		can_drv.irq_save[1] = can_drv.tier;
+		can_drv.rier = 0;
+		can_drv.tier = 0;
+		can_drv.mode = 1;
+	}
+	can_drv.irq_lock++;
+}
+
+/* FD:4B7D: 마지막으로 풀 때 되돌린다(FD:41D7) */
+void can_drv_irq_unlock(void)
+{
+	if ((int16_t)can_drv.irq_lock <= 0) comm_error(0x03);
+	if (--can_drv.irq_lock == 0) {
+		can_drv.rier = can_drv.irq_save[0];
+		can_drv.tier = can_drv.irq_save[1];
+		can_drv.mode = 0;
+	}
+}
 
 void can_drv_poll(void)
 {

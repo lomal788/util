@@ -55,11 +55,13 @@ typedef struct {
 	uint16_t pending;     /* 3718  송신 대기 비트(1 << 인덱스) */
 	uint16_t rx_idx;      /* 3720  처리 중 수신 인덱스, FFFF = 없음 */
 	uint16_t init_arg;    /* 3722 */
-	uint16_t unk_3726;    /* 3726 */
+	uint8_t irq_save[2];  /* 3724  잠글 때 저장한 CANRIER·CANTIER (잠긴 동안 송신을 실으면 [3725] 에 켠다) */
+	uint16_t irq_lock;    /* 3726  CAN 인터럽트 잠금 깊이 (FD:4B44/4B7D) */
 	uint16_t tx_busy;     /* 3728  하드웨어 버퍼에 실린 송신 인덱스, FFFF = 비었음, FFFE = 실린 채 취소됨 */
 	uint8_t rx_flag[2];   /* 372E  수신 표시 (원본도 읽는 곳 없음) */
 	uint8_t tx_flag[2];   /* 3730  송신 완료 표시 */
 	uint16_t pre_idx;     /* 3732  사전 처리에 넘긴 인덱스 */
+	uint8_t rier, tier;   /* MSCAN CANRIER(0145)·CANTIER(0147) 의 값. 레지스터라 RAM 대응표 밖이다 */
 } can_drv_state;
 
 extern can_drv_state can_drv;
@@ -79,6 +81,8 @@ void can_drv_tx_disable(void);                           /* FD:49FB */
 void can_drv_block_set(uint8_t m);                       /* FD:4A13  3717 |= m */
 void can_drv_block_and(uint8_t m);                       /* FD:4A2B  3717 &= m */
 uint8_t can_drv_block_get(void);                         /* FD:4A43 */
+void can_drv_irq_lock(void);                             /* FD:4B44  CAN 인터럽트 끄기(깊이 셈) */
+void can_drv_irq_unlock(void);                           /* FD:4B7D */
 void can_drv_poll(void);                                 /* 버스 오프 변화 → 오류 ISR, hal 수신(정지 중이면 버림), 실린 송신이 끝났으면 완료 */
 
 #endif

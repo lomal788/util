@@ -3,10 +3,17 @@
 #include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
+#include "diag_svc.h"
 #include "hal.h"
 #include "sched.h"
 
-static void task_supervise(uint32_t now_ms) { (void)now_ms; can_net_supervise(); }  /* 원본 sched_slot0·slot2: 2틱(10 ms) */
+/* 원본 sched_slot0·slot2: 2틱(10 ms). 원본 순서 F6:BDC9 → F4:9D9D → F6:A38D → F6:A832 → F3:8B1B 중 옮긴 것만 */
+static void task_supervise(uint32_t now_ms)
+{
+	(void)now_ms;
+	can_net_supervise();     /* F4:9D9D */
+	diag_periodic();         /* F6:A38D */
+}
 static void task_slot7(uint32_t now_ms) { (void)now_ms; can_net_slot7(); }   /* 원본 sched_slot7: 4틱(20 ms) */
 static void task_slot8(uint32_t now_ms) { (void)now_ms; can_net_slot8(); }   /* 원본 sched_slot8: 10틱(50 ms) */
 
@@ -21,6 +28,7 @@ static const sched_task tasks[] = {
 
 void spas_init(void)
 {
+	diag_app_init();         /* F9:8F1B → F6:A382 */
 	can_net_init();          /* F9:8FA6 → F4:9CA6 */
 	can_comm_start_req();    /* F9:8FAA → F9:883F */
 	sched_init(tasks, sizeof tasks / sizeof tasks[0]);

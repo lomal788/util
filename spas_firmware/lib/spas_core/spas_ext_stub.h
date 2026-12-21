@@ -17,14 +17,28 @@
 #define EXT_E0_98D4 0x7818D4u
 #define EXT_E0_A294 0x782294u
 #define EXT_E0_8473 0x780473u
-#define EXT_F6_9A74 0x7D9A74u
-#define EXT_F6_92EF 0x7D92EFu
-#define EXT_F6_98B3 0x7D98B3u
-#define EXT_F6_922E 0x7D922Eu
-#define EXT_F5_BB1B 0x7D7B1Bu
-#define EXT_F6_9688 0x7D9688u
-#define EXT_F5_BB53 0x7D7B53u
-#define EXT_F4_AC9B 0x7D2C9Bu   /* spas_hang */
+#define EXT_F6_9CA0 0x7D9CA0u   /* 진단 처리기 대역: a = D(2CF3) */
+#define EXT_F6_9D89 0x7D9D89u
+#define EXT_F6_9F1D 0x7D9F1Du
+#define EXT_F9_85B5 0x7E45B5u
+#define EXT_F7_B74D 0x7DF74Du
+#define EXT_F6_A08A 0x7DA08Au
+#define EXT_F6_A1B8 0x7DA1B8u
+#define EXT_F6_8894 0x7D8894u
+#define EXT_F5_BF3C 0x7D7F3Cu   /* a = 채널, b = 대상 << 8 | 길이 */
+#define EXT_F6_9BF2 0x7D9BF2u
+#define EXT_F6_9B50 0x7D9B50u
+#define EXT_F9_A697 0x7E6697u   /* a = B */
+#define EXT_E1_82DE 0x7842DEu   /* a = B */
+#define EXT_E1_82FA 0x7842FAu   /* a = B */
+#define EXT_F6_8506 0x7D8506u
+#define EXT_F6_829C 0x7D829Cu
+#define EXT_F6_87E6 0x7D87E6u
+#define EXT_F6_8433 0x7D8433u
+#define EXT_F6_8349 0x7D8349u
+#define EXT_E7_80CF 0x79C0CFu
+#define EXT_E7_80D4 0x79C0D4u
+#define EXT_F4_AC9B 0x7D2C9Bu   /* spas_hang: a = 멈춘 주소, b = info */
 #define EXT_F9_911B 0x7E511Bu
 #define EXT_F9_911A 0x7E511Au
 #define EXT_F9_911E 0x7E511Eu

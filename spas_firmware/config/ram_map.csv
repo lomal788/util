@@ -1,10 +1,15 @@
 addr,size,c_name,kind,note
+1000,2,diag.boot_flag,a,85 → A5A5 (F6:A3C4)
+100A,2,diag.app_flag,a,11 01 → 0 (F6:A2E1)
 116C,1,can_net.hmi_116c,u,
 116D,1,can_net.hmi_116d,u,
+116E,1,can_net.diag_116e,u,F4:ACA1 이 1 (진단 29) · AC9D 가 0 (28)
 116F,1,can_net.flag580,u,F4:A3D2 가 580 에서 세운다
 1170,1,can_net.flag220,u,F4:A3D2 가 220 에서 세운다
 1175,1,can_net.bfd5_done,u,
 1179,1,can_net.cnt428,u,428 수신 횟수
+11A3,5,diag.jobs,a,3B 뒤처리 요청 (F6:895E)
+11B3,2,diag.sec_delay,a,27 보안 지연 (F6:A382 1000)
 2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
 2A4A,1,can_net.sens_off,u,4F1 B3 b0
 2A4B,1,can_net.v47f,u,47F B0 b2–4
@@ -60,6 +65,10 @@ addr,size,c_name,kind,note
 2A94,1,can_net.v350,u,
 2A95,1,can_net.v350_t,u,v350/2 - 40
 2A97,1,can_net.cfg_cnt,u,F4:A218 이 지운다
+2CEA,43,diag.svc,a,진단 서비스·세션 (diag_svc.c 머리말)
+2D15,255,diag.buf,a,요청·응답 버퍼
+2E14,16,diag.ch,a,송신 채널 주소·채널 2E16
+2E58,37,diag.tp,a,ISO-TP (diag_tp.c)
 3518,1,can_comm.busoff,u,4 = 버스 오프 재초기화함 (F9:881F)
 3519,1,can_comm.recovering,u,1 = 재초기화 뒤 송신 완료 전
 351A,1,can_comm.evt_sent,u,1 = 이벤트 47 고장 보고함
@@ -75,7 +84,8 @@ addr,size,c_name,kind,note
 3718,2,can_drv.pending,u,송신 대기 비트
 3720,2,can_drv.rx_idx,u,처리 중 수신 인덱스
 3722,2,can_drv.init_arg,u,FD:422C 인자
-3726,2,can_drv.unk_3726,u,
+3724,2,can_drv.irq_save,a,FD:41AA 가 저장한 CANRIER·CANTIER
+3726,2,can_drv.irq_lock,u,FD:4B44/4B7D 잠금 깊이
 3728,2,can_drv.tx_busy,u,실린 송신 인덱스  FFFF 비었음
 372E,2,can_drv.rx_flag,a,수신 표시 (읽는 곳 없음)
 3730,2,can_drv.tx_flag,a,송신 완료 표시

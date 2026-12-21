@@ -238,6 +238,7 @@ F4:9F75 등이 E3 생성 함수(E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98)로 �
 9. 상태 값이 2·3·4 밖이면 원본은 F4:AC9B(`BRA *`)에서 제자리 루프를 돌고 COP 워치독이 리셋한다.
    C 는 `spas_hang`(`lib/spas_core/spas_hang.c`)이 `for (;;)` 로 돌아오지 않는다. 주 루프(`src/main.c`)의 `hal_wdt_kick` 이 멈추므로 워치독이 리셋한다.
    - 시험: `test_comm` 에서 상태 2·3·4 밖 감시 668번이 모두 `spas_hang` 으로 가서 돌아오지 않았다(시험만 `ext_stub_hang_escape` 로 longjmp 해 빠져나옴).
-   - **ESP32 는 아직 리셋되지 않는다.** `sdkconfig.esp32` 에 `# CONFIG_ESP_TASK_WDT_PANIC is not set` 이라 태스크 워치독이 1초마다 경고만 찍고 멈춘 채로 있다. `sdkconfig.defaults` 에 `CONFIG_ESP_TASK_WDT_PANIC=y` 가 있어야 원본처럼 리셋된다(esp32 빌드 세션에서 처리).
-   - 원본 COP 시간(리셋까지 걸리는 시간)은 확인하지 않았다. 지금 ESP32 설정은 1 초다.
+   - 원본 COP: 부팅 때 COPCTL 에 00 을 쓰지만(한 번만 쓸 수 있어 효과 없음) 리셋 값이 FOPT 7FFF0E = FF 에서 와서 CR=7, 2^24 OSCCLK / 8 MHz = 2.097 s 다. ARMCOP 55/AA 는 파일 오프셋 44FC6, 5418F, 5E35D 에서 쓴다.
+   - ESP32: 태스크 워치독 2 s(`CONFIG_ESP_TASK_WDT_TIMEOUT_S=2`, 초 단위라 2.097 s 에 가장 가까운 값), `CONFIG_ESP_TASK_WDT_PANIC=y` 로 시간이 지나면 패닉 → `CONFIG_ESP_SYSTEM_PANIC_PRINT_REBOOT` 로 다시 시작한다. `sdkconfig.defaults`·`sdkconfig.esp32` 에 같은 값이 있다. 윈도 COP 확인은 흉내 내지 않는다.
+   - 확인 안 한 것: 원본 ARMCOP 간격(윈도 COP 라면 주기 앞 75% 안에 쓰면 리셋), OSCCLK 8 MHz, "CR=000 쓰기도 한 번으로 센다" 규칙(MC9S12XE 매뉴얼 CRG COPCTL 절로 확인할 것).
 10. 아직 대역인 것: 메시지 누락 판정(F0 DEM), F4:A604(slot13 설정 시작), F4:A32E, 감시 슬롯의 진단 타이머 F6:9688·서비스 F5:BB53.

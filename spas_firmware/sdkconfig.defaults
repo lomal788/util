@@ -6,6 +6,11 @@ CONFIG_FREERTOS_HZ=1000
 # Keep TWAI ISR in IRAM so frames are not lost during flash writes
 CONFIG_TWAI_ISR_IN_IRAM=y
 CONFIG_ESP_TASK_WDT_EN=y
-CONFIG_ESP_TASK_WDT_TIMEOUT_S=1
+# Original COP: COPCTL written 00 at boot (write-once, no effect) -> keeps reset value from FOPT 7FFF0E = FF
+# -> CR=7: 2^24 OSCCLK / 8 MHz = 2.097 s. ARMCOP 55/AA written at F1:8FC6, 5418F, 5E35D (file offsets 44FC6, 5418F, 5E35D).
+# Task WDT takes whole seconds: 2 s (window COP check is not reproduced).
+CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
+# Main loop stops kicking in spas_hang (original F4:AC9B loop waits for COP reset): task WDT must reset the chip
+CONFIG_ESP_TASK_WDT_PANIC=y
 # Console on built-in USB Serial/JTAG
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y

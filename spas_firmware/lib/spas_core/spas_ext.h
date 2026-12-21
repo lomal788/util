@@ -27,14 +27,28 @@ uint8_t cfg_8473(void);                       /* E0:8473 */
 /* ---- 타이머: 원본 TCNT(0044) 16비트. 1 = 2 µs */
 uint16_t spas_tcnt(void);
 
-/* ---- 진단 (F5, F6) */
-uint8_t diag_pre_7df(const uint8_t *data, uint8_t dlc); /* F6:9A74  0 이면 버림 */
-uint8_t diag_pre_7b1(const uint8_t *data, uint8_t dlc); /* F6:92EF  0 이면 버림 */
-void diag_tx_7b9_done(void);                  /* F6:98B3 */
-void diag_isotp_init(void);                   /* F6:922E */
-void diag_srv_init(uint8_t b);                /* F5:BB1B */
-void diag_isotp_timers(void);                 /* F6:9688 */
-void diag_service(void);                      /* F5:BB53 */
+/* ---- 진단 서비스 안쪽 (아직 옮기지 않음). 처리기는 D = 2CF3(인자 구조체) 로 불린다 */
+void diag_h_14(uint16_t arg);                 /* F6:9CA0  clearDiagnosticInformation */
+void diag_h_17(uint16_t arg);                 /* F6:9D89  readStatusOfDTC */
+void diag_h_18(uint16_t arg);                 /* F6:9F1D  readDTCByStatus */
+void diag_h_1a(uint16_t arg);                 /* F9:85B5  readEcuIdentification */
+void diag_h_21(uint16_t arg);                 /* F7:B74D  readDataByLocalId */
+void diag_h_27(uint16_t arg);                 /* F6:A08A  securityAccess */
+void diag_h_30(uint16_t arg);                 /* F6:A1B8  ioControlByLocalId */
+void diag_h_3b(uint16_t arg);                 /* F6:8894  writeDataByLocalId */
+uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n); /* F5:BF3C  응답 이어 붙이기(이 펌웨어에서는 닿지 않음) */
+void diag_io_stop(void);                      /* F6:9BF2  [11AA]=0, F3:8D5E */
+void diag_sec_reset(void);                    /* F6:9B50  [11B0] &= ~22h, [11B1]=2 */
+void up_a697(uint8_t b);                      /* F9:A697 */
+void e1_82de(uint8_t b);                      /* E1:82DE */
+void e1_82fa(uint8_t b);                      /* E1:82FA */
+void diag_job_8506(void);                     /* F6:8506  3B 뒤처리 ([11A3]) */
+void diag_job_829c(void);                     /* F6:829C  [11A4] */
+void diag_job_87e6(void);                     /* F6:87E6  [11A5] */
+void diag_job_8433(void);                     /* F6:8433  [11A6] */
+void diag_job_8349(void);                     /* F6:8349  [11A7] */
+uint8_t boot_req_80cf(void);                  /* E7:80CF → F6:BF91  85 진입 1단계, 0 이 아니면 다음 */
+uint8_t boot_req_80d4(void);                  /* E7:80D4 → F6:BFB3  2단계 */
 
 /* ---- 통신 (F9) 빈 함수 자리 */
 uint8_t comm_rx_accept(void);                 /* F9:911B  원본은 늘 1 */
@@ -55,8 +69,10 @@ void up_8236(void);                           /* F8:8236 */
 /* ---- 원본 BGND(디버그 정지) 자리. 에뮬레이터는 기록하고 다음 명령으로 간다. 같은 동작을 한다 */
 void spas_bgnd(uint32_t gaddr);
 /* 원본 제자리 루프 F4:AC99·AC9B (BRA *): 워치독 리셋을 기다린다.
+ * 진단은 F4:AC99(ISO-TP 원인 코드), F6:9C23(F6:9C1F 확인 실패), F6:A2E5(11 01), F6:A3CA(85) 에서 멈춘다.
  * spas_hang 은 spas_hang.c 에 있고 돌아오지 않는다. 그 안에서 먼저 spas_hang_enter 를 부른다(대역은 기록, 시험은 빠져나옴). */
 void spas_hang(uint32_t gaddr);
-void spas_hang_enter(uint32_t gaddr);
+void spas_hang_info(uint32_t gaddr, uint32_t info);   /* info: F4:AC99 은 B(원인 코드), F6:9C1F 는 코드 << 16 | 줄 */
+void spas_hang_enter(uint32_t gaddr, uint32_t info);
 
 #endif

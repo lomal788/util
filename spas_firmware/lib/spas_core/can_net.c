@@ -4,6 +4,8 @@
 #include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
+#include "diag_svc.h"
+#include "diag_tp.h"
 #include "s12x_float.h"
 #include "spas_ext.h"
 
@@ -401,6 +403,8 @@ void can_net_a65e(uint8_t b6hi, uint8_t tmr) { N.b6hi505 = b6hi; N.tmr505 = tmr;
 void can_net_a68c(uint8_t on) { if (on == 1) N.b1_505 |= 2; else N.b1_505 &= (uint8_t)~2u; }
 void can_net_a69a(uint8_t on) { if (on == 1) N.b1_505 |= 1; else N.b1_505 &= (uint8_t)~1u; }
 void can_net_a6a8(const uint8_t lvl[10]) { memcpy(N.lvl505, lvl, 10); }
+void can_net_ac9d(void) { N.diag_116e = 0; }
+void can_net_aca1(void) { N.diag_116e = 1; }
 
 /* ------------------------------------------------------------ 주기 작업 */
 

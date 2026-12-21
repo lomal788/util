@@ -4,9 +4,11 @@
  */
 #include "spas_ext.h"
 
-void spas_hang(uint32_t gaddr)
+void spas_hang_info(uint32_t gaddr, uint32_t info)
 {
-	spas_hang_enter(gaddr);
+	spas_hang_enter(gaddr, info);
 	for (;;) {
 	}
 }
+
+void spas_hang(uint32_t gaddr) { spas_hang_info(gaddr, 0); }
