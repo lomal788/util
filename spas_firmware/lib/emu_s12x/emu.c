@@ -51,6 +51,7 @@ void emu_reset(emu_t *e)
 	e->bgnd_n = 0;
 	e->pwmlog_n = 0;
 	e->hang_n = 0;
+	memset(e->indirect, 0, sizeof e->indirect);
 	e->nv_n = 0;
 	e->cycles = e->insns = 0;
 	reset_cpu_periph(e);
@@ -79,6 +80,22 @@ static void periph_update(emu_t *e)
 	ect_update(e);
 	pit_update(e);
 	mscan_update(e);
+}
+
+static void indirect_note(emu_t *e, uint32_t src, uint32_t dst)
+{
+	uint32_t h = (src * 2654435761u ^ dst * 40503u) & (EMU_INDIRECT_MAX - 1);
+	for (uint32_t i = 0; i < EMU_INDIRECT_MAX; i++) {
+		emu_indirect *t = &e->indirect[(h + i) & (EMU_INDIRECT_MAX - 1)];
+		if (t->count && t->src == src && t->dst == dst) { t->count++; return; }
+		if (!t->count) { t->src = src; t->dst = dst; t->count = 1; return; }
+	}
+}
+
+const emu_indirect *emu_indirect_log(const emu_t *e, size_t *n)
+{
+	*n = EMU_INDIRECT_MAX;
+	return e->indirect;
 }
 
 emu_state_t emu_step(emu_t *e)
@@ -110,6 +127,7 @@ emu_state_t emu_step(emu_t *e)
 		cover_exec(e);
 		/* BSR, JSR(dir/ext/idx), CALL(ext/idx): 도착 주소를 호출 진입점으로 표시 */
 		if (op == 0x07 || op == 0x15 || op == 0x16 || op == 0x17 || op == 0x4A || op == 0x4B) cover_entry(e);
+		if (op == 0x05 || op == 0x15 || op == 0x4B) indirect_note(e, e->gpc, mem_l2g(e, e->pc));
 		/* 자기 자신으로 가는 무조건 분기(BRA/LBRA/JMP): 인터럽트 말고는 빠져나갈 수 없는 대기. 원본은 이 뒤 COP 리셋을 기다린다. */
 		if (e->pc == e->ipc && (op == 0x20 || op == 0x06 || (op == 0x18 && mem_peek8(e, e->gpc + 1) == 0x20))) {
 			if (e->hang_n < EMU_HANG_LOG) {

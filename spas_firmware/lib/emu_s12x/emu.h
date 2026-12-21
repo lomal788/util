@@ -135,6 +135,14 @@ void emu_set_hang_reset(emu_t *e, bool reset);
 const emu_bgnd_event *emu_hang_log(const emu_t *e, size_t *n, uint32_t *total);
 void emu_reset_warm(emu_t *e); /* RAM·EEE 유지, CPU·레지스터 초기화, CRGFLG.PORF=0 */
 
+/* 간접 분기 기록: 인덱스 JMP(05)/JSR(15)/CALL(4B) 의 (출발, 도착) 쌍마다 횟수. 해시표로 최대 EMU_INDIRECT_MAX 쌍. */
+typedef struct {
+	uint32_t src, dst;   /* 글로벌 주소 */
+	uint32_t count;
+} emu_indirect;
+#define EMU_INDIRECT_MAX 8192
+const emu_indirect *emu_indirect_log(const emu_t *e, size_t *n); /* 빈 칸(count=0)을 건너뛰며 읽는다. n = 표 크기 */
+
 /* PWM 레지스터 쓰기 기록(0300–0327). 최근 EMU_PWM_LOG 건을 고리로 보관한다. 쓴 값은 레지스터에도 남는다. */
 typedef struct {
 	uint64_t cycle;

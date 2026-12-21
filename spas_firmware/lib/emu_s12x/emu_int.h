@@ -111,6 +111,7 @@ struct emu {
 	emu_unmapped unmapped[EMU_UNMAPPED_LOG];
 	bool bgnd_halt;
 	bool hang_reset;
+	emu_indirect indirect[EMU_INDIRECT_MAX];
 	emu_bgnd_event hang[EMU_HANG_LOG];
 	uint32_t hang_n;
 	emu_bgnd_event bgnd[EMU_BGND_LOG];

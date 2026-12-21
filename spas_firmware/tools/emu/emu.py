@@ -22,6 +22,10 @@ class CanFrame(C.Structure):
 BGND_LOG, PWM_LOG = 1024, 4096
 
 
+class Indirect(C.Structure):
+    _fields_ = [('src', C.c_uint32), ('dst', C.c_uint32), ('count', C.c_uint32)]
+
+
 class Regs(C.Structure):
     _fields_ = [('a', C.c_uint8), ('b', C.c_uint8), ('x', C.c_uint16), ('y', C.c_uint16), ('sp', C.c_uint16),
                 ('pc', C.c_uint16), ('ccr', C.c_uint16), ('ppage', C.c_uint8), ('rpage', C.c_uint8),
@@ -44,6 +48,7 @@ for name, res, args in [
     ('emu_set_hang_reset', None, [_P, C.c_bool]),
     ('emu_hang_log', C.c_void_p, [_P, C.POINTER(C.c_size_t), C.POINTER(C.c_uint32)]),
     ('emu_reset_warm', None, [_P]),
+    ('emu_indirect_log', C.c_void_p, [_P, C.POINTER(C.c_size_t)]),
     ('emu_bgnd_log', C.c_void_p, [_P, C.POINTER(C.c_size_t), C.POINTER(C.c_uint32)]),
     ('emu_pwm_log', C.c_uint32, [_P, C.c_void_p, C.c_size_t, C.POINTER(C.c_size_t)]),
     ('emu_can_push', C.c_bool, [_P, C.c_void_p]),
@@ -93,6 +98,12 @@ class Emu:
 
     def set_hang_reset(self, reset): _lib.emu_set_hang_reset(self.h, bool(reset))
     def reset_warm(self): _lib.emu_reset_warm(self.h)
+
+    def indirect_log(self):
+        """[(출발 글로벌 PC, 도착 글로벌 PC, 횟수)] 인덱스 JMP/JSR/CALL"""
+        n = C.c_size_t()
+        arr = C.cast(_lib.emu_indirect_log(self.h, C.byref(n)), C.POINTER(Indirect))
+        return sorted((arr[i].src, arr[i].dst, arr[i].count) for i in range(n.value) if arr[i].count)
 
     def hang_log(self):
         """(자기 분기 대기 → 리셋 목록 [(글로벌 PC, 사이클, 틱)], 전체 건수)"""

@@ -184,3 +184,74 @@ Ghidra 12.0.4 에서 `<resolveprototype>` 스펙 확장은 프로젝트를 다�
 3. 함수 끝 바로 다음이 비어 있으면 그 자리에서 이어지는 함수를 만든다.
 
 1번과 3번으로 만든 함수는 복귀 명령이나 꼬리 분기로 끝나고 디스어셈블 오류가 없을 때만 남긴다. 아니면 되돌린다.
+
+## 실행 진입점과 분기표 (에뮬레이터 결과 반영)
+
+에뮬레이터 실행에서 나온 주소를 Ghidra 에 넣는다. 프로젝트를 고치는 스크립트는 headless 한 번에 모아서 돌린다.
+
+```
+analyzeHeadless ghidra SPAS -process P-Flash.bin -noanalysis -scriptPath tools/ghidra ^
+  -postScript SpasAddExecEntries.java build/emu/run_can_gaps.csv build/ghidra_exec_entries_can.csv ^
+  -postScript SpasJumpTables.java ^
+  -postScript SpasDiscover.java -postScript SpasPageContext.java -postScript SpasCallConv.java ^
+  -postScript SpasExportInsns.java
+```
+
+- `SpasAddExecEntries`: 실행했지만 명령이 없는 주소를 디스어셈블한다. 다른 명령 중간이면 넣지 않고 결과 csv 에 `conflict` 로 남긴다.
+  입력·출력 csv 는 인자로 바꾼다(기본 `build/emu/exec_gaps.csv` → `build/ghidra_exec_entries.csv`).
+- `SpasJumpTables`: `run_can.py` 가 기록한 간접 분기 중 `JMP [D,PC]`(05 FF) 를 분기표로 정의한다. 원본의 표는 모두
+  `CMPB #n`(또는 `CPD #n`) → `BCC` → `ASLD` → `JMP [D,PC]` 뒤에 16비트 로컬 주소 n 개가 붙는 꼴이라, 항목 수를 비교값에서 읽는다.
+  표 자리는 `word[n]` 배열(`switchD_<JMP 주소>`)로 바꾸고, 항목마다 JMP 에서 COMPUTED_JUMP, 표 칸에서 DATA 참조를 넣는다.
+  실행되지 않은 항목의 도착지도 디스어셈블하되, 다른 명령 중간이면 `conflict` 로 남긴다. 결과는 `build/ghidra_jump_tables.csv`(표),
+  `build/ghidra_jump_entries.csv`(항목).
+
+2026-12-21 CAN 주입 실행(`run_can.py`) 결과 반영:
+
+| 항목 | 결과 |
+| --- | --- |
+| 실행했지만 명령이 없던 주소 378곳 | 디스어셈블 47 (나머지 331은 그 흐름으로 함께 풀림), 겹침 0, 실패 0, 함수 +1 |
+| `JMP [D,PC]` 분기표 | 44개 정의, 항목 386 (실행 관찰 162, 미관찰 224), 도착지 298곳 |
+| 분기표 도착지 | 새로 디스어셈블 144, 이미 코드 242, 겹침 0 |
+| 명령 수 | 122,030 → 124,279, 함수 3,354 → 3,356 |
+| 재대조 | 실행 주소 26,477곳 모두 Ghidra 명령 시작과 일치, 정적 대조 길이 96,647·분기 대상 23,049 불일치 0 |
+
+인덱스 CALL(4B, 함수 포인터)과 `JMP 0,Y` 등 표가 명령 뒤에 붙지 않는 간접 분기는 아직 표로 정의하지 않았다.
+
+### 정적 분기표 (`SpasStaticJumpTables`)
+
+Ghidra 에 디스어셈블된 `JMP [D,PC]` 를 모두 찾아 분기표를 정의한다. `verify` 는 읽기만 하고, `apply` 가 바꾼다.
+
+- 표 크기는 JMP 바로 앞의 범위 검사에서만 정한다: `CMPB #n`/`CPD #n` 다음 `BHS`(`BCC`)·`LBHS` 면 n, `BHI`·`LBHI` 면 n+1, 그다음 `ASLD`/`ASLB`.
+  이 꼴이 아니면 추정하지 않고 `no_bound` 로 목록에만 남긴다(앞 12바이트 함께 기록).
+- 도착지 검사: 같은 페이지, 다른 명령 중간 아님, 정상 흐름(의사 디스어셈블로 따라가 복귀·무조건 분기·기존 코드 합류로 끝남.
+  잘못된 명령·정의된 데이터·페이지 경계·400 명령 초과면 실패). 통과한 도착지만 디스어셈블한다.
+- 표 자리에 실행된 명령이 있거나 표 밖에서 들어오는 참조가 있으면 `table_conflict` 로 남기고 정의하지 않는다.
+- 구분 표시:
+
+| 구분 | 표 이름 | 북마크(SPAS) |
+| --- | --- | --- |
+| 실행 확인 | `switchD_<JMP>` | `jump table (executed)` |
+| 정적 추정 | `switchS_<JMP>` (설명 "정적 추정: 실행 미확인") | `jump table (static)`, 새로 푼 도착지에 `static jump target <JMP>` |
+
+- 결과: `build/ghidra_jump_tables_static.csv`, `build/ghidra_jump_entries_static.csv` (verify 는 `*_verify.csv`).
+
+2026-12-21 결과:
+
+| 항목 | 결과 |
+| --- | --- |
+| `JMP [D,PC]` | 93곳 (실행 확인 44, 정적 49) |
+| 실행 확인 44개와 정적 판정 대조 | 항목 수·실행 도착지 포함 44/44 일치 |
+| 정적 표 | 49개 정의, `no_bound` 0, `table_conflict` 0 |
+| 정적 표 항목(457) 검사 | 통과 454, 다른 페이지 0, 명령 중간 0, 흐름 실패 3 |
+| 새로 디스어셈블한 도착지 | 229 |
+| 명령 / 함수 | 124,279 → 126,290 / 3,356 → 3,357 |
+
+흐름 실패 3건(디스어셈블하지 않음, 표 칸의 DATA 참조도 넣지 않음):
+
+| JMP | 항목 | 도착지 | 이유 |
+| --- | --- | --- | --- |
+| FF:C014 | 0 | FF:C022 | 7FC035 의 정의된 데이터로 이어짐 |
+| FF:CAD7 | 0 | FF:CAE7 | 7FCB12 의 정의된 데이터로 이어짐 |
+| FF:CAD7 | 1 | FF:CB08 | 7FCB12 의 정의된 데이터로 이어짐 |
+
+두 표 모두 FF:C000–DFFF(앱 영역)에 있다. 이어지는 데이터가 실제 데이터인지, 분석기가 잘못 만든 데이터인지는 아직 보지 않았다.

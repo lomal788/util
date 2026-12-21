@@ -21,6 +21,8 @@ legacy 검증처럼 CALL 을 건너뛰거나 함수 하나만 떼어 돌리지 �
   build/emu/run_can_functions.csv 함수별 실행 명령 수 / Ghidra 명령 수
   build/emu/run_can_tx.csv        송신 프레임(틱, ID, 데이터)
   build/emu/run_can_gaps.csv      실행했지만 Ghidra 명령 목록에 없는 주소(SpasAddExecEntries 입력 형식)
+  build/emu/run_can_exec.txt      실행한 명령 시작 주소 전부(글로벌, 한 줄에 하나)
+  build/emu/run_can_indirect.csv  인덱스 JMP/JSR/CALL 의 (출발, 도착, 횟수, 출발 명령 바이트)
 
 자기 자신으로 가는 무조건 분기(원본이 COP 리셋을 기다리는 곳)는 기본으로 전원이 아닌 리셋을 한다(--hang-halt 면 멈춤).
 앱 틱 계수기가 멈추면(부트로더로 넘어간 경우 등) 그 뒤는 틱당 240,000 사이클로 진행한다.
@@ -340,13 +342,21 @@ def main():
     # 실행했지만 Ghidra 명령 목록에 없는 시작 주소 → SpasAddExecEntries 입력 형식(address,entry)
     cmap = e.cover()
     known = set(cov.insns)
-    gaps = []
+    gaps, executed = [], []
     for o, v in enumerate(cmap):
         if v & COV_EXEC:
             page = 0xE0 + o // 0x4000 if o < 0x20000 else 0xF0 + (o - 0x20000) // 0x4000
             g = 0x400000 | page << 14 | (o & 0x3FFF)
+            executed.append(g)
             if g not in known:
                 gaps.append((g, 1 if v & 0x10 else 0))
+    (out / 'run_can_exec.txt').write_text(''.join(f'{g:06X}\n' for g in executed), encoding='utf-8')
+    ind = e.indirect_log()
+    with (out / 'run_can_indirect.csv').open('w', encoding='utf-8', newline='') as f:
+        w = csv.writer(f)
+        w.writerow(['src', 'dst', 'count', 'src_bytes'])
+        for src, dst, n in ind:
+            w.writerow([f'{src:06X}', f'{dst:06X}', n, e.read(src, 4).hex(' ')])
     with (out / 'run_can_gaps.csv').open('w', encoding='utf-8', newline='') as f:
         w = csv.writer(f)
         w.writerow(['address', 'entry'])

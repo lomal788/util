@@ -1,5 +1,6 @@
 // 에뮬레이터가 실행했지만 Ghidra 가 디스어셈블하지 않은 주소를 디스어셈블 진입점으로 넣는다.
 // 입력: build/emu/exec_gaps.csv (address,entry). tools/emu/check_lengths.py 의 세 번째 인자로 만든다.
+//   인자(선택): 0 = 입력 csv(spas_firmware 기준 경로), 1 = 결과 csv. 예: build/emu/run_can_gaps.csv build/ghidra_exec_entries_can.csv
 //   entry=1 은 호출(BSR/JSR/CALL)이나 인터럽트로 들어간 주소다. 함수에 속하지 않으면 함수를 만든다.
 // 실행한 주소라서 명령 경계가 맞다.
 //  - 다른 명령의 중간이면 바꾸지 않고 conflict 로 남긴다.
@@ -36,12 +37,13 @@ public class SpasAddExecEntries extends GhidraScript {
 	@Override
 	protected void run() throws Exception {
 		File root = SpasPaths.root(this);
-		File in = new File(root, "build/emu/exec_gaps.csv");
+		String[] args = getScriptArgs();
+		File in = new File(root, args.length > 0 ? args[0] : "build/emu/exec_gaps.csv");
 		List<String> lines = Files.readAllLines(in.toPath());
 		Listing listing = currentProgram.getListing();
 		int dis = 0, already = 0, conflict = 0, failed = 0, funcs = 0, clearedData = 0;
 		long before = listing.getNumInstructions();
-		File outFile = new File(root, "build/ghidra_exec_entries.csv");
+		File outFile = new File(root, args.length > 1 ? args[1] : "build/ghidra_exec_entries.csv");
 		try (PrintWriter out = new PrintWriter(outFile, "UTF-8")) {
 			out.println("address,entry,result,cleared");
 			for (String ln : lines.subList(1, lines.size())) {
