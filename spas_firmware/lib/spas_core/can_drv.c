@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "can_drv.h"
+#include "can_comm.h"
 #include "can_net.h"
 #include "spas_ext.h"
 
@@ -52,9 +53,37 @@ void can_drv_init(void)
 	can_drv.unk_3726 = 0;
 	can_drv.block = 0;
 	can_drv.pending = 0;       /* FD:449B */
-	can_drv.init_arg = 0;      /* FD:422C(0): MSCAN 초기화는 hal_init 이 한다 */
-	can_drv.tx_busy = CAN_NONE;
+	can_drv_hw_init(0);
 	can_drv.ctl |= 0x05;
+}
+
+/* FD:422C: 비트 타이밍·필터 설정은 hal_init 이 한다. 원본 재초기화는 오류 계수를 지워 버스 오프에서 나온다 */
+void can_drv_hw_init(uint16_t arg)
+{
+	can_drv.init_arg = arg;
+	can_drv.tx_busy = CAN_NONE;
+	if (hal_can_status(NULL) == HAL_CAN_BUS_OFF) hal_can_recover();
+}
+
+uint8_t can_drv_stop(void)
+{
+	if (can_drv.ctl & 1) comm_error(0x13);
+	can_drv.ctl |= 2;          /* INITAK 를 확인한 뒤 */
+	return 1;
+}
+
+uint8_t can_drv_restart(void)
+{
+	can_drv_hw_init(can_drv.init_arg);
+	can_drv.ctl &= (uint8_t)~2u;
+	return 1;
+}
+
+static hal_can_state last_state = HAL_CAN_ACTIVE;
+
+void can_drv_error_isr(void)
+{
+	can_comm_bus_off();        /* F9:881F (원본: CANRFLG TSTAT = 버스 오프이고 CSCIF) */
 }
 
 /* FD:4798: 0 이면 버림 */
@@ -141,7 +170,7 @@ void can_drv_tx_done(uint8_t hw)
 	if (hw == 0xFF) return;
 	uint16_t idx = can_drv.tx_busy;
 	if (idx == CAN_NONE) { comm_error(0xC0); return; }
-	comm_tx_confirm((uint8_t)(hw - 1));             /* F9:8851 */
+	can_comm_tx_confirm((uint8_t)(hw - 1));         /* F9:8851 */
 	if (idx != 0xFFFE) {
 		can_drv.tx_flag[can_tx_tab[idx].flag_byte] |= can_tx_tab[idx].flag_mask;
 		if (can_tx_tab[idx].done) can_tx_tab[idx].done();
@@ -170,7 +199,11 @@ uint8_t can_drv_block_get(void) { return can_drv.block; }
 
 void can_drv_poll(void)
 {
+	hal_can_state st = hal_can_status(NULL);
+	if (st == HAL_CAN_BUS_OFF && last_state != HAL_CAN_BUS_OFF) can_drv_error_isr();
+	last_state = hal_can_status(NULL);
 	hal_can_frame f;
-	while (hal_can_recv(&f)) can_drv_rx(&f, false);   /* hal 에는 RTR 표시가 없다 */
+	while (hal_can_recv(&f))
+		if (!(can_drv.ctl & 2)) can_drv_rx(&f, false);   /* init 모드면 MSCAN 이 받지 않는다. hal 에는 RTR 표시가 없다 */
 	if (can_drv.tx_busy != CAN_NONE && hw_free()) can_drv_tx_done(HW_BUF);
 }

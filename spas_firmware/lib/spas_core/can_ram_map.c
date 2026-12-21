@@ -1,5 +1,6 @@
 /* 원본 RAM ↔ C 변수 대응 (config/ram_map.csv 와 같다. 시험이 둘이 같은지 확인한다) */
 #include "can_ram_map.h"
+#include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
 
@@ -65,6 +66,14 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x2A94, 1, &can_net.v350, 0, "can_net.v350" },
 	{ 0x2A95, 1, &can_net.v350_t, 0, "can_net.v350_t" },
 	{ 0x2A97, 1, &can_net.cfg_cnt, 0, "can_net.cfg_cnt" },
+	{ 0x3518, 1, &can_comm.busoff, 0, "can_comm.busoff" },
+	{ 0x3519, 1, &can_comm.recovering, 0, "can_comm.recovering" },
+	{ 0x351A, 1, &can_comm.evt_sent, 0, "can_comm.evt_sent" },
+	{ 0x351B, 1, &can_comm.win_over, 0, "can_comm.win_over" },
+	{ 0x351C, 1, &can_comm.win_tmr, 0, "can_comm.win_tmr" },
+	{ 0x351D, 1, &can_comm.retx_tmr, 0, "can_comm.retx_tmr" },
+	{ 0x351E, 1, &can_comm.req, 0, "can_comm.req" },
+	{ 0x351F, 1, &can_comm.state, 0, "can_comm.state" },
 	{ 0x3676, 158, can_buf, 2, "can_buf" },
 	{ 0x3714, 2, &can_drv.mode, 0, "can_drv.mode" },
 	{ 0x3716, 1, &can_drv.ctl, 0, "can_drv.ctl" },

@@ -21,8 +21,9 @@
 #define EXT_F6_98B3 0x7D98B3u
 #define EXT_F6_922E 0x7D922Eu
 #define EXT_F5_BB1B 0x7D7B1Bu
-#define EXT_F9_87ED 0x7E47EDu
-#define EXT_F9_8851 0x7E4851u
+#define EXT_F6_9688 0x7D9688u
+#define EXT_F5_BB53 0x7D7B53u
+#define EXT_F4_AC9B 0x7D2C9Bu   /* spas_hang */
 #define EXT_F9_911B 0x7E511Bu
 #define EXT_F9_911A 0x7E511Au
 #define EXT_F9_911E 0x7E511Eu

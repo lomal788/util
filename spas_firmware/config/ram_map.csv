@@ -60,6 +60,14 @@ addr,size,c_name,kind,note
 2A94,1,can_net.v350,u,
 2A95,1,can_net.v350_t,u,v350/2 - 40
 2A97,1,can_net.cfg_cnt,u,F4:A218 이 지운다
+3518,1,can_comm.busoff,u,4 = 버스 오프 재초기화함 (F9:881F)
+3519,1,can_comm.recovering,u,1 = 재초기화 뒤 송신 완료 전
+351A,1,can_comm.evt_sent,u,1 = 이벤트 47 고장 보고함
+351B,1,can_comm.win_over,u,1 = 창 타이머 끝남
+351C,1,can_comm.win_tmr,u,창 타이머 (감시 횟수)
+351D,1,can_comm.retx_tmr,u,송신 재허가까지 감시 횟수
+351E,1,can_comm.req,u,요청 3 시작 / 2 정지
+351F,1,can_comm.state,u,상태 2 정지 / 3 동작 / 4 재허가 대기
 3676,158,can_buf,a,수신·송신 버퍼 (주소는 can_drv.c 표)
 3714,2,can_drv.mode,u,0 = 인터럽트 방식
 3716,1,can_drv.ctl,u,b0 송신 허가

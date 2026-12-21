@@ -80,6 +80,7 @@ extern can_net_state can_net;
 void can_net_init(void);                         /* F4:9CA6 spas_net_init */
 uint8_t can_net_rx_check(uint16_t idx, uint8_t dlc); /* F4:A3D2 */
 void can_net_tx_done(void);                      /* F4:A3BE/A3C3/A3C8 → F4:9C51 */
+void can_net_supervise(void);                    /* F4:9D9D  sched_slot0·slot2 (2틱) */
 void can_net_slot7(void);                        /* F4:9DAA */
 void can_net_slot8(void);                        /* F4:A5B5 */
 

@@ -50,7 +50,7 @@ extern const uint8_t can_tx_prio[16];                   /* FD:7EE2  4비트 → 
 
 typedef struct {
 	uint16_t mode;        /* 3714  0 = 인터럽트 방식 */
-	uint8_t ctl;          /* 3716  b0 송신 허가 */
+	uint8_t ctl;          /* 3716  b0 송신 허가, b1 MSCAN init 모드(정지), b2 초기화 때 켬 */
 	uint8_t block;        /* 3717  송신 막기 마스크 */
 	uint16_t pending;     /* 3718  송신 대기 비트(1 << 인덱스) */
 	uint16_t rx_idx;      /* 3720  처리 중 수신 인덱스, FFFF = 없음 */
@@ -65,7 +65,11 @@ typedef struct {
 extern can_drv_state can_drv;
 extern uint8_t can_buf[CAN_BUF_END - CAN_BUF_BASE];
 
-void can_drv_init(void);                                 /* FD:4445 (하드웨어 초기화 FD:422C 는 hal 이 한다) */
+void can_drv_init(void);                                 /* FD:4445 */
+void can_drv_hw_init(uint16_t arg);                      /* FD:422C  MSCAN 재초기화: 버스 오프면 hal_can_recover */
+uint8_t can_drv_stop(void);                              /* FD:4B01  init 모드로(수신·송신 멈춤) */
+uint8_t can_drv_restart(void);                           /* FD:4B33  재초기화하고 init 모드에서 나옴 */
+void can_drv_error_isr(void);                            /* FD:46FB  버스 오프로 바뀌면 F9:881F */
 void can_drv_rx(const hal_can_frame *f, bool rtr);       /* FD:4711 수신 하나 */
 uint8_t can_drv_tx_request(uint16_t idx);                /* FD:4514  0 실패, 1 접수, 2 막힘 */
 void can_drv_tx_cancel(uint16_t idx);                    /* FD:44B3 */
@@ -75,6 +79,6 @@ void can_drv_tx_disable(void);                           /* FD:49FB */
 void can_drv_block_set(uint8_t m);                       /* FD:4A13  3717 |= m */
 void can_drv_block_and(uint8_t m);                       /* FD:4A2B  3717 &= m */
 uint8_t can_drv_block_get(void);                         /* FD:4A43 */
-void can_drv_poll(void);                                 /* hal 수신을 비우고, 실린 송신이 끝났으면 완료 처리 */
+void can_drv_poll(void);                                 /* 버스 오프 변화 → 오류 ISR, hal 수신(정지 중이면 버림), 실린 송신이 끝났으면 완료 */
 
 #endif

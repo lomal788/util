@@ -77,9 +77,9 @@ uint8_t diag_pre_7b1(const uint8_t *data, uint8_t dlc) { (void)data; return (uin
 void diag_tx_7b9_done(void) { rec(EXT_F6_98B3, 0, 0); }
 void diag_isotp_init(void) { rec(EXT_F6_922E, 0, 0); }
 void diag_srv_init(uint8_t b) { rec(EXT_F5_BB1B, b, 0); }
+void diag_isotp_timers(void) { rec(EXT_F6_9688, 0, 0); }
+void diag_service(void) { rec(EXT_F5_BB53, 0, 0); }
 
-void comm_init(void) { rec(EXT_F9_87ED, 0, 0); }
-void comm_tx_confirm(uint8_t hw) { rec(EXT_F9_8851, hw, 0); }
 uint8_t comm_rx_accept(void) { return (uint8_t)ret(EXT_F9_911B, 0); }
 void comm_rx_unknown(void) { rec(EXT_F9_911A, 0, 0); }
 void comm_error(uint8_t code) { rec(EXT_F9_911E, code, 0); }
@@ -95,3 +95,4 @@ void up_9b4e(void) { rec(EXT_F4_9B4E, 0, 0); }
 void up_8236(void) { rec(EXT_F8_8236, 0, 0); }
 
 void spas_bgnd(uint32_t gaddr) { rec(EXT_BGND, gaddr, 0); }
+void spas_hang(uint32_t gaddr) { rec(EXT_F4_AC9B, gaddr, 0); }

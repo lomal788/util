@@ -11,6 +11,7 @@
 #include <string.h>
 #include <unity.h>
 
+#include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
 #include "can_ram_map.h"
@@ -73,7 +74,7 @@ static int ram_diff(const char *ctx)
 
 static const uint32_t stub_fns[] = {
 	EXT_F0_BC28, EXT_F0_BD6A, EXT_F0_BD72, EXT_F0_BEE9, EXT_F0_BEFA, EXT_F0_BFD5,
-	EXT_F6_9A74, EXT_F6_92EF, EXT_F6_98B3, EXT_F6_922E, EXT_F5_BB1B, EXT_F9_87ED, EXT_F9_8851,
+	EXT_F6_9A74, EXT_F6_92EF, EXT_F6_98B3, EXT_F6_922E, EXT_F5_BB1B, EXT_F6_9688, EXT_F5_BB53, EXT_F4_AC9B,
 	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_A1CB, EXT_F4_9B4E, EXT_F8_8236,
 	EXT_F9_911E, EXT_E0_A294, EXT_E0_8473,
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
@@ -121,7 +122,6 @@ static void collect_calls(void)
 		if (c.fn == EXT_F0_BC28) { c.a = o[i].d & 0xFF; c.b = o[i].args[0]; }
 		else if (c.fn == EXT_F0_BD6A || c.fn == EXT_F0_BD72) c.a = o[i].d & 0xFF;
 		else if (c.fn == EXT_F0_BEE9 || c.fn == EXT_F0_BEFA) c.a = (uint32_t)o[i].x << 16 | o[i].d;
-		else if (c.fn == EXT_F9_8851) c.a = o[i].d;
 		else if (c.fn == EXT_F5_BB1B || c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
 		else if ((c.fn & 0xFFF000u) == 0x78C000u) {
 			static const uint32_t e3[8] = { 0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98 };
@@ -136,7 +136,7 @@ static void collect_calls(void)
 		if (!stubbed(x[i].fn)) continue;
 		call c = { x[i].fn, 0, 0 };
 		if (c.fn == EXT_F0_BC28 || c.fn == EXT_F0_BD6A || c.fn == EXT_F0_BD72 || c.fn == EXT_F0_BEE9 ||
-		    c.fn == EXT_F0_BEFA || c.fn == EXT_F9_8851 || c.fn == EXT_F5_BB1B || c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E) { c.a = x[i].a; c.b = x[i].b; }
+		    c.fn == EXT_F0_BEFA || c.fn == EXT_F5_BB1B || c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E) { c.a = x[i].a; c.b = x[i].b; }
 		ccalls[cn++] = c;
 	}
 }
@@ -197,6 +197,7 @@ static int after_ocall(const char *ctx)
 		uint16_t a = (uint16_t)(m[i].addr - 0x0FC000u);
 		if (a >= 0x3D00) continue;                             /* 스택·시험 자리 */
 		if ((a >= 0x371A && a <= 0x371F) || a == 0x372C || a == 0x372D) continue;  /* 하드웨어 포인터 */
+		if (a >= 0x3384 && a <= 0x3386) continue;                                   /* F8:808E/80B4 인터럽트 잠금 계수 */
 		int known = 0;
 		for (unsigned k = 0; k < can_ram_map_n; k++)
 			if (a >= can_ram_map[k].addr && a < can_ram_map[k].addr + can_ram_map[k].size) known = 1;
@@ -731,6 +732,119 @@ static void test_505_setters(void)
 	}
 }
 
+/* ------------------------------------------------------------ 시험 7: 통신 감시 (F9:8868, 881F, 8851, 87ED, 883F, 8845, FD:46FB) */
+
+static void test_comm(void)
+{
+	char ctx[64];
+	int counts[7] = { 0 }, states[8] = { 0 };
+	drain_tx();
+	{ size_t bn; emu_bgnd_log(e, &bn, &bgnd_seen); }
+	for (int k = 0; k < 6000; k++) {
+		stubs_reset();
+		cfg_from_emu();
+		if (rnd() % 10 == 0) {     /* 상태를 흔든다 */
+			static const uint8_t st[] = { 2, 3, 4, 2, 3, 4, 0, 5 }, rq[] = { 0, 0, 2, 3, 1 }, bo[] = { 0, 0, 4, 1 };
+			emu_write_global(e, G(0x351F), st[rnd() % sizeof st]);
+			emu_write_global(e, G(0x351E), rq[rnd() % sizeof rq]);
+			emu_write_global(e, G(0x3518), bo[rnd() % sizeof bo]);
+			for (uint16_t a = 0x3519; a <= 0x351B; a++) emu_write_global(e, G(a), (uint8_t)(rnd() % 3));
+			emu_write_global(e, G(0x351C), (uint8_t)((rnd() & 1) ? rnd() % 4 : rnd()));
+			emu_write_global(e, G(0x351D), (uint8_t)((rnd() & 1) ? rnd() % 4 : rnd()));
+		}
+		c_from_emu();
+		states[emu_read_global(e, G(0x351F)) & 7]++;
+		unsigned op = rnd() % 100;
+		int bad = 0;
+		emu_regs out;
+		if (op < 55) {
+			snprintf(ctx, sizeof ctx, "감시 #%d", k);
+			if (ocall(0xF9, 0x8868, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			can_comm_supervise();
+			counts[0]++;
+		} else if (op < 70) {
+			uint8_t rf = (uint8_t)((rnd() & 1) ? (0x0C | ((rnd() & 1) ? 0x40 : 0)) : rnd());
+			emu_write_global(e, 0x144, rf);
+			snprintf(ctx, sizeof ctx, "오류 ISR %02X #%d", rf, k);
+			if (ocall(0xFD, 0x46FB, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			if ((rf & 0x0C) == 0x0C && (rf & 0x40)) can_drv_error_isr();
+			counts[1]++;
+		} else if (op < 80) {
+			snprintf(ctx, sizeof ctx, "버스 오프 #%d", k);
+			if (ocall(0xF9, 0x881F, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			can_comm_bus_off();
+			counts[2]++;
+		} else if (op < 90) {
+			snprintf(ctx, sizeof ctx, "송신 완료 확인 #%d", k);
+			if (ocall(0xF9, 0x8851, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			can_comm_tx_confirm(0);
+			counts[3]++;
+		} else if (op < 95) {
+			snprintf(ctx, sizeof ctx, "시작 요청 #%d", k);
+			if (ocall(0xF9, 0x883F, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			can_comm_start_req();
+			counts[4]++;
+		} else if (op < 98) {
+			snprintf(ctx, sizeof ctx, "정지 요청 #%d", k);
+			if (ocall(0xF9, 0x8845, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			can_comm_stop_req();
+			counts[5]++;
+		} else {
+			snprintf(ctx, sizeof ctx, "초기화 #%d", k);
+			if (ocall(0xF9, 0x87ED, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
+			bad += after_ocall(ctx);
+			can_comm_init();
+			counts[6]++;
+		}
+		bad += ram_diff(ctx) + calls_diff(ctx) + frames_diff(ctx) + bgnd_diff(ctx);
+		if (bad) TEST_FAIL_MESSAGE(ctx);
+	}
+	/* 동작 상태로 돌려 둔다 */
+	emu_write_global(e, G(0x351F), 3); emu_write_global(e, G(0x351E), 0); emu_write_global(e, G(0x3518), 0);
+	emu_write_global(e, G(0x3716), (uint8_t)((emu_read_global(e, G(0x3716)) | 1) & ~2));
+	printf("통신 감시: 감시 %d, 오류 ISR %d, 버스 오프 %d, 완료 확인 %d, 시작 %d, 정지 %d, 초기화 %d 회 같음 (상태 2/3/4/기타 %d/%d/%d/%d)\n",
+	       counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], states[2], states[3], states[4],
+	       states[0] + states[1] + states[5] + states[6] + states[7]);
+}
+
+/* C 쪽 연결: hal 이 버스 오프가 되면 송신이 멈추고, 재초기화로 복구되고, 감시 5번 뒤 다시 나간다 */
+static void test_bus_off_scenario(void)
+{
+	hal_pc_reset();
+	ext_stub_reset();
+	spas_init();
+	uint32_t last390 = 0, gap_max = 0, n390 = 0, off_at = 0, first_after = 0;
+	for (uint32_t ms = 0; ms < 2000; ms++) {
+		if (ms == 1000) { hal_pc_can_set_state(HAL_CAN_BUS_OFF); off_at = ms; }
+		spas_tick(hal_tick_ms());
+		if (ms == 1000) {
+			TEST_ASSERT_EQUAL_INT(HAL_CAN_ACTIVE, hal_can_status(NULL));   /* FD:422C 재초기화 = 복구 */
+			TEST_ASSERT_EQUAL_UINT8(0, can_drv.ctl & 1);                     /* 송신 금지 */
+			TEST_ASSERT_EQUAL_UINT8(1, can_comm.recovering);
+		}
+		hal_pc_advance_ms(1);
+		hal_can_frame f;
+		uint32_t t;
+		while (hal_pc_can_take_tx(&f, &t)) {
+			if (f.id != 0x390) continue;
+			if (n390++ && t - last390 > gap_max) gap_max = t - last390;
+			if (t > off_at && off_at && !first_after) first_after = t;
+			last390 = t;
+		}
+	}
+	printf("버스 오프(1000 ms): 390 다시 나감 %u ms, 최대 간격 %u ms, 회복 표시 %u, 상태 %u\n", first_after, gap_max,
+	       can_comm.recovering, can_comm.state);
+	TEST_ASSERT_EQUAL_UINT8(3, can_comm.state);
+	TEST_ASSERT_EQUAL_UINT8(0, can_comm.recovering);
+	TEST_ASSERT_TRUE(first_after >= off_at + 40 && first_after <= off_at + 80);   /* 감시 5번(50 ms) 뒤 첫 slot7 */
+}
+
 /* ------------------------------------------------------------ 시험 6: 송신 시각 (원본 전체 실행 ↔ spas_tick) */
 
 #define TT_TICKS 800
@@ -829,7 +943,9 @@ int main(void)
 	RUN_TEST(test_505_setters);
 	RUN_TEST(test_slot7);
 	RUN_TEST(test_slot8);
+	RUN_TEST(test_comm);
 	RUN_TEST(test_tx_timing);
+	RUN_TEST(test_bus_off_scenario);
 	int rc = UNITY_END();
 	emu_destroy(e);
 	free(pf);

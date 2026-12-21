@@ -1,6 +1,7 @@
 /* CAN 망 계층 (원본 F4:9C51–ACC6). 설명은 can_net.h, notes/can_map.md */
 #include <string.h>
 
+#include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
 #include "s12x_float.h"
@@ -90,7 +91,7 @@ void can_net_init(void)
 {
 	can_drv_init();          /* FD:4445 */
 	diag_isotp_init();       /* F6:922E */
-	comm_init();             /* F9:87ED */
+	can_comm_init();         /* F9:87ED */
 	diag_srv_init(0);        /* F5:BB1B */
 	can_drv_block_and(0);    /* FD:4A2B */
 	can_net_tx_done();       /* F4:9C51 */
@@ -402,6 +403,13 @@ void can_net_a69a(uint8_t on) { if (on == 1) N.b1_505 |= 1; else N.b1_505 &= (ui
 void can_net_a6a8(const uint8_t lvl[10]) { memcpy(N.lvl505, lvl, 10); }
 
 /* ------------------------------------------------------------ 주기 작업 */
+
+void can_net_supervise(void)
+{
+	diag_isotp_timers();     /* F6:9688 */
+	diag_service();          /* F5:BB53 */
+	can_comm_supervise();    /* F9:8868 */
+}
 
 void can_net_slot7(void)
 {

@@ -33,10 +33,10 @@ uint8_t diag_pre_7b1(const uint8_t *data, uint8_t dlc); /* F6:92EF  0 이면 버
 void diag_tx_7b9_done(void);                  /* F6:98B3 */
 void diag_isotp_init(void);                   /* F6:922E */
 void diag_srv_init(uint8_t b);                /* F5:BB1B */
+void diag_isotp_timers(void);                 /* F6:9688 */
+void diag_service(void);                      /* F5:BB53 */
 
-/* ---- 통신 감시 (F9) */
-void comm_init(void);                         /* F9:87ED */
-void comm_tx_confirm(uint8_t hw);             /* F9:8851  D = 하드웨어 버퍼 - 1 */
+/* ---- 통신 (F9) 빈 함수 자리 */
 uint8_t comm_rx_accept(void);                 /* F9:911B  원본은 늘 1 */
 void comm_rx_unknown(void);                   /* F9:911A  원본은 빈 함수 */
 void comm_error(uint8_t code);                /* F9:911E  원본은 빈 함수 */
@@ -54,5 +54,7 @@ void up_8236(void);                           /* F8:8236 */
 
 /* ---- 원본 BGND(디버그 정지) 자리. 에뮬레이터는 기록하고 다음 명령으로 간다. 같은 동작을 한다 */
 void spas_bgnd(uint32_t gaddr);
+/* 원본 제자리 루프(워치독 리셋을 기다림) 자리 */
+void spas_hang(uint32_t gaddr);
 
 #endif
