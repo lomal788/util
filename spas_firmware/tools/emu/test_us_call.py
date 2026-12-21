@@ -2,12 +2,11 @@
 
   python -E -P tools/emu/test_us_call.py
 
-1. 에코: 리셋 후 200 틱(전원 전압 ATD2 = 2000, CAN 정지 상태)을 돌려 PWM 3 → XIRQ 가 도는 상태를 만든다.
-   XIRQ 단계 [0FD030] = 6(측정 시작), 송신 포인터 [0FF59A] = 0, 측정 창 [0FD02B], 측정 허가 [0FD762] 를 넣고 다음 XIRQ 를 기다린다. 원본 XIRQ 가 TCTL3/4 = AA,
-   기준 시각 [0FD02E] = TCNT, TIE = FF 를 쓰면 모델이 정해 둔 에코 에지를 낸다. 원본 ECT 처리(FF:C51D–CDCD)가 센서 구조체
-   ([0FF578] = 0x1768 + 8n)에 넣은 첫 에코 거리·폭을 원본 공식으로 계산한 값과 비교한다.
+1. 에코: 실제 입력만 넣는다. ATD 채널 0·2 = 2000(전원 전압), PE3 = High(SPAS 스위치 놓음), 8채널 에코.
+   원본 코드가 스스로 모드 [15C1]/[15B6] = 9, 센서 상태 [1836] = 3 까지 가서 XIRQ 송신·측정을 돌린다.
+   원본 ECT 처리(FF:C51D–CDCD)가 센서 레코드(0FD761 + 47h*r, 결과 +7 + 8n)에 쓴 첫 에코 거리·폭을 원본 공식과 비교한다.
    거리 = d >> 5 (d ≤ 0xC80) 또는 (d >> 6) + 50 (d ≤ 0x3340), d = TCNT 차 - 21. 폭 = TCNT 차 >> 3.
-   측정 시작은 원본 코드가 정한다(FUN_794000 상태 3 → XIRQ). 이 시험은 그 앞 조건 대신 단계 값만 넣는다.
+   스위치: PE3 를 8 샘플 이상 Low 로 두었다 놓으면 SPAS 켜짐(상태 [ECD1] 4) ↔ 꺼짐(1). ATD0 = 0 이면 센서 상태 [15C3]/[15B8] = 1(꺼짐).
 2. emu_call: FUN_794374(E5:8374, [0FD836] == 3 이면 1)를 CALL 로 실행해 반환값과 메모리 기록을 본다.
 3. 대역: FUN_79081a(E4:881A)를 실행하면서 FUN_7e4209(전원 상태 읽기)를 2 를 돌려주는 대역으로, FUN_7c3c28 을 기록만 하는 대역으로
    바꾼다. 원본대로면 [0FD5C6] 비트 0 이 서고 4 를 돌려주며, 7c3c28 을 B = 3D, 3C 로 두 번 부른다.
@@ -36,45 +35,92 @@ def code(delta):
     return 0xFF
 
 
-def test_echo():
-    print('echo model')
+def boot(ticks=300, pe3=True):
     e = Emu()
     e.reset()
     e.set_hang_reset(True)
-    e.atd_set(2, 2000)
-    for _ in range(200):
+    e.atd_set(0, 2000)                       # PAD00: [34FD] → 전원 상태 [34FB] = 2 (센서·스위치 허가)
+    e.atd_set(2, 2000)                       # PAD02: [34FC] → 전압 상태 [34FA] = 2 ([15C6] 비트 0)
+    e.port_input(0x0008, 0x08, 0x08 if pe3 else 0)   # PE3: SPAS(PAS) 스위치, 놓은 상태 High
+    for _ in range(ticks):
         e.run_ticks(1, 5_000_000)
-    check('bus clock 48 MHz', e.bus_hz() == 48_000_000, f'{e.bus_hz()}')
+    return e
+
+
+def results(e, ticks):
+    """ECT 처리(FF:C51D–CDCD)가 센서 레코드(0FD761 + 47h*r, 결과 +7 + 8n)에 쓴 값: {(r, n, k): [값...]}"""
+    w = {}
+    for _ in range(ticks):
+        e.mem_trace(True)
+        e.run_ticks(1, 5_000_000)
+        e.mem_trace(False)
+        log, total = e.mem_log()
+        assert total == len(log), 'mem log overflow'
+        for a, pc, v, wr in log:
+            if wr and 0x7FC51D <= pc <= 0x7FCDCD and 0x0FD761 <= a < 0x0FD836:
+                r, off = divmod(a - 0x0FD761, 0x47)
+                if off >= 7:
+                    n, k = divmod(off - 7, 8)
+                    w.setdefault((r, n, k), []).append(v)
+    return w
+
+
+def test_echo():
+    print('echo model (real inputs: ATD0, ATD2, PE3)')
+    e = boot(0)
     pulses = {ch: [(1000 + 700 * ch, 200 + 40 * ch), (9000, 500)] for ch in range(8)}
     for ch, p in pulses.items():
         e.us_set_echo(ch, p)
+    for _ in range(300):
+        e.run_ticks(1, 5_000_000)
+    check('bus clock 48 MHz', e.bus_hz() == 48_000_000, f'{e.bus_hz()}')
+    g = e.rg
+    check('mode [15C1]/[15B6] = 9, [1836] = 3', (g(0x0FD5C1), g(0x0FD5B6), g(0x0FD836)) == (9, 9, 3),
+          f'{g(0x0FD5C1)} {g(0x0FD5B6)} {g(0x0FD836)}')
     st0 = e.us_stats()
-    e.wg(0x0FD030, 6)
-    e.write(0x0FF59A, b'\0\0')
-    e.write(0x0FD02B, b'\x34')              # 측정 창 상위 바이트: 창 = 0x3400 - 20 (상한 0x3300)
-    e.wg(0x0FD762, 1)                       # 송신 레코드(1761) 둘째 바이트 → [102C] 측정 허가. 원래 FUN_794000 상태 1 이 만든다
-    for _ in range(40):                     # XIRQ 주기 20.48 ms ≈ 4 틱. 6단계는 끝에서 단계를 1 로 바꾼다
-        e.run_ticks(1, 5_000_000)
-        if e.us_stats()['arms'] > st0['arms']:
-            break
-    for _ in range(8):                      # 측정 창(다음 XIRQ 까지)이 끝나도록 40 ms 더
-        e.run_ticks(1, 5_000_000)
+    w = results(e, 20)
     st = e.us_stats()
-    check('XIRQ pulses', st['xirq_pulses'] > st0['xirq_pulses'], str(st))
-    check('measurement armed 8 channels', st['arms'] - st0['arms'] >= 8, f"{st['arms'] - st0['arms']}")
-    st = e.us_stats()
-    check('edges 32, captured 32', st['edges'] - st0['edges'] == 32 and st['captures'] - st0['captures'] == 32,
-          f"edges {st['edges'] - st0['edges']} captures {st['captures'] - st0['captures']}")
-    base = e.rg(0x0FF578) << 8 | e.rg(0x0FF579)
-    check('sensor struct pointer', base == 0x1768, f'{base:04X}')
+    check('XIRQ pulses, arms, captures', all(st[k] > st0[k] for k in ('xirq_pulses', 'arms', 'captures')), str(st))
     tick_us = 96 / 48                        # TCNT 분주 96, 버스 48 MHz
     for ch in range(8):
-        blk = e.read(0x0FD000 + base - 0x1000 + 8 * ch, 8)   # 로컬 1000–1FFF = RPAGE FD
         start, width = pulses[ch][0]
         want_d, want_w = code(round(start / tick_us)), min(0xFF, round(width / tick_us) >> 3)
-        got_d, got_w = blk[1], blk[0]
-        check(f'ch{ch} dist/width', abs(got_d - want_d) <= 1 and abs(got_w - want_w) <= 1,
-              f'got {got_d}/{got_w} want {want_d}/{want_w} count {blk[7]} raw {blk.hex(" ")}')
+        got = sorted({(w[(r, ch, 1)][0], w[(r, ch, 0)][0]) for r in range(3) if (r, ch, 1) in w and (r, ch, 0) in w})
+        ok = bool(got) and all(abs(d - want_d) <= 1 and abs(wd - want_w) <= 1 for d, wd in got)
+        check(f'ch{ch} first echo dist/width', ok, f'got {got} want {(want_d, want_w)}')
+
+
+def test_switch():
+    print('PE3 switch')
+    e = boot()
+    arms = lambda: e.us_stats()['arms']
+    def press(low_ticks=20):
+        e.port_input(0x0008, 0x08, 0)
+        for _ in range(low_ticks):
+            e.run_ticks(1, 5_000_000)
+        e.port_input(0x0008, 0x08, 0x08)
+        for _ in range(100):
+            e.run_ticks(1, 5_000_000)
+    check('power-up: SPAS on ([ECD1] = 4)', e.rg(0x0FECD1) == 4 and e.rg(0x0FD836) == 3, f'{e.rg(0x0FECD1)} {e.rg(0x0FD836)}')
+    press()
+    a = arms()
+    for _ in range(50):
+        e.run_ticks(1, 5_000_000)
+    check('press 1: off ([ECD1] = 1, no arms)', e.rg(0x0FECD1) == 1 and e.rg(0x0FD836) == 0 and arms() == a,
+          f'{e.rg(0x0FECD1)} {e.rg(0x0FD836)} arms +{arms() - a}')
+    press()
+    a = arms()
+    for _ in range(50):
+        e.run_ticks(1, 5_000_000)
+    check('press 2: on again', e.rg(0x0FECD1) == 4 and arms() > a, f'{e.rg(0x0FECD1)} arms +{arms() - a}')
+    press(6)
+    check('6-tick press ignored (debounce 8 samples)', e.rg(0x0FECD1) == 4, f'{e.rg(0x0FECD1)}')
+    e = boot(pe3=True)
+    e.atd_set(0, 0)
+    for _ in range(100):
+        e.run_ticks(1, 5_000_000)
+    check('ATD0 = 0: sensors forced off ([15C3]/[15B8] = 1)', (e.rg(0x0FD5C3), e.rg(0x0FD5B8)) == (1, 1),
+          f'{e.rg(0x0FD5C3):02X} {e.rg(0x0FD5B8):02X}')
 
 
 def test_call():
@@ -113,6 +159,7 @@ def test_call():
 
 def main():
     test_echo()
+    test_switch()
     test_call()
     print(f'summary: {"all passed" if not FAILS else str(len(FAILS)) + " failed: " + ", ".join(FAILS)}')
     return 1 if FAILS else 0

@@ -265,4 +265,17 @@ Ghidra 에 디스어셈블된 `JMP [D,PC]` 를 모두 찾아 분기표를 정의
 
 - `SpasClearBlockingData.java <결과 csv> <도착지>...`: 도착지에서 명령을 따라가다 만나는 분석기 데이터(이름이 사용자 정의·가져오기가 아닌 것)를 지우고 디스어셈블한다.
 - `SpasListing.java <출력> <시작-끝|함수 주소>...`: 범위나 함수의 명령·데이터·레이블 목록을 텍스트로 쓴다(읽기 전용 분석용).
+- `SpasRedisassemble.java <결과 csv> <시작>-<끝>:<진입>[,<진입>]...`: 잘못 디코드된 명령 구간을 지우고 실행에서 확인한 시작 주소부터 다시 디스어셈블한다.
+
+### 초음파 XIRQ 코드 정리 (2026-12-21)
+
+초음파 측정을 실제 입력(ATD0·ATD2·PE3)으로 돌린 `run_can.py` 에서 `isr_xirq`(FF:C000–C4D0) 안 286곳이 Ghidra 명령 목록에 없었다.
+남아 있던 분석기 데이터 `switchdataD_7fc033` 가 막고 있었다. 한 번의 headless 로 처리했다:
+`SpasAddExecEntries`(run_can_gaps.csv → `build/ghidra_exec_entries_us.csv`: 디스어셈블 1, 이미 코드 282, 겹침 2, 실패 1, 데이터 1개 지움),
+`SpasJumpTables`(표 57, 새 도착지 없음), `SpasDiscover`, `SpasPageContext`, `SpasCallConv`, `SpasExportInsns`, `SpasExportSymbols`.
+명령 126,322 → 126,667.
+
+겹침 3곳(7FC4A7·7FC4AA·7FC4AD)은 7FC4A9 에 `BRSET`(1E 79 35 80 72), 7FC4AE 에 `ANDCC` 로 잘못 디코드된 명령 때문이었다. 실행 순서는
+7FC4A6 `DECB` → 7FC4A7 `STD 031E` → 7FC4AA `CLR 3580` → 7FC4AD `INC 1030` → 7FC4B0 `LDAB 30` 이다. `SpasRedisassemble` 로 7FC4A6–7FC4AF 를
+지우고 7FC4A7, 7FC4A6 순으로 다시 디스어셈블했다(126,668).
 - headless 가 멈추면 다른 Ghidra 가 프로젝트를 열었는지 먼저 본다: `ghidra/SPAS.lock`, `SPAS.lock~`.

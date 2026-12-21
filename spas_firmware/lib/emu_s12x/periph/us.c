@@ -18,6 +18,7 @@
 #define PWMPRCLK 0x303
 #define PWMCTL   0x305
 #define PWMSCLB  0x309
+#define PWMCNT3  0x30F
 #define PWMPER2  0x316
 #define PWMPER3  0x317
 #define TIOS     0x40
@@ -89,6 +90,19 @@ static uint32_t pwm3_period(const emu_t *e)
 	const uint8_t *r = e->regs;
 	if (r[PWMCTL] & 0x20) return (uint32_t)(r[PWMPER2] << 8 | r[PWMPER3]);
 	return r[PWMPER3];
+}
+
+/* PWMCNT 쓰기: 계수기 0, 주기·듀티 버퍼 즉시 적재(S12XPWM). 채널 3 이면 그 순간부터 새 주기를 센다.
+ * isr_xirq 는 PER·DTY 를 쓴 뒤 PWMCNT23 = 0 을 써서 다음 XIRQ 까지의 시간을 정한다(FF:C4C6–C4D0). */
+void us_pwm_cnt_write(emu_t *e, uint16_t a)
+{
+	us_t *u = &e->us;
+	bool con23 = (e->regs[PWMCTL] & 0x20) != 0;
+	if (!u->on || !(a == PWMCNT3 || (con23 && a == PWMCNT3 - 1))) return;
+	if (!(e->regs[PWME] & 0x08)) return;
+	uint32_t per = pwm3_period(e);
+	u->pwm_running = per != 0;
+	u->pwm_next = e->cycles + per * pwm3_clock(e);
 }
 
 static void schedule(emu_t *e, int ch)

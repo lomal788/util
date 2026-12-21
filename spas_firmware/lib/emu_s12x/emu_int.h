@@ -176,7 +176,7 @@ uint16_t ect_tcnt_at(emu_t *e, uint64_t cycle);
 void us_reset(emu_t *e);
 void us_update(emu_t *e);
 void us_tie_write(emu_t *e, uint8_t old, uint8_t v);
-uint32_t us_prescale(emu_t *e);
+void us_pwm_cnt_write(emu_t *e, uint16_t a);
 void ect_rebase(emu_t *e);
 bool ect_write(emu_t *e, uint16_t a, uint8_t v);
 void ect_reset(emu_t *e);

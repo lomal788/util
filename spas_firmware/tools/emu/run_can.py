@@ -10,8 +10,12 @@ legacy 검증처럼 CALL 을 건너뛰거나 함수 하나만 떼어 돌리지 �
   idle      수신 12개 ID 정상, 정차, P 단
   drive     전진·후진 속도, 휠 펄스, MDPS 각 변화
   faults    ID 별 내용 이상(합계·XOR·FFF·7FFF·순번·상태 6) 을 번갈아
+  switch    PE3(SPAS 스위치) 눌러 끄고 켜기, 전원 전압(ATD0) 낮췄다 복귀 (진단의 리셋 요청 앞에 둔다)
   diag      7DF/7B1 진단 요청(UDS 단일 프레임, 다중 프레임 응답에 흐름 제어)
   dropout   버스 무신호 뒤 복귀
+
+하드웨어 입력(처음부터): ATD 채널 0·2 = 2000(전원 전압, 0.1 V 단위로 보면 약 13 V), PE3 = High(스위치 놓음),
+초음파 8채널 에코(emu_us_set_echo). 에코는 50 틱마다 바꾼다(가까움 → 멂 → 없음). notes/emu.md 8절.
 
 프레임 내용 규칙은 legacy/docs/CanCore(network.md, faults.md, 912_914.md)와 legacy/code/CanCore/can_core.c 에서 가져왔다.
 실제 차량의 송신 주기는 모른다. 빠른 프레임(392 220 1F1 4B1 153)은 틱마다, 나머지는 10틱마다 보낸다.
@@ -218,6 +222,25 @@ def trace_one_tick(e, depth, maxc, skip=()):
     print('no BGND within tick; cycles exhausted' if e.cycles() >= end else '')
 
 
+ATD_SUPPLY = 2000              # ATD0·ATD2 (12비트 입력, 원본은 8비트로 읽음)
+PE3 = (0x0008, 0x08)           # PORTE 비트 3: SPAS 스위치, 놓은 상태 High
+
+
+def set_echoes(e, step):
+    """에코 패턴: 가까움(0.6–1.8 ms) → 멂(6–12 ms) → 두 개 → 없음"""
+    kind = step % 4
+    for ch in range(8):
+        if kind == 0:
+            p = [(600 + 150 * ch, 250)]
+        elif kind == 1:
+            p = [(6000 + 800 * ch, 400)]
+        elif kind == 2:
+            p = [(1200 + 300 * ch, 200), (8000, 500)]
+        else:
+            p = []
+        e.us_set_echo(ch, p)
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--ticks-scale', type=float, default=1.0)
@@ -228,14 +251,17 @@ def main():
     ap.add_argument('--trace-skip', default='', help='추적에서 건너뛸 BGND 주소(16진, 쉼표)')
     a = ap.parse_args()
     sc = a.ticks_scale
-    phases = [('silent', 100), ('idle', 500), ('drive', 600), ('faults', 15 * 40), ('diag', len(DIAG) * 30),
-              ('dropout', 300), ('recover', 300)]
+    phases = [('silent', 100), ('idle', 500), ('drive', 600), ('faults', 15 * 40), ('switch', 500),
+              ('diag', len(DIAG) * 30), ('dropout', 300), ('recover', 300)]
     phases = [(n, max(1, int(t * sc))) for n, t in phases]
 
     e = Emu()
     e.reset()
     e.set_bgnd_halt(a.bgnd_halt)
     e.set_hang_reset(not a.hang_halt)
+    e.atd_set(0, ATD_SUPPLY)
+    e.atd_set(2, ATD_SUPPLY)
+    e.port_input(PE3[0], PE3[1], PE3[1])
     cov = Coverage()
     veh = Vehicle()
     traps = {}
@@ -284,6 +310,17 @@ def main():
             elif name in ('idle', 'recover'):
                 veh.speed, veh.reverse, veh.angle = 0, False, 0
             veh.fault = FAULTS[k // 40] if name == 'faults' else None
+            if k % 50 == 0:
+                set_echoes(e, tick // 50)
+            if name == 'switch':
+                if k in (0, 150):
+                    e.port_input(PE3[0], PE3[1], 0)            # 누름(Low 20 틱)
+                elif k in (20, 170):
+                    e.port_input(PE3[0], PE3[1], PE3[1])
+                elif k == 300:
+                    e.atd_set(0, 1100)                         # [34FD] = 4A → 전원 상태 0, 센서 꺼짐
+                elif k == 400:
+                    e.atd_set(0, ATD_SUPPLY)
             bus_on = name not in ('silent', 'dropout')
             if bus_on:
                 for cid in FAST:
