@@ -9,13 +9,16 @@
 
 #include <stdint.h>
 
-/* ---- F0 진단 이벤트 관리(DEM) */
-void dem_report(uint8_t ev, uint8_t status);  /* F0:BC28  B = 이벤트, 스택 = 상태(0 정상, 1 고장) */
-uint8_t dem_state(uint8_t ev);                /* F0:BD6A */
-uint8_t dem_bd72(uint8_t ev);                 /* F0:BD72 */
-void dem_mask_set(uint32_t mask);             /* F0:BEE9  X:D */
-void dem_mask_clear(uint32_t mask);           /* F0:BEFA  X:D */
-uint8_t dem_bfd5(void);                       /* F0:BFD5 */
+#include "dem.h"   /* DEM 은 옮겼다 (F0:A4CC–BFD8) */
+
+/* ---- F6 비휘발 관리자 (DEM 이 부르는 것). 원본은 [11F6] 이 가리키는 NV 영상 RAM 과 E2 Flash 쓰기 큐다 */
+uint16_t nv_base(void);                       /* [11F6] NV 영상 바탕 주소 (NV 관리자 RAM) */
+uint8_t nv_read(uint16_t src, uint16_t ram, uint8_t *dst, uint8_t len);
+                                              /* F6:BE1E  D = NV 주소, 스택 = 대상 RAM·길이. [2F0F] = 6 이면 복사하고 1. ram 0 = 원본 스택 칸 */
+uint8_t nv_write(uint16_t ram, const uint8_t *src, uint16_t dst, uint8_t len);
+                                              /* F6:BE47  D = 원본 RAM, 스택 = NV 주소·길이. [2F10] 이 비어 있으면 요청을 받고 1 */
+/* ---- F4 정지 화면 값 */
+void ff_capture(uint16_t ram, uint8_t *dst);  /* F4:A152  D = 10바이트 자리 (F4:A2C8 F9:8156 F8:83A4 83A0 F5:B1E5 F4:BA53 [1171] [1173]) */
 
 /* ---- E0 사양 값 (D-Flash 사양 블록에서 온 RAM) */
 uint8_t cfg_92d4(void);                       /* E0:92D4  [136A] */

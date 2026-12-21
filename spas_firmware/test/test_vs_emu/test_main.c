@@ -94,7 +94,7 @@ static int is_diag_h(uint32_t fn)
 static int is_b_arg(uint32_t fn) { return fn == EXT_F9_A697 || fn == EXT_E1_82DE || fn == EXT_E1_82FA; }
 
 static const uint32_t stub_fns[] = {
-	EXT_F0_BC28, EXT_F0_BD6A, EXT_F0_BD72, EXT_F0_BEE9, EXT_F0_BEFA, EXT_F0_BFD5,
+	EXT_F6_BE1E, EXT_F6_BE47, EXT_F4_A152,   /* DEM 이 부르는 NV 관리자·정지 화면 값 */
 	EXT_F4_AC9B, DIAG_ASSERT,
 	EXT_F6_9CA0, EXT_F6_9D89, EXT_F6_9F1D, EXT_F9_85B5, EXT_F7_B74D, EXT_F6_A08A, EXT_F6_A1B8, EXT_F6_8894,   /* 진단 처리기 안쪽 */
 	EXT_F5_BF3C, EXT_F6_9BF2, EXT_F6_9B50, EXT_F9_A697, EXT_E1_82DE, EXT_E1_82FA,
@@ -143,9 +143,10 @@ static void collect_o_append(void)
 	const emu_stub_call *o = emu_stub_log(e, &n, NULL);
 	for (size_t i = 0; i < n && on < EXT_LOG_MAX; i++) {
 		call c = { o[i].gaddr, 0, 0 };
-		if (c.fn == EXT_F0_BC28) { c.a = o[i].d & 0xFF; c.b = o[i].args[0]; }
-		else if (c.fn == EXT_F0_BD6A || c.fn == EXT_F0_BD72) c.a = o[i].d & 0xFF;
-		else if (c.fn == EXT_F0_BEE9 || c.fn == EXT_F0_BEFA) c.a = (uint32_t)o[i].x << 16 | o[i].d;
+		uint16_t a01 = (uint16_t)(o[i].args[0] << 8 | o[i].args[1]);
+		if (c.fn == EXT_F6_BE1E) { c.a = o[i].d; c.b = (uint32_t)(a01 >= 0x3D00 ? 0 : a01) << 8 | o[i].args[2]; }   /* 스택 칸은 0 */
+		else if (c.fn == EXT_F6_BE47) { c.a = o[i].d; c.b = (uint32_t)a01 << 8 | o[i].args[2]; }
+		else if (c.fn == EXT_F4_A152) c.a = o[i].d;
 		else if (c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
 		else if (is_diag_h(c.fn)) c.a = o[i].d;
 		else if (is_b_arg(c.fn)) c.a = o[i].d & 0xFF;
@@ -172,8 +173,7 @@ static void collect_c(void)
 	for (size_t i = 0; i < n; i++) {
 		if (!stubbed(x[i].fn)) continue;
 		call c = { x[i].fn, 0, 0 };
-		if (c.fn == EXT_F0_BC28 || c.fn == EXT_F0_BD6A || c.fn == EXT_F0_BD72 || c.fn == EXT_F0_BEE9 ||
-		    c.fn == EXT_F0_BEFA || c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E ||
+		if (c.fn == EXT_F6_BE1E || c.fn == EXT_F6_BE47 || c.fn == EXT_F4_A152 || c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E ||
 		    is_diag_h(c.fn) || is_b_arg(c.fn) || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
 		ccalls[cn++] = c;
 	}
@@ -208,6 +208,32 @@ static int calls_diff(const char *ctx)
 }
 
 /* ------------------------------------------------------------ 원본 함수 실행 */
+
+/* 원본 F6:BE1E 대역은 스택 칸(F0:AA64 비트표)을 채우지 않아 원본은 그 칸에 남은 값을 읽는다.
+ * 원본 F0:AA64 가 그 칸에서 읽은 바이트(메모리 기록)를 C 대역에 차례로 넘긴다 (C 는 ram = 0 으로 부른다) */
+static void nv_feed(void)
+{
+	size_t sn, mn;
+	const emu_stub_call *sc = emu_stub_log(e, &sn, NULL);
+	const emu_mem_access *m = emu_mem_log(e, &mn, NULL);
+	size_t pos = 0;
+	for (size_t i = 0; i < sn; i++) {
+		uint16_t dst = (uint16_t)(sc[i].args[0] << 8 | sc[i].args[1]);
+		if (sc[i].gaddr != EXT_F6_BE1E || dst < 0x3D00) continue;
+		uint8_t b[16], got[16] = { 0 };
+		uint8_t n = sc[i].args[2] > 16 ? 16 : sc[i].args[2];
+		memset(b, 0xFF, sizeof b);
+		size_t last = pos;
+		for (size_t k = pos; k < mn; k++) {
+			uint32_t a = m[k].addr - G(dst);
+			if (m[k].write || a >= n || m[k].pc < 0x7C2A64u || m[k].pc >= 0x7C2BDDu) continue;
+			if (!got[a]) { b[a] = m[k].value; got[a] = 1; last = k + 1; }
+			if (a == n - 1u) break;
+		}
+		pos = last;
+		ext_stub_nv_data(b, n);
+	}
+}
 
 static int ocall(uint8_t page, uint16_t addr, uint16_t d, uint16_t x, const uint8_t *args, size_t nargs, emu_regs *out)
 {
@@ -495,8 +521,10 @@ static void test_getters(void)
 			randomize_net_ram();
 			stubs_reset();
 			cfg_from_emu();
-			set_ret(EXT_F0_BD6A, (rnd() & 1) ? 2 : (uint16_t)(rnd() % 4));
-			set_ret(EXT_F0_BD72, (uint16_t)(rnd() % 2));
+			for (int k2 = 0; k2 < 4; k2++) {   /* DEM 행 상태 (can_a2b2 47, can_a365 52, 56·57) */
+				static const uint8_t rows[4] = { 0x47, 0x52, 0x56, 0x57 }, sv[] = { 0x00, 0x02, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x80 };
+				emu_write_global(e, G(0x2261 + 3 * rows[k2]), (rnd() & 3) ? sv[rnd() % sizeof sv] : (uint8_t)rnd());
+			}
 			c_from_emu();
 			emu_write_global(e, G(SCRATCH), 0xAA); emu_write_global(e, G(SCRATCH + 1), 0xAA); emu_write_global(e, G(SCRATCH + 2), 0xAA);
 			uint8_t args[2] = { (uint8_t)((SCRATCH + 2) >> 8), (uint8_t)(SCRATCH + 2) };
@@ -697,7 +725,7 @@ static void test_slot7(void)
 		set_ret(EXT_F9_A69F, (uint16_t)(rnd() & 0xFF));
 		set_ret(EXT_F9_A6E5, (uint16_t)rnd());
 		set_ret(EXT_F9_A68F, (uint16_t)(rnd() & 0xFF));
-		set_ret(EXT_F0_BFD5, (uint16_t)(rnd() % 3));
+		emu_write_global(e, G(0x2119), (uint8_t)(rnd() % 3));   /* F0:BFD5 가 읽는다 */
 		uint16_t a294 = (k % 3 == 0) ? (uint16_t)(1 + rnd() % 3) : 0;
 		set_ret(EXT_E0_A294, a294);
 		with6 += a294 != 0;
@@ -1087,6 +1115,7 @@ static int dop(const char *ctx, const ostep *os, int nos, void (*cfn)(void), int
 		emu_regs out;
 		int r = ocall(os[i].page, os[i].addr, os[i].d, 0, NULL, 0, &out);
 		bad += after_ocall(ctx);
+		nv_feed();
 		collect_o_append();
 		if (r == EMU_CALL_HALTED) {          /* 자기 자신으로 가는 분기: 워치독 리셋 대기 */
 			uint32_t g = 0x400000u | (uint32_t)out.ppage << 14 | (out.pc & 0x3FFFu);
@@ -1523,6 +1552,469 @@ static void test_diag(void)
 
 /* ------------------------------------------------------------ 시작 */
 
+/* ------------------------------------------------------------ 시험 8: DEM (F0:A4CC–BFD8) */
+
+static void test_dem_tables(void)
+{
+	for (uint32_t a = DEM_ROM_BASE; a < DEM_ROM_END; a++)
+		TEST_ASSERT_EQUAL_HEX8(pf[0x20000 + (a & 0x3FFF)], dem_rom[a - DEM_ROM_BASE]);
+	for (int f = 0; f < 8; f++)
+		for (int k = 0; k < 4; k++) {
+			const uint8_t *p = &pf[0x20000 + ((0xA3BC + 16 * f + 4 * k) & 0x3FFF)];
+			uint32_t g = (p[0] | p[1]) ? (0x400000u | (uint32_t)p[2] << 14 | ((uint32_t)(p[0] << 8 | p[1]) & 0x3FFF)) : 0;
+			TEST_ASSERT_EQUAL_HEX32(g, dem_fam_orig[f][k]);
+		}
+}
+
+enum { DK_V, DK_EV, DK_R, DK_RB, DK_B, DK_XD, DK_RXD, DK_MXD, DK_P10, DK_P4 };
+typedef struct { uint16_t addr; uint8_t kind; } dfn;
+static const dfn dfns[] = {
+	{ 0xBB30, DK_V }, { 0xBB92, DK_V }, { 0xBC28, DK_EV }, { 0xBCE2, DK_R }, { 0xBD6A, DK_RB }, { 0xBD72, DK_RB },
+	{ 0xBD88, DK_RB }, { 0xBD9E, DK_RB }, { 0xBDB4, DK_RB }, { 0xBDBC, DK_RB }, { 0xBDD8, DK_RB }, { 0xBDF2, DK_P10 },
+	{ 0xBE39, DK_P10 }, { 0xBE80, DK_B }, { 0xBEA1, DK_XD }, { 0xBEDC, DK_RXD }, { 0xBEE9, DK_MXD }, { 0xBEFA, DK_MXD },
+	{ 0xBF0F, DK_V }, { 0xBF15, DK_V }, { 0xBF19, DK_V }, { 0xBF65, DK_V }, { 0xBF69, DK_RB }, { 0xBF99, DK_RB },
+	{ 0xBFA6, DK_R }, { 0xBFAB, DK_P4 }, { 0xBFC1, DK_R }, { 0xBFC6, DK_V }, { 0xBFD0, DK_MXD }, { 0xBFD5, DK_B },
+};
+#define NDFN (sizeof dfns / sizeof dfns[0])
+
+static uint32_t c_dem(uint16_t addr, uint8_t b, uint8_t st, uint32_t xd, uint8_t *out)
+{
+	switch (addr) {
+	case 0xBB30: dem_init(); return 0;
+	case 0xBB92: dem_periodic(); return 0;
+	case 0xBC28: dem_report(b, st); return 0;
+	case 0xBCE2: dem_reset_event(b); return 0;
+	case 0xBD6A: return dem_state(b);
+	case 0xBD72: return dem_bd72(b);
+	case 0xBD88: return dem_bd88(b);
+	case 0xBD9E: return dem_bd9e(b);
+	case 0xBDB4: return dem_bdb4(b);
+	case 0xBDBC: return dem_ff_saved(b);
+	case 0xBDD8: return dem_ff_cycle(b);
+	case 0xBDF2: dem_ff_first(b, out); return 0;
+	case 0xBE39: dem_ff_conf(b, out); return 0;
+	case 0xBE80: return dem_ff_count();
+	case 0xBEA1: return dem_fault_mask();
+	case 0xBEDC: return dem_row_mask(b);
+	case 0xBEE9: dem_mask_set(xd); return 0;
+	case 0xBEFA: dem_mask_clear(xd); return 0;
+	case 0xBF0F: dem_enable(); return 0;
+	case 0xBF15: dem_disable(); return 0;
+	case 0xBF19: dem_nv_on(); return 0;
+	case 0xBF65: dem_nv_off(); return 0;
+	case 0xBF69: return dem_occurrence(b);
+	case 0xBF99: return dem_priority(b);
+	case 0xBFA6: dem_cycle(b); return 0;
+	case 0xBFAB: dem_dtc(b, out); return 0;
+	case 0xBFC1: dem_clear_row(b); return 0;
+	case 0xBFC6: dem_clear_all(); return 0;
+	case 0xBFD0: dem_clear_mask(xd); return 0;
+	case 0xBFD5: return dem_bfd5();
+	}
+	return 0;
+}
+
+static uint16_t dn_r1e = 1, dn_r47 = 1;   /* NV 대역이 돌려줄 값 (F6:BE1E 읽기, BE47 쓰기) */
+static int dem_ops, dem_nvreq, dem_ffcap;
+
+static void dem_prep(void)
+{
+	stubs_reset();
+	cfg_from_emu();
+	set_ret(EXT_E7_80CF, d_r80cf);
+	set_ret(EXT_E7_80D4, d_r80d4);
+	set_ret(EXT_F6_BE1E, dn_r1e);
+	set_ret(EXT_F6_BE47, dn_r47);
+	ext_stub_ret(EXT_NV_BASE, ew(0x11F6));
+}
+
+static int dem_kind(uint16_t addr)
+{
+	for (unsigned i = 0; i < NDFN; i++) if (dfns[i].addr == addr) return dfns[i].kind;
+	return -1;
+}
+
+/* 원본 F0 함수 하나와 C 를 부르고 돌려준 값·출력·RAM·대역 호출·BGND 를 비교한다 (RAM 은 이미 맞춰 둔 상태) */
+static int dem_op(const char *ctx, uint16_t addr, uint8_t b, uint8_t st, uint32_t xd)
+{
+	int kind = dem_kind(addr);
+	uint8_t args[3];
+	int nargs = 0;
+	uint16_t d = b, x = 0;
+	if (kind == DK_EV) { args[0] = st; nargs = 1; }
+	if (kind == DK_P10 || kind == DK_P4) {
+		args[0] = (uint8_t)(SCRATCH >> 8); args[1] = (uint8_t)SCRATCH; args[2] = b; nargs = 3;
+		for (int i = 0; i < 10; i++) emu_write_global(e, G(SCRATCH + i), 0xAA);
+	}
+	if (kind == DK_MXD) { d = (uint16_t)xd; x = (uint16_t)(xd >> 16); }
+	emu_regs out;
+	int bad = 0;
+	int r = ocall(0xF0, addr, d, x, nargs ? args : NULL, (size_t)nargs, &out);
+	if (r != EMU_CALL_RETURNED) { printf("  [%s] 원본 F0:%04X 실행 실패 %d\n", ctx, addr, r); bad++; }
+	bad += after_ocall(ctx);
+	nv_feed();
+	uint8_t cb[10];
+	memset(cb, 0xAA, sizeof cb);
+	ext_stub_log_clear();
+	uint32_t cv = c_dem(addr, b, st, xd, cb);
+	uint32_t ov = (uint32_t)out.x << 16 | (uint32_t)out.a << 8 | out.b;
+	if ((kind == DK_RB || kind == DK_B) && out.b != (uint8_t)cv) { printf("  [%s] 돌려준 값 원본 %02X, C %02X\n", ctx, out.b, (uint8_t)cv); bad++; }
+	if ((kind == DK_XD || kind == DK_RXD) && ov != cv) { printf("  [%s] X:D 원본 %08X, C %08X\n", ctx, ov, cv); bad++; }
+	if (kind == DK_P10 || kind == DK_P4)
+		for (int i = 0; i < (kind == DK_P10 ? 10 : 4); i++)
+			if (cb[i] != eb((uint16_t)(SCRATCH + i))) { printf("  [%s] 출력 %d: 원본 %02X, C %02X\n", ctx, i, eb((uint16_t)(SCRATCH + i)), cb[i]); bad++; break; }
+	collect_calls();
+	for (size_t i = 0; i < on; i++) {
+		if (ocalls[i].fn == EXT_F6_BE1E || ocalls[i].fn == EXT_F6_BE47) dem_nvreq++;
+		if (ocalls[i].fn == EXT_F4_A152) dem_ffcap++;
+	}
+	bad += calls_cmp(ctx) + ram_diff(ctx) + bgnd_diff(ctx);
+	dem_ops++;
+	return bad;
+}
+
+/* 원본 RAM 의 DEM 영역을 흔든다 (행 번호는 0–61 이나 FF: 원본도 표 밖 행은 다른 RAM 을 읽는다) */
+static uint8_t rrow(void)
+{
+	if (rnd() % 4 == 0) return (uint8_t)(0x47 + rnd() % (DEM_ROWS - 0x47));   /* 앞 행 조건이 있는 행 49–60 과 그 앞 행 47 쪽을 더 자주 */
+	return (uint8_t)(rnd() % DEM_ROWS);
+}
+
+/* 계수 값: 작은 값·아무 값, 또는 행 인자(+5/+6 을 계열 1·2·6 풀이로 읽은 값) 근처 (원본 함수를 거치지 않고 ROM 에서 바로 푼다) */
+static uint16_t rcount(uint8_t r)
+{
+	const uint8_t *d = &pf[0x20000 + ((0x9E85 + 12 * r) & 0x3FFF)];
+	uint16_t cand[5] = { (uint16_t)((d[1] & 7) << 8 | d[2]), (uint16_t)((d[1] & 0x0F) << 8 | d[2]),
+	                     (uint16_t)(((d[0] & 0x0F) << 4) | (d[1] >> 4)),
+	                     (uint16_t)(((d[0] << 1) & 0x1E) << 8 | ((d[1] << 1) & 0x1FE) | (d[2] >> 7)), (uint16_t)(d[2] & 0x7F) };
+	switch (rnd() % 6) {
+	case 0: case 1: return (uint16_t)(rnd() % 8);
+	case 2: return (uint16_t)rnd();
+	default: return (uint16_t)(cand[rnd() % 5] + rnd() % 5 - 2);
+	}
+}
+static void dem_rand_ram(void)
+{
+	uint8_t b[DEM_RAM_HI - DEM_RAM_LO];
+	emu_read_block(e, G(DEM_RAM_LO), b, sizeof b);
+#define RB(a) b[(a) - DEM_RAM_LO]
+	for (int k = 0; k < 5; k++) {
+		RB(0x20CE + 11 * k) = (rnd() % 3) ? 0xFF : rrow();
+		for (int i = 1; i < 11; i++) RB(0x20CE + 11 * k + i) = (uint8_t)rnd();
+	}
+	RB(0x2105) = (uint8_t)(rnd() & 1);
+	RB(0x2106) = (rnd() % 4) ? (uint8_t)rnd() : 0xFF;
+	RB(0x2107) = (rnd() % 3) ? (uint8_t)(RB(0x2106) - rnd() % 16) : (rnd() & 1) ? 0xFF : RB(0x2106);
+	uint32_t m = (rnd() % 3) ? 0xFFFFFFFFu : (uint32_t)rnd() << 8 ^ rnd();
+	for (int i = 0; i < 4; i++) RB(0x2108 + i) = (uint8_t)(m >> (24 - 8 * i));
+	RB(0x210C) = (uint8_t)(rnd() & 1);
+	for (int i = 0; i < 10; i++) RB(0x210D + i) = (rnd() & 1) ? 0xFF : (uint8_t)rnd();
+	RB(0x2117) = (uint8_t)(rnd() % 4 != 0);
+	RB(0x2118) = (uint8_t)(rnd() % 6 != 0);
+	RB(0x2119) = (uint8_t)(rnd() % 5 != 0);
+	RB(0x211A) = (uint8_t)(rnd() & 1);
+	for (int n = 0; n < 12; n++) {
+		uint8_t *rec = &RB(0x211B + 27 * n);
+		unsigned kind = rnd() % 4;
+		if (kind == 0) { memset(rec, 0xFF, 24); }
+		else {
+			for (int i = 0; i < 20; i++) rec[i] = (uint8_t)rnd();
+			rec[20] = (uint8_t)((rnd() & 1) ? rnd() % 4 : rnd());
+			rec[21] = (uint8_t)(RB(0x2106) + rnd() % 40 - 8);
+			rec[22] = (rnd() % 8) ? (uint8_t)(1 + rnd() % 2) : (uint8_t)(rnd() % 4);
+			rec[23] = (kind == 1) ? 0xFF : rrow();
+		}
+		rec[24] = (uint8_t)(rnd() & 1);
+		rec[25] = (rnd() % 8) ? 0 : 1;
+		rec[26] = (uint8_t)(rnd() & 1);
+	}
+	static const uint8_t sv[] = { 0x00, 0x02, 0x04, 0x06, 0x08, 0x0A, 0x0C, 0x0E, 0x10, 0x11, 0x19, 0x1C, 0x80, 0x82, 0x40, 0x46 };
+	for (uint8_t r = 0; r < DEM_ROWS; r++) {
+		uint16_t c = rcount(r);
+		RB(0x225F + 3 * r) = (uint8_t)(c >> 8);
+		RB(0x2260 + 3 * r) = (uint8_t)c;
+		RB(0x2261 + 3 * r) = (rnd() & 1) ? sv[rnd() % sizeof sv] : (uint8_t)rnd();
+	}
+#undef RB
+	emu_write_block(e, G(DEM_RAM_LO), b, sizeof b);
+}
+
+static void test_dem_funcs(void)
+{
+	char ctx[64];
+	int n = 0;
+	{ size_t bn; emu_bgnd_log(e, &bn, &bgnd_seen); }
+	uint8_t keep[DEM_RAM_HI - DEM_RAM_LO];
+	emu_read_block(e, G(DEM_RAM_LO), keep, sizeof keep);
+	dem_nvreq = dem_ffcap = 0;
+	int counts[NDFN] = { 0 };
+	for (int k = 0; k < 400; k++) {
+		for (unsigned f = 0; f < NDFN; f++) {
+			dem_rand_ram();
+			dn_r1e = (uint16_t)(rnd() % 3 != 0);
+			dn_r47 = (uint16_t)(rnd() % 3 != 0);
+			dem_prep();
+			c_from_emu();
+			uint8_t b = (rnd() % 8) ? rrow() : (uint8_t)(rnd() % 0x62);
+			if (dfns[f].addr == 0xBFA6) b = (uint8_t)rnd();                 /* 주기 번호 */
+			uint32_t xd = (rnd() % 3) ? (uint32_t)rnd() << 8 ^ rnd() : dem_row_mask(rrow());
+			snprintf(ctx, sizeof ctx, "DEM F0:%04X #%d (%02X)", dfns[f].addr, k, b);
+			if (dem_op(ctx, dfns[f].addr, b, (uint8_t)(rnd() % 3), xd)) TEST_FAIL_MESSAGE(ctx);
+			counts[f]++;
+			n++;
+		}
+	}
+	emu_write_block(e, G(DEM_RAM_LO), keep, sizeof keep);
+	printf("DEM 함수 %u 개 × 400: %d 회 같음 (NV 요청 %d 건, 정지 화면 값 %d 건)\n", (unsigned)NDFN, n, dem_nvreq, dem_ffcap);
+}
+
+/* ---- 10 ms 동시 실행 */
+
+static uint8_t eclass(uint8_t r) { uint8_t s = eb((uint16_t)(0x2261 + 3 * r)); return (s & 4) ? 2 : (s & 2) ? 1 : 0; }
+static uint8_t row_fam(uint8_t r) { return pf[0x20000 + ((0x9E85 + 12 * r) & 0x3FFF)] >> 4; }
+static uint8_t seen_fault[DEM_ROWS], seen_back[DEM_ROWS];
+static int dem_steps;
+static uint32_t dem_cov_ev[DEM_ROWS][2];   /* 이벤트별 보고 횟수 (원본이 받은 것: 정상, 고장) */
+
+static int dem_rec_max, dem_rec_conf;
+static void cov_update(void)
+{
+	int used = 0, conf = 0;
+	for (int n = 0; n < 12; n++) {
+		used += eb((uint16_t)(0x2132 + 27 * n)) != 0xFF;
+		conf += eb((uint16_t)(0x2132 + 27 * n)) != 0xFF && eb((uint16_t)(0x2131 + 27 * n)) == 2;
+	}
+	if (used > dem_rec_max) dem_rec_max = used;
+	if (conf > dem_rec_conf) dem_rec_conf = conf;
+	for (uint8_t r = 0; r < DEM_ROWS; r++) {
+		uint8_t c = eclass(r);
+		if (c == 2) seen_fault[r] = 1;
+		else if (seen_fault[r]) seen_back[r] = 1;
+	}
+}
+
+static int dem_dop(const char *ctx, const ostep *os, int nos, void (*cfn)(void))
+{
+	int hung;
+	dem_prep();
+	emu_write_global(e, 0x146, 0x07);
+	c_from_emu();
+	int bad = dop(ctx, os, nos, cfn, &hung);
+	if (hung) { printf("  [%s] 제자리 루프\n", ctx); bad++; }
+	return bad;
+}
+
+static int dem_sup(const char *ctx)
+{
+	static const ostep sup[2] = { { 0xF4, 0x9D9D, 0 }, { 0xF6, 0xA38D, 0 } };
+	int bad = dem_dop(ctx, sup, 2, c_sup);
+	for (int k = 0; k < 4 && !bad && eb(0x3729) != 0xFF; k++) {
+		static const ostep td = { 0xFD, 0x4872, 1 };
+		bad += dem_dop(ctx, &td, 1, c_txdone);
+	}
+	return bad;
+}
+
+static int dem_rx(const char *ctx, uint16_t id, const uint8_t *frame)
+{
+	dem_prep();
+	emu_write_global(e, 0x160, (uint8_t)(id >> 3));
+	emu_write_global(e, 0x161, (uint8_t)(id << 5));
+	for (int i = 0; i < 8; i++) emu_write_global(e, 0x164 + i, frame[i]);
+	emu_write_global(e, 0x16C, 8);
+	d_rx = (hal_can_frame){ .id = id, .dlc = 8 };
+	memcpy(d_rx.data, frame, 8);
+	static const ostep o = { 0xFD, 0x4711, 0 };
+	return dem_dop(ctx, &o, 1, c_rx);
+}
+
+static void c_busoff(void) { can_comm_bus_off(); }
+
+static int dem_fop(const char *ctx, uint16_t addr, uint8_t b, uint8_t st, uint32_t xd)
+{
+	dem_prep();
+	c_from_emu();
+	if (addr == 0xBC28 && b < DEM_ROWS) dem_cov_ev[b][st != 0]++;
+	return dem_op(ctx, addr, b, st, xd);
+}
+static int dem_tick(const char *ctx) { return dem_fop(ctx, 0xBB92, 0, 0, 0); }
+static int dem_rep(const char *ctx, uint8_t ev, uint8_t st) { return dem_fop(ctx, 0xBC28, ev, st, 0); }
+
+/* 행 r 의 앞 행(F0:9E1F)을 살려 둔다: 계열 2 는 보고, 그 밖은 정상 보고 */
+static int keep_deps(const char *ctx, uint8_t r)
+{
+	uint8_t idx = pf[0x20000 + ((0x9E1F + r) & 0x3FFF)];
+	if (idx == 0xFF) return 0;
+	const uint8_t *t = &pf[0x20000 + ((0x9DD7 + 3 * idx) & 0x3FFF)];
+	uint16_t p = (uint16_t)(t[0] << 8 | t[1]);
+	int bad = 0;
+	for (uint8_t i = 0; i < t[2]; i++) {
+		uint8_t d = pf[0x20000 + ((p + i) & 0x3FFF)];
+		if (d != r) bad += dem_rep(ctx, d, row_fam(d) == 2 ? 1 : 0);
+	}
+	return bad;
+}
+
+/* 행 하나를 고장으로 (want = 1) 또는 고장 아님으로 (want = 0). 계열별로 원본이 고장을 확정·해제하는 방법을 쓴다 */
+static int drive_row(uint8_t r, int want, int depth)
+{
+	char ctx[64];
+	int bad = 0;
+	uint8_t f = row_fam(r);
+	if (f == 4 && depth == 0) {   /* 묶음: 구성 행을 움직이고 주기 처리로 모은다 */
+		snprintf(ctx, sizeof ctx, "DEM 묶음 %02X 직접 보고 %d", r, want);
+		bad += dem_rep(ctx, r, (uint8_t)want);   /* 묶음 행 보고는 원본 F0:B920 에서 아무것도 안 한다 */
+		uint8_t k = pf[0x20000 + ((0x9E86 + 12 * r) & 0x3FFF)];
+		const uint8_t *t = &pf[0x20000 + ((0xA32A + 3 * k) & 0x3FFF)];
+		uint16_t p = (uint16_t)(t[0] << 8 | t[1]);
+		for (uint8_t i = 0; i < t[2] && !bad; i++) {
+			uint8_t m = pf[0x20000 + ((p + i) & 0x3FFF)];
+			if (want && eclass(m) == 2) continue;
+			if (want && i) break;            /* 고장은 첫 구성 행 하나로 */
+			bad += drive_row(m, want, 1);
+		}
+		for (int t2 = 0; t2 < 8 && !bad && (eclass(r) == 2) != want; t2++) {
+			snprintf(ctx, sizeof ctx, "DEM 묶음 %02X %s #%d", r, want ? "고장" : "해제", t2);
+			bad += dem_tick(ctx);
+			cov_update();
+		}
+		return bad;
+	}
+	for (int t = 0; t < 7000 && !bad && (eclass(r) == 2) != want; t++) {
+		snprintf(ctx, sizeof ctx, "DEM 행 %02X %s #%d", r, want ? "고장" : "해제", t);
+		bad += keep_deps(ctx, r);
+		switch (f) {
+		case 1:   /* 계수: 보고 하나마다 올리고 내린다 */
+			bad += dem_rep(ctx, r, (uint8_t)want);
+			break;
+		case 2:   /* 보고가 끊기면 고장, 보고가 오면 해제 */
+			if (!want) bad += dem_rep(ctx, r, (uint8_t)(t & 1));
+			break;
+		case 6:   /* 고장 보고 뒤 시간이 지나면 확정, 정상 보고 뒤 시간이 지나면 해제 */
+			if (t == 0 || (t % 64) == 0) bad += dem_rep(ctx, r, (uint8_t)want);
+			break;
+		default:
+			break;
+		}
+		bad += dem_tick(ctx);
+		cov_update();
+		dem_steps++;
+	}
+	return bad;
+}
+
+static void test_dem(void)
+{
+	emu_t *keep = e;
+	e = emu_create(pf, df);
+	emu_run_ticks(e, 120, 1000000000ull);
+	drain_tx();
+	{ size_t bn; emu_bgnd_log(e, &bn, &bgnd_seen); }
+	dn_r1e = dn_r47 = 1;
+	memset(seen_fault, 0, sizeof seen_fault);
+	memset(seen_back, 0, sizeof seen_back);
+	memset(dem_cov_ev, 0, sizeof dem_cov_ev);
+	dem_ops = dem_nvreq = dem_ffcap = dem_steps = dem_rec_max = dem_rec_conf = 0;
+	frames_sent = 0;
+	char ctx[64];
+	int bad = 0;
+	printf("  DEM 부팅 뒤: 켬 %u, NV 허가 %u, NV 읽음 %u, 마스크 %04X%04X, 주기 %02X/%02X\n", eb(0x2118), eb(0x2117), eb(0x2119),
+	       ew(0x2108), ew(0x210A), eb(0x2106), eb(0x2107));
+
+	/* 0) 초기화를 나란히 (부팅 상태에서 한 번 더) */
+	bad += dem_fop("DEM 초기화", 0xBB30, 0, 0, 0);
+	TEST_ASSERT_EQUAL_INT(0, bad);
+
+	/* 1) CAN: 수신 끊김·체크섬 오류·버스 오프. 10 ms 마다 감시(F4:9D9D, F6:A38D), 20 ms 마다 F0:BB92 */
+	static const int ids[] = { RX_690, RX_580, RX_4F1, RX_4B1, RX_47F, RX_43F, RX_428, RX_392, RX_350, RX_220, RX_1F1, RX_153 };
+	enum { NID = sizeof ids / sizeof ids[0] };
+	uint8_t mode[NID], per[NID];
+	for (int i = 0; i < NID; i++) per[i] = (uint8_t)(1 + rnd() % 5);
+	for (int step = 0; step < 4000 && !bad; step++) {
+		if (step % 400 == 0)
+			for (int i = 0; i < NID; i++) mode[i] = step == 0 ? 0 : (uint8_t)(rnd() % 4);   /* 0 정상 1 끊김 2 체크섬 틀림 3 아무 값 */
+		for (int i = 0; i < NID && !bad; i++) {
+			if (mode[i] == 1 || step % per[i]) continue;
+			uint8_t d[8];
+			for (int j = 0; j < 8; j++) d[j] = (rnd() % 3) ? (uint8_t)rnd() : special();
+			if (mode[i] == 0) fill_valid(ids[i], d);
+			if (mode[i] == 2) { fill_valid(ids[i], d); d[7] ^= (uint8_t)(1 + rnd() % 255); }
+			snprintf(ctx, sizeof ctx, "DEM CAN %03X #%d", can_rx_tab[ids[i]].id, step);
+			bad += dem_rx(ctx, (uint16_t)can_rx_tab[ids[i]].id, d);
+		}
+		if (step % 1000 == 500) {
+			snprintf(ctx, sizeof ctx, "DEM 버스 오프 #%d", step);
+			static const ostep bo = { 0xF9, 0x881F, 0 };
+			bad += dem_dop(ctx, &bo, 1, c_busoff);
+		}
+		snprintf(ctx, sizeof ctx, "DEM 감시 #%d", step);
+		bad += dem_sup(ctx);
+		if (step & 1) { snprintf(ctx, sizeof ctx, "DEM 주기 #%d", step); bad += dem_tick(ctx); }
+		cov_update();
+		dem_steps++;
+	}
+	int can_cov = 0;
+	for (uint8_t r = 0; r < DEM_ROWS; r++) can_cov += seen_fault[r] && seen_back[r];
+	printf("  DEM CAN 단계 %d: 고장·해제를 오간 행 %d, 보낸 프레임 %d\n", dem_steps, can_cov, frames_sent);
+	TEST_ASSERT_EQUAL_INT(0, bad);
+
+	/* 2) 행마다 고장 → 해제 (마스크 다 켬). 계열 5(행 48)는 이벤트 47 로 넘기기만 한다 */
+	bad += dem_fop("DEM 마스크 켬", 0xBEE9, 0, 0, 0xFFFFFFFFu);
+	for (uint8_t r = 0; r < DEM_ROWS && !bad; r++) {
+		if (row_fam(r) == 5) {
+			for (int t = 0; t < 3 && !bad; t++) { bad += dem_rep("DEM 48 고장", 0x48, 1); bad += dem_tick("DEM 48"); }
+			for (int t = 0; t < 3 && !bad; t++) { bad += dem_rep("DEM 48 정상", 0x48, 0); bad += dem_tick("DEM 48"); }
+			continue;
+		}
+		if (eclass(r) == 2) bad += drive_row(r, 0, 0);   /* 이미 고장이면 먼저 풀어서 고장 보고부터 다시 */
+		bad += drive_row(r, 1, 0);
+		bad += drive_row(r, 0, 0);
+		if (!bad && (eclass(r) == 2 || !seen_fault[r])) printf("  DEM 행 %02X (계열 %u): 고장 %u, 해제 %u\n", r, row_fam(r), seen_fault[r], eclass(r) != 2);
+	}
+	TEST_ASSERT_EQUAL_INT(0, bad);
+
+	/* 3) 주기 번호·지우기·NV 쓰기 실패·켬/끔 */
+	for (int k = 0; k < 600 && !bad; k++) {
+		unsigned op = rnd() % 100;
+		snprintf(ctx, sizeof ctx, "DEM 섞기 %u #%d", op, k);
+		dn_r47 = (uint16_t)(rnd() % 4 != 0);
+		dn_r1e = (uint16_t)(rnd() % 6 != 0);
+		if (op < 40) bad += dem_rep(ctx, rrow(), (uint8_t)(rnd() & 1));
+		else if (op < 70) bad += dem_tick(ctx);
+		else if (op < 78) bad += dem_fop(ctx, 0xBFA6, (uint8_t)(eb(0x2106) + 1 + rnd() % 40), 0, 0);
+		else if (op < 82) bad += dem_fop(ctx, 0xBFC1, rrow(), 0, 0);
+		else if (op < 84) bad += dem_fop(ctx, 0xBFC6, 0, 0, 0);
+		else if (op < 86) bad += dem_fop(ctx, 0xBFD0, 0, 0, dem_row_mask(rrow()));
+		else if (op < 88) bad += dem_fop(ctx, (rnd() & 1) ? 0xBF65 : 0xBF19, 0, 0, 0);
+		else if (op < 90) bad += dem_fop(ctx, (rnd() % 4) ? 0xBF0F : 0xBF15, 0, 0, 0);
+		else if (op < 94) bad += dem_fop(ctx, (rnd() & 1) ? 0xBEE9 : 0xBEFA, 0, 0, (uint32_t)1 << (rnd() % 32));
+		else bad += dem_fop(ctx, dfns[rnd() % NDFN].addr, rrow(), (uint8_t)(rnd() & 1), 0);
+		cov_update();
+	}
+	dn_r1e = dn_r47 = 1;
+	TEST_ASSERT_EQUAL_INT(0, bad);
+
+	int cov = 0, miss = 0;
+	for (uint8_t r = 0; r < DEM_ROWS; r++) {
+		if (seen_fault[r] && seen_back[r]) { cov++; continue; }
+		if (row_fam(r) == 5) continue;
+		printf("  DEM 행 %02X 고장·해제를 못 오감 (고장 %u 해제 %u)\n", r, seen_fault[r], seen_back[r]);
+		miss++;
+	}
+	int ev_both = 0;
+	for (uint8_t v = 0; v < DEM_ROWS; v++) {
+		ev_both += dem_cov_ev[v][0] && dem_cov_ev[v][1];
+		if (!(dem_cov_ev[v][0] && dem_cov_ev[v][1])) printf("  DEM 이벤트 %02X: 정상 보고 %u, 고장 보고 %u\n", v, dem_cov_ev[v][0], dem_cov_ev[v][1]);
+	}
+	printf("DEM 동시 실행: 단계 %d, 원본 F0 호출 %d, NV 요청 %d, 정지 화면 값 %d, 정지 화면 레코드 최대 %d 칸 (확정 %d)\n", dem_steps, dem_ops,
+	       dem_nvreq, dem_ffcap, dem_rec_max, dem_rec_conf);
+	printf("DEM 고장·해제를 오간 행 %d / 98 (계열 5 행 48 은 상태가 없고 이벤트 47 로 넘긴다), 정상·고장 둘 다 보고한 이벤트 %d / 98\n", cov, ev_both);
+	TEST_ASSERT_EQUAL_INT(0, miss);
+	TEST_ASSERT_EQUAL_INT(DEM_ROWS, ev_both);
+	emu_destroy(e);
+	e = keep;
+}
+
 static uint8_t *load(const char *path, size_t n)
 {
 	FILE *f = fopen(path, "rb");
@@ -1565,6 +2057,9 @@ int main(void)
 	RUN_IF(test_comm);
 	RUN_IF(test_diag_tables);
 	RUN_IF(test_diag);
+	RUN_IF(test_dem_tables);
+	RUN_IF(test_dem_funcs);
+	RUN_IF(test_dem);
 	RUN_IF(test_tx_timing);
 	RUN_IF(test_bus_off_scenario);
 	int rc = UNITY_END();

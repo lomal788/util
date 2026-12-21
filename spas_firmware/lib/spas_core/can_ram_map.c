@@ -3,6 +3,7 @@
 #include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
+#include "dem.h"
 #include "diag_mem.h"
 
 const can_ram_entry can_ram_map[] = {
@@ -17,6 +18,12 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x1179, 1, &can_net.cnt428, 0, "can_net.cnt428" },
 	{ 0x11A3, 5, diag_jobs, 2, "diag.jobs" },
 	{ 0x11B3, 2, diag_sec_delay, 2, "diag.sec_delay" },
+	{ 0x20CE, 0x37, &dem_ram[0x20CE - DEM_RAM_LO], 2, "dem.slots" },
+	{ 0x2105, 0x16, &dem_ram[0x2105 - DEM_RAM_LO], 2, "dem.ctl" },
+	{ 0x211B, 0xA2, &dem_ram[0x211B - DEM_RAM_LO], 2, "dem.rec0" },
+	{ 0x21BD, 0xA2, &dem_ram[0x21BD - DEM_RAM_LO], 2, "dem.rec6" },
+	{ 0x225F, 0x93, &dem_ram[0x225F - DEM_RAM_LO], 2, "dem.st0" },
+	{ 0x22F2, 0x93, &dem_ram[0x22F2 - DEM_RAM_LO], 2, "dem.st49" },
 	{ 0x2A49, 1, &can_net.wheel_upd, 0, "can_net.wheel_upd" },
 	{ 0x2A4A, 1, &can_net.sens_off, 0, "can_net.sens_off" },
 	{ 0x2A4B, 1, &can_net.v47f, 0, "can_net.v47f" },

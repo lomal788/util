@@ -6,12 +6,10 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define EXT_F0_BC28 0x7C3C28u
-#define EXT_F0_BD6A 0x7C3D6Au
-#define EXT_F0_BD72 0x7C3D72u
-#define EXT_F0_BEE9 0x7C3EE9u
-#define EXT_F0_BEFA 0x7C3EFAu
-#define EXT_F0_BFD5 0x7C3FD5u
+#define EXT_F6_BE1E 0x7DBE1Eu   /* nv_read: a = NV 주소, b = 대상 RAM << 8 | 길이 (스택 칸은 0) */
+#define EXT_F6_BE47 0x7DBE47u   /* nv_write: a = 원본 RAM, b = NV 주소 << 8 | 길이 */
+#define EXT_F4_A152 0x7D2152u   /* ff_capture: a = 대상 RAM */
+#define EXT_NV_BASE 0x0FD1F6u   /* nv_base: [11F6] 값 (RAM 읽기라 비교하지 않는다) */
 #define EXT_E0_92D4 0x7812D4u
 #define EXT_E0_9775 0x781775u
 #define EXT_E0_98D4 0x7818D4u
@@ -55,7 +53,7 @@
 
 typedef struct {
 	uint32_t fn;   /* 원본 글로벌 주소 */
-	uint32_t a, b; /* 인자 (dem_report: a = 이벤트, b = 상태) */
+	uint32_t a, b; /* 인자 */
 } ext_call;
 
 #define EXT_LOG_MAX 4096
@@ -65,6 +63,7 @@ void ext_stub_reset(void);                       /* 기록·돌려줄 값 초기
 void ext_stub_ret(uint32_t fn, uint32_t value);  /* 그 함수가 돌려줄 값 */
 void ext_stub_tcnt_push(uint16_t v);             /* spas_tcnt 가 차례로 돌려줄 값. 비면 hal_time_us()/2 */
 void ext_stub_6xx(uint8_t n, const uint8_t d[8]);
+void ext_stub_nv_data(const uint8_t *d, uint8_t n);   /* 스택 칸 NV 읽기(F0:AA64 비트표)에 줄 값 차례로 */                /* nv_read 가 스택 칸(ram 0)에 채울 값 (원본 쪽은 시험이 스택을 이 값으로 채운다) */
 const ext_call *ext_stub_log(size_t *n);
 void ext_stub_log_clear(void);
 

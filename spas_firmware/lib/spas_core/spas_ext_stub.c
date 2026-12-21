@@ -15,6 +15,7 @@ static size_t log_n;
 static uint16_t tq[64];
 static unsigned tq_head, tq_n;
 static uint8_t six[8][8];
+static uint8_t nvq[4][16], nvq_len[4], nvq_n, nvq_i;   /* F6:BE1E 가 스택 칸에 넣을 값 */
 
 static void rec(uint32_t fn, uint32_t a, uint32_t b)
 {
@@ -22,12 +23,17 @@ static void rec(uint32_t fn, uint32_t a, uint32_t b)
 	log_n++;
 }
 
-static uint32_t ret(uint32_t fn, uint32_t a)
+static uint32_t rv(uint32_t fn)
 {
-	rec(fn, a, 0);
 	for (unsigned i = 0; i < rets_n; i++)
 		if (rets[i].fn == fn) return rets[i].v;
 	return fn == EXT_F9_911B ? 1u : 0u;
+}
+
+static uint32_t ret(uint32_t fn, uint32_t a)
+{
+	rec(fn, a, 0);
+	return rv(fn);
 }
 
 void ext_stub_reset(void)
@@ -36,6 +42,7 @@ void ext_stub_reset(void)
 	log_n = 0;
 	tq_head = tq_n = 0;
 	memset(six, 0, sizeof six);
+	nvq_n = nvq_i = 0;
 }
 
 void ext_stub_ret(uint32_t fn, uint32_t value)
@@ -51,15 +58,31 @@ void ext_stub_tcnt_push(uint16_t v)
 }
 
 void ext_stub_6xx(uint8_t n, const uint8_t d[8]) { if (n < 8) memcpy(six[n], d, 8); }
+void ext_stub_nv_data(const uint8_t *d, uint8_t n)
+{
+	if (nvq_n < 4 && n <= 16) { memcpy(nvq[nvq_n], d, n); nvq_len[nvq_n++] = n; }
+}
 const ext_call *ext_stub_log(size_t *n) { *n = log_n < EXT_LOG_MAX ? log_n : EXT_LOG_MAX; return log_; }
 void ext_stub_log_clear(void) { log_n = 0; }
 
-void dem_report(uint8_t ev, uint8_t status) { rec(EXT_F0_BC28, ev, status); }
-uint8_t dem_state(uint8_t ev) { return (uint8_t)ret(EXT_F0_BD6A, ev); }
-uint8_t dem_bd72(uint8_t ev) { return (uint8_t)ret(EXT_F0_BD72, ev); }
-void dem_mask_set(uint32_t mask) { rec(EXT_F0_BEE9, mask, 0); }
-void dem_mask_clear(uint32_t mask) { rec(EXT_F0_BEFA, mask, 0); }
-uint8_t dem_bfd5(void) { return (uint8_t)ret(EXT_F0_BFD5, 0); }
+uint16_t nv_base(void) { return (uint16_t)rv(EXT_NV_BASE); }   /* RAM 읽기라 기록하지 않는다 */
+uint8_t nv_read(uint16_t src, uint16_t ram, uint8_t *dst, uint8_t len)
+{
+	rec(EXT_F6_BE1E, src, (uint32_t)ram << 8 | len);
+	uint8_t r = (uint8_t)rv(EXT_F6_BE1E);
+	if (ram == 0) {   /* 원본 스택 칸: 시험이 원본이 그 칸에서 읽은 값을 차례로 준다. 없으면 FF */
+		for (uint8_t i = 0; i < len; i++) dst[i] = nvq_i < nvq_n && i < nvq_len[nvq_i] ? nvq[nvq_i][i] : 0xFF;
+		if (nvq_i < nvq_n) nvq_i++;
+	}
+	return r;
+}
+uint8_t nv_write(uint16_t ram, const uint8_t *src, uint16_t dst, uint8_t len)
+{
+	(void)src;
+	rec(EXT_F6_BE47, ram, (uint32_t)dst << 8 | len);
+	return (uint8_t)rv(EXT_F6_BE47);
+}
+void ff_capture(uint16_t ram, uint8_t *dst) { (void)dst; rec(EXT_F4_A152, ram, 0); }
 
 uint8_t cfg_92d4(void) { return (uint8_t)ret(EXT_E0_92D4, 0); }
 uint8_t cfg_9775(void) { return (uint8_t)ret(EXT_E0_9775, 0); }

@@ -10,6 +10,12 @@ addr,size,c_name,kind,note
 1179,1,can_net.cnt428,u,428 수신 횟수
 11A3,5,diag.jobs,a,3B 뒤처리 요청 (F6:895E)
 11B3,2,diag.sec_delay,a,27 보안 지연 (F6:A382 1000)
+20CE,55,dem.slots,a,보류 정지 화면 칸 5 × 11 (F0:A832)
+2105,22,dem.ctl,a,주기 번호·활성 마스크·저장 비트표·켬 표시 (dem.h)
+211B,162,dem.rec0,a,정지 화면 레코드 0–5 (27바이트)
+21BD,162,dem.rec6,a,정지 화면 레코드 6–11
+225F,147,dem.st0,a,행 0–48 계수·상태
+22F2,147,dem.st49,a,행 49–97 계수·상태
 2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
 2A4A,1,can_net.sens_off,u,4F1 B3 b0
 2A4B,1,can_net.v47f,u,47F B0 b2–4
