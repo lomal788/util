@@ -67,6 +67,22 @@ typedef struct {
 	uint8_t value[0x800];   /* 핀 입력, 데이터 레지스터 주소로 색인 */
 } port_t;
 
+typedef struct {
+	bool on;
+	uint32_t osc_hz;
+	emu_us_echo echo[EMU_US_CHANNELS];
+	uint8_t armed;             /* 에지 일정이 진행 중인 채널 */
+	uint64_t t0[EMU_US_CHANNELS];      /* 측정 시작 사이클 */
+	uint8_t next[EMU_US_CHANNELS];     /* 다음 에지 번호: 짝수 = 하강(에코 시작), 홀수 = 상승 */
+	uint64_t edge_at[EMU_US_CHANNELS]; /* 다음 에지 사이클 */
+	/* PWM 채널 3 → XIRQ */
+	bool pwm_running;
+	uint64_t pwm_next;         /* 다음 펄스 사이클 */
+	uint64_t pulse_end;        /* 펄스가 끝나는 사이클 */
+	bool xirq_pulse;           /* XIRQ 를 Low 로 당기는 중(진입하면 내린다) */
+	emu_us_stats st;
+} us_t;
+
 struct emu {
 	/* CPU */
 	uint8_t a, b;
@@ -100,6 +116,7 @@ struct emu {
 	pit_t pit;
 	atd_t atd;
 	port_t port;
+	us_t us;
 	uint16_t fccob[6];
 	emu_nv_event nv[NV_LOG];
 	size_t nv_n;
@@ -122,6 +139,19 @@ struct emu {
 	uint32_t tick_addr;
 	emu_trace_fn trace;
 	void *trace_user;
+
+	/* 함수 단위 실행 */
+	bool fetching;             /* 명령 바이트 읽는 중(메모리 기록에서 뺀다) */
+	bool mtrace;
+	emu_mem_access mlog[EMU_MEM_LOG];
+	uint32_t mlog_n;
+	uint32_t stub_addr[EMU_STUB_MAX];
+	uint16_t stub_ret[EMU_STUB_MAX];
+	int stub_n;
+	emu_stub_call stublog[EMU_STUB_LOG];
+	uint32_t stublog_n;
+	uint8_t last_call;         /* 0 없음, 1 JSR/BSR, 2 CALL: 지금 PC 로 들어온 명령 */
+	uint32_t last_call_pc;
 };
 
 /* mem.c */
@@ -140,6 +170,13 @@ void crg_reset(emu_t *e);
 void crg_update(emu_t *e);
 bool ect_read(emu_t *e, uint16_t a, uint8_t *v);
 void ect_update(emu_t *e);
+uint16_t ect_tcnt_at(emu_t *e, uint64_t cycle);
+
+/* periph/us.c */
+void us_reset(emu_t *e);
+void us_update(emu_t *e);
+void us_tie_write(emu_t *e, uint8_t old, uint8_t v);
+uint32_t us_prescale(emu_t *e);
 void ect_rebase(emu_t *e);
 bool ect_write(emu_t *e, uint16_t a, uint8_t v);
 void ect_reset(emu_t *e);

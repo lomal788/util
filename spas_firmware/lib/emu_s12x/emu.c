@@ -13,6 +13,8 @@ emu_t *emu_create(const uint8_t *pflash, const uint8_t *dflash)
 	if (dflash) memcpy(e->dflash, dflash, EMU_DFLASH_SIZE);
 	else memset(e->dflash, 0xFF, EMU_DFLASH_SIZE);
 	e->tick_addr = 0x0FD320; /* 로컬 1320 (RPAGE FD): 스케줄러 틱 계수기 */
+	e->us.on = true;
+	e->us.osc_hz = 8000000u;
 	emu_reset(e);
 	return e;
 }
@@ -35,7 +37,9 @@ static void reset_cpu_periph(emu_t *e)
 	mscan_reset(e);
 	ftm_reset(e);
 	atd_reset(e);
+	us_reset(e);
 	cpu_reset(e);
+	e->last_call = 0;
 }
 
 /* 전원 리셋. RAM·EEE 는 0, D-Flash 는 생성 때 이미지 그대로 둔다(리셋은 Flash 를 지우지 않는다). */
@@ -80,6 +84,34 @@ static void periph_update(emu_t *e)
 	ect_update(e);
 	pit_update(e);
 	mscan_update(e);
+	us_update(e);
+}
+
+/* 대역 함수에 도착: 기록하고 D 를 정해 둔 값으로 바꾼 뒤 들어온 방식대로 복귀한다 */
+static void stub_return(emu_t *e, int i)
+{
+	if (!e->last_call) { emu_halt(e, "stub %06X reached without a call", e->gpc); return; }
+	bool far = e->last_call == 2;
+	if (e->stublog_n < EMU_STUB_LOG) {
+		emu_stub_call *c = &e->stublog[e->stublog_n];
+		c->gaddr = e->gpc;
+		c->caller = e->last_call_pc;
+		c->d = (uint16_t)(e->a << 8 | e->b);
+		c->x = e->x;
+		c->y = e->y;
+		c->sp = e->sp;
+		c->far_call = far;
+		for (int k = 0; k < 8; k++) c->args[k] = mem_peek8(e, mem_l2g(e, (uint16_t)(e->sp + (far ? 3 : 2) + k)));
+	}
+	e->stublog_n++;
+	e->a = (uint8_t)(e->stub_ret[i] >> 8);
+	e->b = (uint8_t)e->stub_ret[i];
+	uint16_t sp = e->sp;
+	if (far) e->regs[R_PPAGE] = mem_peek8(e, mem_l2g(e, sp++));
+	e->pc = (uint16_t)(mem_peek8(e, mem_l2g(e, sp)) << 8 | mem_peek8(e, mem_l2g(e, (uint16_t)(sp + 1))));
+	e->sp = (uint16_t)(sp + 2);
+	e->cycles += 4;
+	e->last_call = 0;
 }
 
 static void indirect_note(emu_t *e, uint32_t src, uint32_t dst)
@@ -109,6 +141,7 @@ emu_state_t emu_step(emu_t *e)
 		e->gpc = mem_l2g(e, e->pc);
 		int_enter(e, vec, prio);
 		cover_entry(e);
+		e->last_call = 0;
 		return e->state;
 	}
 	if (e->state == EMU_WAIT || e->state == EMU_STOP) {
@@ -119,6 +152,8 @@ emu_state_t emu_step(emu_t *e)
 	e->ipc = e->pc;
 	e->gpc = mem_l2g(e, e->pc);
 	e->cond_seen = false;
+	for (int i = 0; i < e->stub_n; i++)
+		if (e->stub_addr[i] == e->gpc) { stub_return(e, i); return e->state; }
 	if (e->trace) e->trace(e->trace_user, e, e->gpc);
 	uint8_t op = mem_peek8(e, e->gpc);
 	cpu_exec(e);
@@ -126,7 +161,12 @@ emu_state_t emu_step(emu_t *e)
 		e->insns++;
 		cover_exec(e);
 		/* BSR, JSR(dir/ext/idx), CALL(ext/idx): 도착 주소를 호출 진입점으로 표시 */
-		if (op == 0x07 || op == 0x15 || op == 0x16 || op == 0x17 || op == 0x4A || op == 0x4B) cover_entry(e);
+		if (op == 0x07 || op == 0x15 || op == 0x16 || op == 0x17 || op == 0x4A || op == 0x4B) {
+			cover_entry(e);
+			e->last_call = (op == 0x4A || op == 0x4B) ? 2 : 1;
+			e->last_call_pc = e->gpc;
+		}
+		else e->last_call = 0;
 		if (op == 0x05 || op == 0x15 || op == 0x4B) indirect_note(e, e->gpc, mem_l2g(e, e->pc));
 		/* 자기 자신으로 가는 무조건 분기(BRA/LBRA/JMP): 인터럽트 말고는 빠져나갈 수 없는 대기. 원본은 이 뒤 COP 리셋을 기다린다. */
 		if (e->pc == e->ipc && (op == 0x20 || op == 0x06 || (op == 0x18 && mem_peek8(e, e->gpc + 1) == 0x20))) {
@@ -290,4 +330,83 @@ void emu_set_trace(emu_t *e, emu_trace_fn fn, void *user)
 {
 	e->trace = fn;
 	e->trace_user = user;
+}
+
+/* ---------------------------------------------------------------- 함수 단위 실행 (design.md 7.2.1) */
+
+int emu_call(emu_t *e, uint8_t page, uint16_t addr, bool far_call,
+             const emu_regs *in, const uint8_t *stack_args, size_t n,
+             emu_regs *out, uint64_t max_cycles)
+{
+	emu_regs r;
+	if (in) r = *in;
+	else emu_get_regs(e, &r);
+	r.ppage = page;
+	r.pc = addr;
+	emu_set_regs(e, &r);
+	e->state = EMU_RUNNING;
+	uint16_t sp = (uint16_t)(r.sp - n);
+	for (size_t i = 0; i < n; i++) emu_write_global(e, mem_l2g(e, (uint16_t)(sp + i)), stack_args[i]);
+	if (far_call) {
+		sp = (uint16_t)(sp - 3);
+		emu_write_global(e, mem_l2g(e, sp), page);
+		emu_write_global(e, mem_l2g(e, (uint16_t)(sp + 1)), (uint8_t)(EMU_CALL_MARKER >> 8));
+		emu_write_global(e, mem_l2g(e, (uint16_t)(sp + 2)), (uint8_t)EMU_CALL_MARKER);
+	}
+	else {
+		sp = (uint16_t)(sp - 2);
+		emu_write_global(e, mem_l2g(e, sp), (uint8_t)(EMU_CALL_MARKER >> 8));
+		emu_write_global(e, mem_l2g(e, (uint16_t)(sp + 1)), (uint8_t)EMU_CALL_MARKER);
+	}
+	e->sp = sp;
+	uint16_t sp_ret = (uint16_t)(sp + (far_call ? 3 : 2));
+	e->last_call = far_call ? 2 : 1;
+	e->last_call_pc = 0;
+	uint64_t end = e->cycles + max_cycles;
+	int res;
+	for (;;) {
+		if (e->pc == EMU_CALL_MARKER && e->sp == sp_ret) { res = EMU_CALL_RETURNED; break; }
+		if (e->state == EMU_HALT) { res = EMU_CALL_HALTED; break; }
+		if (e->cycles >= end) { res = EMU_CALL_TIMEOUT; break; }
+		emu_step(e);
+	}
+	if (out) emu_get_regs(e, out);
+	return res;
+}
+
+void emu_mem_trace(emu_t *e, bool on)
+{
+	e->mtrace = on;
+	if (on) e->mlog_n = 0;
+}
+
+const emu_mem_access *emu_mem_log(const emu_t *e, size_t *n, uint32_t *total)
+{
+	*n = e->mlog_n < EMU_MEM_LOG ? e->mlog_n : EMU_MEM_LOG;
+	if (total) *total = e->mlog_n;
+	return e->mlog;
+}
+
+bool emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d)
+{
+	for (int i = 0; i < e->stub_n; i++)
+		if (e->stub_addr[i] == gaddr) { e->stub_ret[i] = ret_d; return true; }
+	if (e->stub_n >= EMU_STUB_MAX) return false;
+	e->stub_addr[e->stub_n] = gaddr;
+	e->stub_ret[e->stub_n] = ret_d;
+	e->stub_n++;
+	return true;
+}
+
+void emu_stub_clear(emu_t *e)
+{
+	e->stub_n = 0;
+	e->stublog_n = 0;
+}
+
+const emu_stub_call *emu_stub_log(const emu_t *e, size_t *n, uint32_t *total)
+{
+	*n = e->stublog_n < EMU_STUB_LOG ? e->stublog_n : EMU_STUB_LOG;
+	if (total) *total = e->stublog_n;
+	return e->stublog;
 }

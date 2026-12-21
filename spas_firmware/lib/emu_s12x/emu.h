@@ -3,7 +3,7 @@
  * 범위 (notes/design.md 7.1)
  *  - CPU12X 명령어 전체. 퍼지 명령(MEM, REV, REVW, WAV, EMACS, ETBL)은 미구현으로 기록하고 멈춘다.
  *  - MMC: PPAGE/RPAGE/EPAGE/GPAGE/DIRECT 창 변환.
- *  - 주변장치는 HAL 과 같은 경계까지만: MSCAN0, ECT, PIT, CRG, Flash(FTM), ATD0, 포트.
+ *  - 주변장치는 HAL 과 같은 경계까지만: MSCAN0, ECT, PIT, CRG, Flash(FTM), ATD0, 포트, PWM(쓰기 기록), 초음파 센서 선(us.c).
  *    모델링하지 않은 레지스터는 저장만 하고 접근 기록(emu_reg_log)에 남긴다.
  *  - 시간: 버스 접근 1회 = 1 사이클로 센다(사이클 정확도는 없다). TCNT 와 PIT 는 이 사이클로 진행한다.
  *
@@ -152,6 +152,75 @@ typedef struct {
 #define EMU_PWM_LOG 4096
 /* 오래된 것부터 n 건을 out 에 복사하고 전체 쓰기 건수를 돌려준다 */
 uint32_t emu_pwm_log(const emu_t *e, emu_pwm_write *out, size_t max, size_t *n);
+
+/* ---- 초음파 센서 모델 (notes/emu.md 8절) ----
+ * 원본 구조: 센서 8개가 ECT 입력 캡처 채널 0–7(PTT 핀 0–7)에 하나씩 연결된다.
+ *  - 송신: PWM 채널 3(2:3 연결)이 주기마다 짧은 Low 펄스를 내고, 그것이 XIRQ 를 일으킨다(듀티 = 주기 - 1).
+ *    XIRQ 처리(FF:C000)가 단계마다 PORTA/PTS 로 센서 선을 구동하고 다음 주기를 정한다.
+ *  - 수신: 측정 단계에서 TCTL3/4 = AA(하강 에지), TCNT 를 기준 시각으로 저장하고 TIE = FF 로 연다.
+ *    에코가 오면 센서 선이 Low 가 되고(하강) 끝나면 High 로 돌아온다(상승). ECT 처리(FF:C51D–CDCD)가 번갈아 캡처한다.
+ * 모델: TIE 비트가 0 에서 1 로 바뀌는 순간을 채널의 측정 시작(t0)으로 보고, 그때부터 정해 둔 시각에 PTT 핀을 내리고 올린다.
+ *       채널의 TCTL 에지 설정과 맞으면 그 시각의 TCNT 를 TCn 에 넣고 TFLG1 을 세운다. 핀 기본값은 High(선 해제).
+ * 시간은 µs. 버스 클럭(emu_bus_hz)으로 사이클로 바꾼다. 원본 설정(SYNR=C5, REFDV=80, PLLSEL)과 오실레이터 8 MHz 면 48 MHz,
+ * TCNT 분주 96 이라 TCNT 1 = 2 µs 이다. */
+#define EMU_US_CHANNELS 8
+#define EMU_US_PULSES   4
+typedef struct {
+	uint16_t start_us;   /* 측정 시작(t0)부터 에코 시작(선 Low)까지 */
+	uint16_t width_us;   /* 에코 폭(선 Low 유지 시간) */
+} emu_us_pulse;
+typedef struct {
+	uint8_t count;       /* 0 이면 에코 없음 */
+	emu_us_pulse p[EMU_US_PULSES];   /* start_us 오름차순, 겹치지 않게 */
+} emu_us_echo;
+void emu_us_set_echo(emu_t *e, uint8_t ch, const emu_us_echo *echo);   /* 다음 측정부터 적용, NULL 이면 에코 없음 */
+void emu_us_enable(emu_t *e, bool on);         /* 기본 켬. 끄면 PTT 핀과 XIRQ 를 건드리지 않는다 */
+void emu_set_osc_hz(emu_t *e, uint32_t hz);    /* 외부 오실레이터, 기본 8 MHz */
+uint32_t emu_bus_hz(const emu_t *e);           /* CRG 설정으로 계산한 버스 클럭 */
+typedef struct {
+	uint32_t xirq_pulses;    /* PWM→XIRQ 펄스 수 */
+	uint32_t arms;           /* 채널 측정 시작 수 (채널 합) */
+	uint32_t edges;          /* 핀 에지 수 */
+	uint32_t captures;       /* 그중 캡처된 수 */
+} emu_us_stats;
+void emu_us_get_stats(const emu_t *e, emu_us_stats *s);
+
+/* ---- 함수 단위 실행 (notes/design.md 7.2.1) ----
+ * 함수 하나를 진입점부터 복귀까지 실행한다. in 의 레지스터(pc 제외)를 넣고, stack_args(n 바이트, 메모리 순서)를 스택에 놓은 뒤
+ * 복귀 표식을 쌓는다(far_call 이면 CALL 3바이트: 반환 주소 + PPAGE, 아니면 JSR 2바이트). PPAGE = page, PC = addr 로 시작해
+ * 표식 주소(로컬 07FE, 레지스터 영역이라 코드가 없다)로 돌아오면 멈춘다. in 이 NULL 이면 지금 레지스터를 쓴다.
+ * 돌려주는 값: EMU_CALL_RETURNED, EMU_CALL_TIMEOUT(max_cycles 초과), EMU_CALL_HALTED(멈춤, 이유는 emu_halt_reason) */
+enum { EMU_CALL_RETURNED = 0, EMU_CALL_TIMEOUT = 1, EMU_CALL_HALTED = 2 };
+#define EMU_CALL_MARKER 0x07FEu
+int emu_call(emu_t *e, uint8_t page, uint16_t addr, bool far_call,
+             const emu_regs *in, const uint8_t *stack_args, size_t n,
+             emu_regs *out, uint64_t max_cycles);
+
+/* 메모리 접근 기록: 데이터 읽기·쓰기(명령 바이트 읽기는 빼고), 글로벌 주소, 값, 명령 PC. 처음 EMU_MEM_LOG 건과 전체 건수 */
+typedef struct {
+	uint32_t addr;     /* 글로벌 주소 */
+	uint32_t pc;       /* 글로벌 PC */
+	uint8_t value;
+	uint8_t write;     /* 1 = 쓰기 */
+} emu_mem_access;
+#define EMU_MEM_LOG 65536
+void emu_mem_trace(emu_t *e, bool on);         /* 켜면 기록을 비우고 시작한다 */
+const emu_mem_access *emu_mem_log(const emu_t *e, size_t *n, uint32_t *total);
+
+/* 하위 호출 대역: gaddr 에 도착하면 실행하지 않고 기록한 뒤 D = ret_d 로 바로 복귀한다.
+ * 복귀 방식은 들어온 명령으로 정한다(CALL 이면 RTC, BSR/JSR 이면 RTS). 최대 EMU_STUB_MAX 개 */
+#define EMU_STUB_MAX 64
+#define EMU_STUB_LOG 4096
+typedef struct {
+	uint32_t gaddr;    /* 대역 함수 주소 */
+	uint32_t caller;   /* 호출한 명령의 글로벌 주소 */
+	uint16_t d, x, y, sp;  /* 호출 시점 레지스터(sp 는 반환 주소를 쌓은 뒤) */
+	uint8_t far_call;
+	uint8_t args[8];   /* 반환 주소 바로 위 스택 8바이트 */
+} emu_stub_call;
+bool emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
+void emu_stub_clear(emu_t *e);                 /* 대역과 기록을 모두 지운다 */
+const emu_stub_call *emu_stub_log(const emu_t *e, size_t *n, uint32_t *total);
 
 /* 명령마다 호출(검증·추적용). NULL 이면 끈다. */
 typedef void (*emu_trace_fn)(void *user, emu_t *e, uint32_t global_pc);

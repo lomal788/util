@@ -1,0 +1,9 @@
+{
+  "name": "emu_s12x",
+  "version": "0.1.0",
+  "description": "MC9S12XEQ384 에뮬레이터 (원본 P-Flash 실행, native 시험 전용)",
+  "build": {
+    "flags": "-std=gnu11",
+    "srcFilter": "+<*.c> +<periph/*.c>"
+  }
+}

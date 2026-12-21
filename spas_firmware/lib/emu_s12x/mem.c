@@ -124,7 +124,22 @@ uint8_t mem_peek8(emu_t *e, uint32_t g)
 	return 0xFF;
 }
 
+static void mtrace_note(emu_t *e, uint32_t g, uint8_t v, uint8_t w)
+{
+	if (e->mlog_n < EMU_MEM_LOG) e->mlog[e->mlog_n] = (emu_mem_access){ g, e->gpc, v, w };
+	e->mlog_n++;
+}
+
+static uint8_t read8(emu_t *e, uint32_t g);
+
 uint8_t mem_read8(emu_t *e, uint32_t g)
+{
+	uint8_t v = read8(e, g);
+	if (e->mtrace && !e->fetching) mtrace_note(e, g, v, 0);
+	return v;
+}
+
+static uint8_t read8(emu_t *e, uint32_t g)
 {
 	e->cycles++;
 	if (g < 0x800) {
@@ -144,6 +159,7 @@ uint8_t mem_read8(emu_t *e, uint32_t g)
 
 void mem_write8(emu_t *e, uint32_t g, uint8_t v)
 {
+	if (e->mtrace) mtrace_note(e, g, v, 1);
 	e->cycles++;
 	if (g < 0x800) {
 		if (reg_write(e, (uint16_t)g, v)) return;

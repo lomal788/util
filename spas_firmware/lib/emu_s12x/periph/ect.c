@@ -6,7 +6,7 @@
  *
  * 레지스터: TIOS 40, CFORC 41, OC7M 42, OC7D 43, TCNT 44–45, TSCR1 46, TTOV 47, TCTL1–4 48–4B,
  *          TIE 4C, TSCR2 4D, TFLG1 4E, TFLG2 4F, TC0–7 50–5F, PACTL 60 …, PTPSR 6E, PTMCPSR 6F.
- * 지금은 입력 캡처를 emu_ect_edge() 로 직접 일으킨다. 초음파 에코 모델은 입출력 분석 뒤 이 위에 얹는다.
+ * 입력 캡처는 emu_ect_edge() 로 직접 일으키거나, 초음파 모델(us.c)이 센서 선 에지 시각의 TCNT 로 일으킨다.
  */
 #include "../emu_int.h"
 
@@ -30,6 +30,14 @@ uint16_t ect_tcnt(emu_t *e)
 {
 	if (!(e->regs[TSCR1] & 0x80)) return e->ect.base_tcnt;
 	return (uint16_t)(e->ect.base_tcnt + (e->cycles - e->ect.base_cycle) / prescale(e));
+}
+
+/* 지나간(또는 조금 뒤) 사이클의 TCNT. 같은 분주 구간 안에서만 정확하다(초음파 에지 캡처용) */
+uint16_t ect_tcnt_at(emu_t *e, uint64_t cycle)
+{
+	if (!(e->regs[TSCR1] & 0x80)) return e->ect.base_tcnt;
+	if (cycle >= e->ect.base_cycle) return (uint16_t)(e->ect.base_tcnt + (cycle - e->ect.base_cycle) / prescale(e));
+	return (uint16_t)(e->ect.base_tcnt - (e->ect.base_cycle - cycle + prescale(e) - 1) / prescale(e));
 }
 
 /* 분주·동작 설정이 바뀌기 직전에 부른다 */
@@ -104,6 +112,10 @@ bool ect_write(emu_t *e, uint16_t a, uint8_t v)
 		return true;
 	case CFORC:
 		e->regs[TFLG1] |= v; /* 강제 출력 비교: 플래그만 */
+		return true;
+	case TIE:
+		us_tie_write(e, e->regs[TIE], v); /* 초음파 측정 시작(채널 TIE 0 → 1) */
+		e->regs[TIE] = v;
 		return true;
 	case TFLG1: case TFLG2:
 		if (!(e->regs[TSCR1] & 0x10)) e->regs[a] &= (uint8_t)~v;

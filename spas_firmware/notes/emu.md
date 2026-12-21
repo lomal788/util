@@ -13,9 +13,10 @@ lib/emu_s12x/
 ├─ mem.c        MMC 로컬→글로벌 변환, RAM·D-Flash·EEE·P-Flash, 레지스터 주소 분배, 미모델 접근 기록
 ├─ int.c        인터럽트 요청원, INT_CFADDR/CFDATA 우선순위, I/X 마스크, IPL
 ├─ cover.c      P-Flash 바이트별 실행·조건 분기 taken/not-taken
-└─ periph/      crg ect pit mscan ftm atd port pwm
+├─ periph/      crg ect pit mscan ftm atd port pwm us(초음파 센서 선: PWM 3 → XIRQ, 에코 에지)
+└─ library.json PlatformIO native 환경용
 tools/emu/
-├─ build.ps1             MSVC 빌드: build/emu/emu_run.exe, build/emu/emu_s12x.dll
+├─ build.ps1             gcc(기본) 또는 -Cc msvc 빌드: build/emu/emu_run.exe, build/emu/emu_s12x.dll
 ├─ emu_run.c             실행기 (-c 사이클, -t 틱, -u 정지 PC, -v 추적, -r 레지스터 기록, -L 길이 기록,
 │                        -B BGND 에서 멈춤, -R 자기 분기 대기에서 리셋, -T BGND 분류표)
 ├─ emu.py                DLL 의 ctypes 바인딩
@@ -24,12 +25,14 @@ tools/emu/
 ├─ verify_legacy_boot.py 리셋→main 실행, legacy Boot 검증 경로와 대조
 ├─ run_can.py            리셋부터 CAN 프레임을 넣어 끝까지 실행, 커버리지 측정
 ├─ test_cpu.py           명령 단위 플래그 시험
+├─ test_us_call.py       초음파 에코 모델, emu_call·메모리 기록·대역 시험
 ├─ bgnd_report.py        Ghidra BGND 목록 분류 → build/bgnd_traps.csv
 └─ verify_legacy_cancore.py legacy CanCore verify.py 를 C 모델 DLL 대신 에뮬레이터로 돌려 대조
 tools/ghidra/SpasExportInsns.java  Ghidra 명령 목록 → build/insns.csv (주소, 길이, 흐름, 정적 대상, 니모닉)
 ```
 
-gcc 가 없어 PlatformIO `native` 대신 MSVC 로 빌드한다. 코드는 C11 이라 gcc 가 생기면 그대로 옮긴다.
+gcc(MSYS2 mingw64 15.2)로 빌드한다. PlatformIO `env:native` 도 `emu_s12x` 를 넣어 빌드하고, `test/test_emu` 가 부팅·`emu_call` 을
+확인한다(`pio test -e native`). MSVC 빌드는 `build.ps1 -Cc msvc` 로 남겨 두었다.
 
 ## 주변장치 모델 (HAL 경계까지만)
 
@@ -42,10 +45,12 @@ gcc 가 없어 PlatformIO `native` 대신 MSVC 로 빌드한다. 코드는 C11 �
 | FTM | 명령 즉시 완료. 10 지움 확인, 11 D-Flash 쓰기, 12 섹터 지움, 13/14/15 EEE. 모든 명령을 nv 기록에 남김 |
 | ATD0 | ATDCTL5 쓰면 시퀀스 즉시 완료 |
 | 포트 | 데이터 = 래치&DDR \| 핀&~DDR. 핀은 `emu_port_input()` |
-| PWM | 쓴 값을 모두 저장(계수기 030C–0313 포함, 읽으면 0)하고 쓰기 기록 `emu_pwm_log`(최근 4096건, 사이클·주소·값). 파형은 만들지 않는다 |
+| PWM | 쓴 값을 모두 저장(계수기 030C–0313 포함, 읽으면 0)하고 쓰기 기록 `emu_pwm_log`(최근 4096건, 사이클·주소·값). 파형은 채널 3 의 주기 끝 펄스만(초음파 모델) |
+| 초음파 | PWM 3 주기 끝 → XIRQ 펄스, 채널 TIE 0→1 에서 측정 시작, `emu_us_set_echo` 로 정한 시각에 PTT 핀 Low/High 와 입력 캡처(8절) |
 
 시간은 버스 접근 1회 = 1 사이클로 센다. 실제 사이클과 비례할 뿐 같지 않다.
-design.md 의 `emu_us_set_echo`, `emu_din_set`, `emu_dout_get` 은 HAL 입출력 분석 뒤 위 레지스터 단위 함수 위에 얹는다.
+design.md 의 `emu_din_set`, `emu_dout_get` 은 HAL 입출력 분석 뒤 위 레지스터 단위 함수 위에 얹는다. 버스 클럭은 CRG 설정과
+오실레이터(`emu_set_osc_hz`, 기본 8 MHz)로 계산한다(`emu_bus_hz`, 원본 설정이면 48 MHz).
 
 ## 검증 결과 (2026-12-21)
 
@@ -233,14 +238,66 @@ legacy 검증처럼 함수를 떼어 CALL 을 건너뛰지 않는다. 리셋 벡
 - 실행했지만 Ghidra 명령 목록에 없는 시작 주소 378곳(`build/emu/run_can_gaps.csv`). Ghidra 에 넣고 관찰한 `JMP [D,PC]` 분기표 44개를 정의했다([ghidra.md](ghidra.md) 끝 절). 이제 실행 주소는 모두 Ghidra 에 있다.
 - 간접 분기 기록: `emu_indirect_log`(인덱스 JMP/JSR/CALL 의 출발·도착·횟수) → `build/emu/run_can_indirect.csv`.
 
+### 8. 초음파 센서 모델 (`periph/us.c`, `test_us_call.py`)
+
+원본 코드에서 확인한 측정 순서(주소는 로컬):
+
+| 단계 | 코드 | 하는 일 |
+| --- | --- | --- |
+| 준비 | F9:9333 `FUN_7e5333` | 센서 구조체 포인터 [3578]=1768, 송신 레코드 [357E]=1761. PORTA·PTS 를 출력(DDR=FF)으로. PWM 3 를 2:3 연결·SB 클럭(PWMSCLB=60, 버스/192 = 250 kHz)·극성 1 로 켜고 주기 1400, 듀티 13FF |
+| 측정 요청 | E5:8000 `FUN_794000` | 상태 [1836]: 0 → (전원 [15C6] 비트 1, 요청 [1837] 비트 0–4, 전원 [15C6] 비트 0) → 1 송신 레코드 → 2 송신 포인터 [359A]=1761 → 3 측정 반복 |
+| 송신 | FF:C000 `isr_xirq` | XIRQ 마다 한 단계. 송신 포인터가 있으면 비트열을 PORTA·PTS 로 구동(주기 4E = 312 µs), 끝나면 단계 [1030] 으로 |
+| 측정 시작 | FF:C3F1 (단계 6) | TCTL3/4 = AA(모든 채널 하강 에지), 기준 시각 [102E] = TCNT, 창 [1022] = min([102B]<<8 − 20, 3300), 허가 [102C] = [1762], TFLG1 = FF, TIE = FF, 다음 XIRQ = 창 끝 |
+| 에코 | FF:C51D–CDCD `isr_ect0–7` | 채널 n 하나가 센서 하나. 차 = TCn − [102E] 가 창 안이고 허가면 거리 = (차−21)>>5, 0xC80 넘으면 (차−21)>>6 + 50. 1번째 캡처에서 양쪽 에지로 바꾸고 PTT 핀으로 이미 끝났는지 본다. 하강(거리)·상승(폭 = 간격>>3)을 번갈아 최대 7번, 구조체 [1768 + 8n] 에 넣는다 |
+| 끝 | FF:C022 (단계 1) | TIE = 0, `FUN_794374`([1836] == 3)면 다음 측정 |
+
+근거 메모:
+
+- XIRQ 원인: XIRQ 처리는 PWM 3 주기·듀티만 다시 쓰고 지울 플래그가 없다(레벨 입력). 듀티가 늘 주기 − 1 이라 주기 끝마다 한 클럭 Low 가 된다.
+  PWM 3 핀(PP3)이 XIRQ(PE0)로 이어졌다고 보는 것은 이 동작에서 나온 추정이다. 배선도로 확인하지 않았다.
+- 시간 척도: SYNR=C5, REFDV=80, PLLSEL 에서 오실레이터 8 MHz 면 VCO 96 MHz, 버스 48 MHz. TCNT 분주 96 → 2 µs.
+  거리 코드 1 = 64 µs ≈ 1.1 cm(음속 343 m/s 왕복), 창 상한 3300 = 26 ms ≈ 4.5 m 로 초음파 주차 센서 범위와 맞는다. 오실레이터 값은 추정이다.
+- 센서 수: ECT 입력 캡처 8채널이 센서 8개다. `hal.h` 의 `HAL_US_SENSORS 12` 는 자리값이라 8 로 바꿔야 한다.
+- 측정 허가 경로: 전원 [15C6] 비트 0 은 `FUN_7e420d` 의 전압 상태([34FC] = ATD 채널 2 상위 8비트 + 6, 0x72 이상이면 2)가 2 일 때 선다.
+  ATD 채널 2 를 2000(12비트)으로 주면 선다. 요청 [1837] 은 `FUN_7909bc` 의 모드 상태 [15C1]/[15B6](0–10, 분기표 E4:8ACD/8B20)가 정한다.
+  지금 CAN 입력으로는 모드 0 에 머물러 측정이 시작되지 않는다. 모드 입력 찾기는 남은 일.
+
+모델(`emu_us_set_echo(e, 채널, {개수, [(시작 µs, 폭 µs) × 4]})`):
+
+- 채널 TIE 비트가 0 → 1 이 되는 순간이 t0. t0 + 시작에 PTT 핀 Low(하강), + 폭 뒤 High(상승). 채널 TCTL 에지 설정이 맞으면 그 시각의 TCNT 를 TCn 에, TFLG1 비트.
+- PWM 3 가 켜져 있으면 주기 끝 한 클럭 동안 XIRQ 를 Low 로 당긴다. 주기 레지스터는 주기 끝에서 새 값을 읽는다. XIRQ 에 들어가면 펄스를 내린다.
+- PTT 핀 기본값은 High(선 해제). `emu_us_enable(e, false)` 면 모델을 끈다.
+
+시험(`test_us_call.py`): 리셋 후 200 틱(ATD2 = 2000) → 단계 [1030] = 6, 창 [102B] = 34, 허가 [1762] = 1 을 넣고 원본 XIRQ·ECT 처리를 그대로 실행.
+
+| 항목 | 결과 |
+| --- | --- |
+| 버스 클럭 | 48 MHz |
+| 측정 시작 채널 | 8 |
+| 에지 / 캡처 | 32 / 32 (채널마다 에코 2개) |
+| 첫 에코 거리·폭 (8채널) | 원본 공식 계산값과 8/8 일치 (예: 1000 µs·200 µs → 14, 12) |
+| 둘째 에코 거리(9000 µs) | 119 = (4500−21)>>6 + 50 |
+
+### 9. 함수 단위 실행 API (design.md 7.2.1)
+
+| API | 내용 |
+| --- | --- |
+| `emu_call(e, page, addr, far, in, args, n, out, max_cycles)` | 레지스터를 넣고 스택 인자 n 바이트, 복귀 표식(로컬 07FE, CALL 이면 3바이트·JSR 이면 2바이트)을 쌓아 실행. 표식으로 돌아오면 `EMU_CALL_RETURNED`, 사이클 초과 `TIMEOUT`, 멈춤 `HALTED` |
+| `emu_mem_trace(e, on)`, `emu_mem_log` | 데이터 읽기·쓰기(명령 바이트 읽기 제외)의 글로벌 주소·PC·값. 처음 65536 건과 전체 건수 |
+| `emu_stub(e, gaddr, ret_d)`, `emu_stub_log`, `emu_stub_clear` | 그 주소에 도착하면 실행하지 않고 D, X, Y, SP, 호출 PC, 스택 8바이트를 기록하고 D = ret_d 로 복귀. 들어온 명령이 CALL 이면 RTC, BSR/JSR 이면 RTS 방식 |
+
+시험: `FUN_794374`(E5:8374) 반환값 2/2, 메모리 기록에 [0FD836] 읽기 1건. `FUN_79081a`(E4:881A)를 `FUN_7e4209` = 2, `FUN_7c3c28` 대역으로
+실행해 반환 4, [15C6] 비트 0, 대역 호출 순서 7e4209 → 7c3c28(B=3D) → 7c3c28(B=3C) 일치. 인터럽트 처리(RTI 복귀)는 `emu_call` 대상이 아니다.
+
 ## 남은 일
 
 - legacy DiagnosticStudy, SensorMap, StockStudy*, CanCore `verify_network.py` 대조.
 - MOVB/MOVW 의 PC 상대 인덱스 기준 주소 확인(지금은 원천 xb 뒤 남은 바이트로 계산).
-- HAL 단위 입출력(`emu_us_set_echo`, `emu_din_set`, `emu_dout_get`)과 `hal_can_frame` 타입 연결.
+- HAL 단위 입출력(`emu_din_set`, `emu_dout_get`)과 `hal_can_frame`·`hal_us_echo` 타입 연결(에코 여러 개를 담도록 `hal_us_echo` 수정).
+- 초음파 측정 요청 입력: 모드 상태 [15C1]/[15B6] 을 바꾸는 입력(스위치·기어·차속) 찾기 → `run_can.py` 에 넣기.
+- PWM 3 → XIRQ 배선, 오실레이터 8 MHz 를 회로도나 실측으로 확인.
 - COP 시간 초과 리셋(지금은 자기 분기 대기만 리셋으로 처리), RTI, 실제 사이클 수.
 - 함수 포인터 CALL(4B)·`JMP 0,Y` 대상 정리. (`JMP [D,PC]` 분기표 93개는 실행 확인 44 + 정적 49 로 정의 완료, [ghidra.md](ghidra.md))
-- 정적 분기표 흐름 실패 3건(앱 `isr_xirq`·`isr_ect5`): 표 크기는 맞음, 막은 데이터(7FC035·7FCB12)를 지우고 디스어셈블.
 - 정적 분기표 49개의 미실행 항목에 도달하는 입력 만들기(커버리지).
 - 새로 풀린 코드의 BGND 3개를 포함해 `SpasExportBgnd`·`bgnd_report.py` 다시 돌리기.
 - 진단 시험을 KWP2000 세션(81/85 외 확장 세션)과 서비스 표에 맞춰 다시 짜기, 합성 신호 값 범위를 실제 신호 정의로 바꾸기.

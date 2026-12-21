@@ -60,7 +60,7 @@ void hal_can_recover(void);                 /* 버스 오프 복구 시작 (원�
 
 /* ------------------------------------------------------------ 초음파 센서 (형식 미정) */
 
-#define HAL_US_SENSORS 12       /* 원본 센서 수 확인 전 자리값 */
+#define HAL_US_SENSORS 8        /* 원본: ECT 입력 캡처 8채널이 센서 8개를 하나씩 맡는다 (notes/emu.md 8절) */
 
 typedef struct {
 	bool valid;

@@ -47,7 +47,7 @@ uint8_t int_pending(emu_t *e, uint8_t *prio)
 {
 	const uint8_t *r = e->regs;
 
-	if (e->xirq_low && !(e->ccr & F_X)) { *prio = 7; return 0xF4; }
+	if ((e->xirq_low || e->us.xirq_pulse) && !(e->ccr & F_X)) { *prio = 7; return 0xF4; }
 	if (e->ccr & F_I) return 0;
 
 	uint8_t best = 0, bestp = 0;

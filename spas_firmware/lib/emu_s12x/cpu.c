@@ -22,7 +22,7 @@ static inline void lwr8(emu_t *e, uint16_t a, uint8_t v) { wr8(e, mem_l2g(e, a),
 static inline uint16_t lrd16(emu_t *e, uint16_t a) { uint16_t h = lrd8(e, a); return (uint16_t)(h << 8 | lrd8(e, (uint16_t)(a + 1))); }
 static inline void lwr16(emu_t *e, uint16_t a, uint16_t v) { lwr8(e, a, (uint8_t)(v >> 8)); lwr8(e, (uint16_t)(a + 1), (uint8_t)v); }
 
-static inline uint8_t fetch8(emu_t *e) { uint8_t v = lrd8(e, e->pc); e->pc++; return v; }
+static inline uint8_t fetch8(emu_t *e) { e->fetching = true; uint8_t v = lrd8(e, e->pc); e->fetching = false; e->pc++; return v; }
 static inline uint16_t fetch16(emu_t *e) { uint16_t h = fetch8(e); return (uint16_t)(h << 8 | fetch8(e)); }
 
 void cpu_push8(emu_t *e, uint8_t v) { e->sp--; lwr8(e, e->sp, v); }
@@ -255,7 +255,7 @@ void int_enter(emu_t *e, uint8_t vec, uint8_t prio)
 {
 	if (e->state == EMU_RUNNING) stack_frame(e, e->pc); /* WAI/STOP 는 이미 쌓았다 */
 	e->state = EMU_RUNNING;
-	if (vec == 0xF4) e->ccr |= F_X | F_I; /* XIRQ */
+	if (vec == 0xF4) { e->ccr |= F_X | F_I; e->us.xirq_pulse = false; } /* XIRQ: PWM 펄스는 한 번 들어가면 내린다 */
 	else e->ccr |= F_I;
 	e->ccr = (uint16_t)((e->ccr & 0xF8FF) | (prio & 7) << 8);
 	e->pc = lrd16(e, (uint16_t)(e->regs[R_IVBR] << 8 | vec));

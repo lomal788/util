@@ -258,4 +258,11 @@ Ghidra 에 디스어셈블된 `JMP [D,PC]` 를 모두 찾아 분기표를 정의
 부트로더 벡터(FFF4, FFE4)의 중계 코드가 앱 벡터 표(FD:BFF4, FD:BFE4)를 거쳐 들어온다. CAN 실행에서는 두 인터럽트가 걸리지 않아 실행 0.
 표 크기는 맞다: 두 곳 다 `CMPB #n ; LBHS ; ASLD ; JMP [D,PC]`(n=6, 7)이고, 첫 항목 도착지(C022, CAE7)가 표 바로 다음 바이트다.
 따라서 흐름을 막은 7FC035·7FCB12 의 데이터는 분석기가 명령 자리에 잘못 만든 것으로 본다(그 데이터의 출처 참조는 아직 확인하지 않음).
-다음 Ghidra 일괄 실행에서 그 데이터를 지우고 세 도착지를 디스어셈블한다.
+2026-12-21 `SpasClearBlockingData` 로 정리했다: 7FC033–7FC038 은 Ghidra switch 분석기가 만든 `switchdataD_7fc033`(사용자 정의 아님),
+7FCB12 는 `DAT_7fcb12` 였다. 지우고 세 도착지를 디스어셈블했다(명령 126,290 → 126,322). 결과 `build/ghidra_cleared_data.csv`.
+
+### 그 밖의 도구
+
+- `SpasClearBlockingData.java <결과 csv> <도착지>...`: 도착지에서 명령을 따라가다 만나는 분석기 데이터(이름이 사용자 정의·가져오기가 아닌 것)를 지우고 디스어셈블한다.
+- `SpasListing.java <출력> <시작-끝|함수 주소>...`: 범위나 함수의 명령·데이터·레이블 목록을 텍스트로 쓴다(읽기 전용 분석용).
+- headless 가 멈추면 다른 Ghidra 가 프로젝트를 열었는지 먼저 본다: `ghidra/SPAS.lock`, `SPAS.lock~`.
