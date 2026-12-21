@@ -6,6 +6,7 @@
  *   3) RAM 전체(대응표), 바깥 함수 호출 순서·인자(원본 대역 기록 ↔ spas_ext_stub 기록)를 비교한다.
  * 원본에서 TCNT(0044) 를 읽은 값은 메모리 기록에서 꺼내 C 의 spas_tcnt 에 같은 순서로 넣는다.
  */
+#include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -293,15 +294,23 @@ static int rx_compare(uint32_t id, uint8_t ext, uint8_t rtr, uint8_t dlc, const 
 	stubs_reset();
 	cfg_from_emu();
 	c_from_emu();
-	emu_write_global(e, 0x160, (uint8_t)(id >> 3));
-	emu_write_global(e, 0x161, (uint8_t)((id << 5) | (rtr ? 0x10 : 0) | (ext ? 0x08 : 0)));
+	/* MSCAN 수신 버퍼 IDR0–3 (MC9S12XE RM 표 16-27·28): 확장은 IDR1 에 SRR=1·IDE=1, RTR 은 IDR3 b0 */
+	if (ext) {
+		emu_write_global(e, 0x160, (uint8_t)(id >> 21));
+		emu_write_global(e, 0x161, (uint8_t)(((id >> 13) & 0xE0) | 0x18 | ((id >> 15) & 0x07)));
+		emu_write_global(e, 0x162, (uint8_t)(id >> 7));
+		emu_write_global(e, 0x163, (uint8_t)((id << 1) | (rtr ? 1 : 0)));
+	} else {
+		emu_write_global(e, 0x160, (uint8_t)(id >> 3));
+		emu_write_global(e, 0x161, (uint8_t)((id << 5) | (rtr ? 0x10 : 0)));
+	}
 	for (int i = 0; i < 8; i++) emu_write_global(e, 0x164 + i, data[i]);
 	emu_write_global(e, 0x16C, dlc);
 	if (ocall(0xFD, 0x4711, 0, 0, NULL, 0, NULL) != EMU_CALL_RETURNED) { printf("  [%s] 원본 실행 실패\n", ctx); return 1; }
 	int bad = after_ocall(ctx);
-	hal_can_frame f = { .id = id, .ext = ext != 0, .dlc = dlc };
+	hal_can_frame f = { .id = id, .ext = ext != 0, .rtr = rtr != 0, .dlc = dlc };
 	memcpy(f.data, data, 8);
-	can_drv_rx(&f, rtr != 0);
+	can_drv_rx(&f);
 	bad += ram_diff(ctx);
 	bad += calls_diff(ctx);
 	frames_run++;
@@ -732,12 +741,52 @@ static void test_505_setters(void)
 	}
 }
 
+/* ------------------------------------------------------------ 시험 2b: 원격(RTR)·확장 프레임
+ * 원본 FD:4711 은 IDR1 b4(표준 RTR / 확장 SRR) 가 1 이면 [3720] 을 쓰기 전에 버린다.
+ * [3720] 을 FFFF 가 아닌 값으로 미리 두어 "쓰지 않음" 이 보이게 한다. */
+static void test_rx_rtr(void)
+{
+	char ctx[64];
+	int n = 0;
+	static const uint8_t dlcs[] = { 0, 1, 2, 8 };
+	for (int idx = 0; idx < CAN_RX_N; idx++)
+		for (int kind = 0; kind < 4; kind++)          /* 0 표준 RTR, 1 확장 데이터, 2 확장 RTR, 3 확장(상위 비트 있음) RTR */
+			for (unsigned di = 0; di < sizeof dlcs; di++) {
+				uint8_t d[8];
+				for (int i = 0; i < 8; i++) d[i] = (uint8_t)rnd();
+				uint32_t id = can_rx_tab[idx].id;
+				if (kind == 3) id |= (uint32_t)(rnd() & 0x3FFFF) << 11;
+				emu_write_global(e, G(0x3720), 0);
+				emu_write_global(e, G(0x3721), (uint8_t)idx);
+				snprintf(ctx, sizeof ctx, "%03X 종류 %d DLC %u", can_rx_tab[idx].id, kind, dlcs[di]);
+				if (rx_compare(id, kind != 0, kind != 1, dlcs[di], d, ctx)) TEST_FAIL_MESSAGE(ctx);
+				TEST_ASSERT_EQUAL_HEX16(idx, can_drv.rx_idx);
+				TEST_ASSERT_EQUAL_HEX16(idx, emu_read_global(e, G(0x3720)) << 8 | emu_read_global(e, G(0x3721)));
+				n++;
+			}
+	/* hal_pc 경로: 같은 ID 의 RTR 은 버리고 데이터 프레임은 받는다 */
+	hal_pc_reset();
+	ext_stub_reset();
+	can_drv.ctl &= (uint8_t)~2u;
+	can_drv.rx_flag[0] = can_drv.rx_flag[1] = 0;
+	hal_can_frame r = { .id = 0x1F1, .rtr = true, .dlc = 8 };
+	hal_pc_can_inject(&r);
+	can_drv_poll();
+	TEST_ASSERT_EQUAL_HEX8(0, can_drv.rx_flag[0] | can_drv.rx_flag[1]);
+	r.rtr = false;
+	hal_pc_can_inject(&r);
+	can_drv_poll();
+	TEST_ASSERT_NOT_EQUAL(0, can_drv.rx_flag[0] | can_drv.rx_flag[1]);
+	printf("RTR·확장: %d 프레임 원본과 같음([3720] 안 씀), hal_pc 경로 RTR 버림\n", n);
+}
+
 /* ------------------------------------------------------------ 시험 7: 통신 감시 (F9:8868, 881F, 8851, 87ED, 883F, 8845, FD:46FB) */
 
 static void test_comm(void)
 {
 	char ctx[64];
-	int counts[7] = { 0 }, states[8] = { 0 };
+	int counts[7] = { 0 }, states[8] = { 0 }, hangs = 0;
+	volatile int hung;
 	drain_tx();
 	{ size_t bn; emu_bgnd_log(e, &bn, &bgnd_seen); }
 	for (int k = 0; k < 6000; k++) {
@@ -761,7 +810,15 @@ static void test_comm(void)
 			snprintf(ctx, sizeof ctx, "감시 #%d", k);
 			if (ocall(0xF9, 0x8868, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
 			bad += after_ocall(ctx);
-			can_comm_supervise();
+			jmp_buf jb;
+			uint8_t st0 = can_comm.state;
+			hung = 0;
+			ext_stub_hang_escape(&jb);
+			if (setjmp(jb) == 0) can_comm_supervise();
+			else hung = 1;
+			ext_stub_hang_escape(NULL);
+			if (hung != (st0 < 2 || st0 > 4)) TEST_FAIL_MESSAGE("제자리 루프로 가는 조건이 다름");
+			hangs += hung;
 			counts[0]++;
 		} else if (op < 70) {
 			uint8_t rf = (uint8_t)((rnd() & 1) ? (0x0C | ((rnd() & 1) ? 0x40 : 0)) : rnd());
@@ -808,6 +865,8 @@ static void test_comm(void)
 	/* 동작 상태로 돌려 둔다 */
 	emu_write_global(e, G(0x351F), 3); emu_write_global(e, G(0x351E), 0); emu_write_global(e, G(0x3518), 0);
 	emu_write_global(e, G(0x3716), (uint8_t)((emu_read_global(e, G(0x3716)) | 1) & ~2));
+	printf("통신 감시: 상태 값이 2·3·4 밖이라 제자리 루프로 간 감시 %d 번 (C 는 spas_hang 에서 돌아오지 않음)\n", hangs);
+	TEST_ASSERT_TRUE(hangs > 0);
 	printf("통신 감시: 감시 %d, 오류 ISR %d, 버스 오프 %d, 완료 확인 %d, 시작 %d, 정지 %d, 초기화 %d 회 같음 (상태 2/3/4/기타 %d/%d/%d/%d)\n",
 	       counts[0], counts[1], counts[2], counts[3], counts[4], counts[5], counts[6], states[2], states[3], states[4],
 	       states[0] + states[1] + states[5] + states[6] + states[7]);
@@ -822,6 +881,10 @@ static void test_bus_off_scenario(void)
 	uint32_t last390 = 0, gap_max = 0, n390 = 0, off_at = 0, first_after = 0;
 	for (uint32_t ms = 0; ms < 2000; ms++) {
 		if (ms == 1000) { hal_pc_can_set_state(HAL_CAN_BUS_OFF); off_at = ms; }
+		if (ms == 1025) {          /* 송신 재허가 대기(상태 4) 중 한 번 더: F9:881F 는 무시하고 MSCAN 자동 복구(BORM=0)로 나온다 */
+			TEST_ASSERT_EQUAL_UINT8(4, can_comm.state);
+			hal_pc_can_set_state(HAL_CAN_BUS_OFF);
+		}
 		spas_tick(hal_tick_ms());
 		if (ms == 1000) {
 			TEST_ASSERT_EQUAL_INT(HAL_CAN_ACTIVE, hal_can_status(NULL));   /* FD:422C 재초기화 = 복구 */
@@ -843,6 +906,7 @@ static void test_bus_off_scenario(void)
 	TEST_ASSERT_EQUAL_UINT8(3, can_comm.state);
 	TEST_ASSERT_EQUAL_UINT8(0, can_comm.recovering);
 	TEST_ASSERT_TRUE(first_after >= off_at + 40 && first_after <= off_at + 80);   /* 감시 5번(50 ms) 뒤 첫 slot7 */
+	TEST_ASSERT_EQUAL_INT(HAL_CAN_ACTIVE, hal_can_status(NULL));
 }
 
 /* ------------------------------------------------------------ 시험 6: 송신 시각 (원본 전체 실행 ↔ spas_tick) */
@@ -943,6 +1007,7 @@ int main(void)
 	RUN_TEST(test_505_setters);
 	RUN_TEST(test_slot7);
 	RUN_TEST(test_slot8);
+	RUN_TEST(test_rx_rtr);
 	RUN_TEST(test_comm);
 	RUN_TEST(test_tx_timing);
 	RUN_TEST(test_bus_off_scenario);

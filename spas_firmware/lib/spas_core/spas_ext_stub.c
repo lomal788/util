@@ -1,4 +1,5 @@
 /* spas_ext.h 대역: 아직 옮기지 않은 원본 함수 자리. 부른 순서·인자를 기록하고 정해 둔 값을 돌려준다. */
+#include <setjmp.h>
 #include <string.h>
 
 #include "hal.h"
@@ -95,4 +96,10 @@ void up_9b4e(void) { rec(EXT_F4_9B4E, 0, 0); }
 void up_8236(void) { rec(EXT_F8_8236, 0, 0); }
 
 void spas_bgnd(uint32_t gaddr) { rec(EXT_BGND, gaddr, 0); }
-void spas_hang(uint32_t gaddr) { rec(EXT_F4_AC9B, gaddr, 0); }
+static jmp_buf *hang_jb;
+void ext_stub_hang_escape(jmp_buf *jb) { hang_jb = jb; }
+void spas_hang_enter(uint32_t gaddr)
+{
+	rec(EXT_F4_AC9B, gaddr, 0);
+	if (hang_jb) longjmp(*hang_jb, 1);   /* 시험만: 제자리 루프 대신 돌아간다 */
+}

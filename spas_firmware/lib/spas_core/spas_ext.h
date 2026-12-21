@@ -54,7 +54,9 @@ void up_8236(void);                           /* F8:8236 */
 
 /* ---- 원본 BGND(디버그 정지) 자리. 에뮬레이터는 기록하고 다음 명령으로 간다. 같은 동작을 한다 */
 void spas_bgnd(uint32_t gaddr);
-/* 원본 제자리 루프(워치독 리셋을 기다림) 자리 */
+/* 원본 제자리 루프 F4:AC99·AC9B (BRA *): 워치독 리셋을 기다린다.
+ * spas_hang 은 spas_hang.c 에 있고 돌아오지 않는다. 그 안에서 먼저 spas_hang_enter 를 부른다(대역은 기록, 시험은 빠져나옴). */
 void spas_hang(uint32_t gaddr);
+void spas_hang_enter(uint32_t gaddr);
 
 #endif

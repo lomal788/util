@@ -70,7 +70,7 @@ void can_drv_hw_init(uint16_t arg);                      /* FD:422C  MSCAN 재�
 uint8_t can_drv_stop(void);                              /* FD:4B01  init 모드로(수신·송신 멈춤) */
 uint8_t can_drv_restart(void);                           /* FD:4B33  재초기화하고 init 모드에서 나옴 */
 void can_drv_error_isr(void);                            /* FD:46FB  버스 오프로 바뀌면 F9:881F */
-void can_drv_rx(const hal_can_frame *f, bool rtr);       /* FD:4711 수신 하나 */
+void can_drv_rx(const hal_can_frame *f);                /* FD:4711 수신 하나 */
 uint8_t can_drv_tx_request(uint16_t idx);                /* FD:4514  0 실패, 1 접수, 2 막힘 */
 void can_drv_tx_cancel(uint16_t idx);                    /* FD:44B3 */
 void can_drv_tx_done(uint8_t hw);                        /* FD:4872  hw = 하드웨어 버퍼 번호(1), FF = 없음 */

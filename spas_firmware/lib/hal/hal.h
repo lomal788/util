@@ -30,6 +30,7 @@ uint32_t hal_time_us(void);     /* 짧은 구간 측정용 µs. 32비트로 돌�
 typedef struct {
 	uint32_t id;
 	bool ext;                   /* 29비트 ID */
+	bool rtr;                   /* 원격 프레임(데이터 없음). 원본은 받으면 버린다 */
 	uint8_t dlc;
 	uint8_t data[8];
 } hal_can_frame;

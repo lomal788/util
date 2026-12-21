@@ -50,6 +50,7 @@ uint32_t hal_time_us(void) { return (uint32_t)now_us; }
 
 /* ---------------------------------------------------------------- CAN */
 
+/* 프레임은 구조체째 복사하므로 ext·rtr·dlc·data 가 그대로 넘어간다 */
 bool hal_pc_can_inject(const hal_can_frame *f)
 {
 	if (rx_n == HAL_PC_CAN_QUEUE) { rx_overrun++; return false; }

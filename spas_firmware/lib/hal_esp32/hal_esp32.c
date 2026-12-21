@@ -122,8 +122,9 @@ bool hal_can_send(const hal_can_frame *f)
 	twai_message_t m = {0};
 	m.identifier = f->id;
 	m.extd = f->ext;
+	m.rtr = f->rtr;
 	m.data_length_code = f->dlc;
-	memcpy(m.data, f->data, f->dlc);
+	if (!f->rtr) memcpy(m.data, f->data, f->dlc);
 	return twai_transmit(&m, 0) == ESP_OK;
 }
 
@@ -131,12 +132,13 @@ bool hal_can_recv(hal_can_frame *f)
 {
 	if (!can_ok) return false;
 	twai_message_t m;
-	while (twai_receive(&m, 0) == ESP_OK) {
-		if (m.rtr) continue;              /* 원격 프레임은 쓰지 않는다 */
+	if (twai_receive(&m, 0) == ESP_OK) {
 		f->id = m.identifier;
 		f->ext = m.extd;
+		f->rtr = m.rtr;                   /* 원격 프레임도 넘긴다. 버리는 것은 spas_core(can_drv_rx)가 한다 */
 		f->dlc = m.data_length_code > 8 ? 8 : m.data_length_code;
-		memcpy(f->data, m.data, f->dlc);
+		memset(f->data, 0, sizeof f->data);
+		if (!m.rtr) memcpy(f->data, m.data, f->dlc);
 		return true;
 	}
 	return false;

@@ -101,11 +101,13 @@ static uint8_t rx_accept(const hal_can_frame *f, uint16_t idx)
 	return 1;
 }
 
-void can_drv_rx(const hal_can_frame *f, bool rtr)
+void can_drv_rx(const hal_can_frame *f)
 {
-	if (rtr) return;                       /* IDR1 b4 */
+	/* FD:4711 은 IDR1 b4 를 먼저 본다. 표준 프레임에서는 RTR, 확장 프레임에서는 SRR(늘 1)이라
+	 * 원격 프레임과 확장 프레임은 모두 [3720] 을 쓰기 전에 버려진다. 다음 IDR1 & 18h(IDE) 확인은
+	 * 표준 데이터 프레임만 오므로 늘 통과한다. */
+	if (f->rtr || f->ext) return;
 	can_drv.rx_idx = CAN_NONE;
-	if (f->ext) return;                    /* IDR1 & 18h */
 	if (!comm_rx_accept()) return;         /* F9:911B */
 	uint16_t i;
 	for (i = 0; i < CAN_RX_N; i++)
@@ -201,9 +203,12 @@ void can_drv_poll(void)
 {
 	hal_can_state st = hal_can_status(NULL);
 	if (st == HAL_CAN_BUS_OFF && last_state != HAL_CAN_BUS_OFF) can_drv_error_isr();
+	/* 원본 CANCTL1 = 84h (FD:422C, 표 FD:7EAD | 80h): BORM = 0 이라 MSCAN 이 버스 오프에서 스스로 복구한다.
+	 * 통신 감시가 동작(3)이 아니어서 F9:881F 가 재초기화하지 않은 경우도 같은 결과가 되게 복구를 시작한다. */
+	if (hal_can_status(NULL) == HAL_CAN_BUS_OFF) hal_can_recover();
 	last_state = hal_can_status(NULL);
 	hal_can_frame f;
 	while (hal_can_recv(&f))
-		if (!(can_drv.ctl & 2)) can_drv_rx(&f, false);   /* init 모드면 MSCAN 이 받지 않는다. hal 에는 RTR 표시가 없다 */
+		if (!(can_drv.ctl & 2)) can_drv_rx(&f);   /* init 모드면 MSCAN 이 받지 않는다 */
 	if (can_drv.tx_busy != CAN_NONE && hw_free()) can_drv_tx_done(HW_BUF);
 }

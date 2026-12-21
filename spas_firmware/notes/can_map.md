@@ -209,7 +209,10 @@ F4:9F75 등이 E3 생성 함수(E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98)로 �
 | `can_comm.c/h` | F9:87A8–8928, FD:46FB·4B01·4B33 | 통신 감시: 시작·정지 요청, 버스 오프 뒤 재초기화, 송신 재허가 대기(5 또는 10번 감시), 45번 창 안 재발이면 이벤트 47 고장 |
 | `s12x_float.h` | FD:50B1·4E60 등 | 1F1 차속 float 순서 |
 | `spas_ext.h`, `spas_ext_stub.c` | F0 DEM, E0 사양, F5/F6 진단, F9 통신 감시, 상위 함수 | 아직 옮기지 않은 바깥 함수 경계. 대역은 호출 순서·인자를 기록한다 |
-| `can_ram_map.c/h`, `config/ram_map.csv` | | 원본 RAM 주소 ↔ C 변수 73항목 |
+| `can_ram_map.c/h`, `config/ram_map.csv` | | 원본 RAM 주소 ↔ C 변수 81항목 |
+| `sched.c/h` | (F9:8D28 대신) | 원본 스케줄러를 옮기기 전까지 쓰는 고정 주기 표. `spas.c` 가 감시 10 ms·slot7 20 ms·slot8 50 ms 를 돌린다 |
+
+예전 골격 `can_io.c/h`(ID 별 처리기 등록·송신)는 can_drv·can_net 과 겹쳐 지웠다. 그 시험(test_core 의 can_dispatch·can_send_recorded)은 test_vs_emu 의 수신 경로·RTR·송신 시각 시험과 겹쳐 지웠다.
 
 시험 `test/test_vs_emu` (원본 RAM 을 C 로 복사 → 같은 입력 → RAM·바깥 호출·송신 프레임 비교):
 
@@ -224,12 +227,17 @@ F4:9F75 등이 E3 생성 함수(E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98)로 �
 원본과 다른 점:
 
 1. 수신과 송신 완료를 ISR 대신 주 루프 `can_drv_poll` 에서 처리한다. 송신 완료는 hal 송신 대기 0 으로 판단한다.
-2. `hal_can_frame` 에 RTR 표시가 없어 RTR 프레임을 원본처럼 버리지 못한다(hal.h 에 rtr 를 넣으면 `can_drv_rx` 가 받는다).
+2. (해결) `hal_can_frame.rtr` 를 넣었다. hal_esp32 는 TWAI 의 rtr 를 그대로 넘기고, `can_drv_rx` 가 원본처럼 버린다. 원본 FD:4711 은 IDR1 b4 를 먼저 보는데, 이 비트가 표준 프레임에서는 RTR, 확장 프레임에서는 SRR(늘 1)이라 원격 프레임과 확장 프레임 모두 [3720] 을 쓰기 전에 버려진다. 시험 `test_rx_rtr`: 수신 ID 14개 × 표준 RTR·확장 데이터·확장 RTR·29비트 확장 RTR × DLC 4종 = 224 프레임을 실제 MSCAN IDR 배치로 넣어 원본과 같음, hal_pc 경로에서 RTR 버림·데이터 받음.
 3. 하드웨어만 다루는 부분은 뺐다: FD:422C MSCAN 초기화(hal_init), CANTIER·CANTBSEL, FD:4539 CANCTL1 상태 오류 보고, 빈 함수 F9:8850·884F.
 4. FD:4514 에 인덱스 ≥ 11 이 오면 원본은 오류 보고 뒤 표 밖을 읽으며 계속한다. C 는 오류 보고 뒤 0 을 돌려준다(원본에서 부르는 곳 없음).
 5. 원본은 시작 직후 틱 6 에 slot7·slot8 을 한 번 더 돌린다(390·505 한 번씩). 스케줄러(F9:8D28) 동작이라 스케줄러를 옮길 때 넣는다.
 6. hal_pc 는 송신 버퍼가 늘 비어 있어 "버퍼가 차서 실패" 경로(FD:45B5)는 비교하지 못했다.
 7. 버스 오프 감지: 원본은 오류 ISR(CANRFLG TSTAT=11, CSCIF)이다. C 는 `can_drv_poll` 이 hal 상태가 버스 오프로 바뀌는 순간을 본다. FD:422C 재초기화는 hal_can_recover 로 한다.
+   원본 CANCTL1 은 84h(FD:422C 가 표 FD:7EAD 값에 80h 를 OR)라 BORM = 0, 곧 MSCAN 이 버스 오프에서 스스로 복구한다. 통신 감시가 동작(3)이 아닐 때 난 버스 오프는 F9:881F 가 무시하므로, `can_drv_poll` 이 버스 오프를 보면 늘 hal_can_recover 를 부른다(ESP32 TWAI 는 스스로 복구하지 않는다). 시험: `test_bus_off_scenario` 에서 송신 재허가 대기(상태 4) 중 두 번째 버스 오프.
 8. FD:4B01 의 SLPAK 확인(오류 12)과 INITAK 대기, F8:808E/80B4 인터럽트 잠금 계수(3384–3386)는 하드웨어 일이라 뺐다. 정지(init 모드) 중 받은 프레임은 버린다.
-9. 상태 값이 2·3·4 밖이면 원본은 F4:AC9B 에서 제자리 루프를 돈다(워치독 리셋). C 는 `spas_hang` 대역을 부른다.
+9. 상태 값이 2·3·4 밖이면 원본은 F4:AC9B(`BRA *`)에서 제자리 루프를 돌고 COP 워치독이 리셋한다.
+   C 는 `spas_hang`(`lib/spas_core/spas_hang.c`)이 `for (;;)` 로 돌아오지 않는다. 주 루프(`src/main.c`)의 `hal_wdt_kick` 이 멈추므로 워치독이 리셋한다.
+   - 시험: `test_comm` 에서 상태 2·3·4 밖 감시 668번이 모두 `spas_hang` 으로 가서 돌아오지 않았다(시험만 `ext_stub_hang_escape` 로 longjmp 해 빠져나옴).
+   - **ESP32 는 아직 리셋되지 않는다.** `sdkconfig.esp32` 에 `# CONFIG_ESP_TASK_WDT_PANIC is not set` 이라 태스크 워치독이 1초마다 경고만 찍고 멈춘 채로 있다. `sdkconfig.defaults` 에 `CONFIG_ESP_TASK_WDT_PANIC=y` 가 있어야 원본처럼 리셋된다(esp32 빌드 세션에서 처리).
+   - 원본 COP 시간(리셋까지 걸리는 시간)은 확인하지 않았다. 지금 ESP32 설정은 1 초다.
 10. 아직 대역인 것: 메시지 누락 판정(F0 DEM), F4:A604(slot13 설정 시작), F4:A32E, 감시 슬롯의 진단 타이머 F6:9688·서비스 F5:BB53.
