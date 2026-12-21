@@ -1,3 +1,4 @@
+#include "../DiagnosticStudy/diagnostic.h"
 #include "can_core.h"
 #include "../Gear/spas_gear.h"
 #include "../StockStudy2/spas_more.h"
@@ -10,7 +11,8 @@ static W be(const B *q){return (W)(q[0]*256u+q[1]);}
 static void put(B *q,unsigned v){q[0]=(B)(v>>8);q[1]=(B)v;}
 #define R(i) be(m+(i))
 #define S(i,v) put(m+(i),(v))
-#define LOG(id,v) (*t++=(W)(((id)<<8)|(B)(v)))
+#define LOG(id,v) do{W event_value=(W)(((id)<<8)|(B)(v)); *t++=event_value; \
+    if(hook && hook(ctx,0xf0bc28,event_value)<0)return -1;}while(0)
 int spas_xirq_snapshot(B *m,W *t);
 
 /* FD:422C, configuration 0. Model the two hardware acknowledgements as
@@ -27,7 +29,7 @@ static void configure(B *m){
     m[deferred?0x3724:0x145]=0xc5;
 }
 /* FD:7E56 callbacks (table in FD). t records the boundary to diagnostics. */
-static void consume(B *m,unsigned i,W *t){
+static int consume(B *m,unsigned i,W *t,SpasCanEvent hook,void *ctx){
     unsigned x,y;
     switch(i){
     case 2:case 7:{
@@ -51,7 +53,9 @@ static void consume(B *m,unsigned i,W *t){
             (v[4]&48)==48 || (v[4]&192)==192);break;}
     case 6:m[0x2a4b]=(m[0x367a]>>2)&7;break;
     case 8:if(m[0x1179]!=255)++m[0x1179];break;
-    case 9:LOG(0x55,mdps_frame(m+0x36cc,m+0x2a82,m+0x2a5e,m[0x44]));break;
+    case 9: /* RX 914 (0x392), F4:AB20. Payload health is separate from RXF. */
+        LOG(0x55,mdps_frame(m+0x36cc,m+0x2a82,m+0x2a5e,m[0x44]));
+        break;
     case 10:{
         B sum=0;
         for(unsigned k=0;k<7;k++)sum^=m[0x36bc+k];
@@ -80,10 +84,11 @@ static void consume(B *m,unsigned i,W *t){
         LOG(0x5d,m[0x3693]>>7);if(!(m[0x3693]&128))LOG(0x4d,0);
         break;
     }
+    return 0;
 }
 /* FD:4711,4798,482D. RXF is acknowledged before callback execution.
    Model the last write to W1C locations, not the next hardware read. */
-static int receive(B *m,B accept,W *t){
+static int receive(B *m,B accept,W *t,SpasCanEvent hook,void *ctx){
     static const B gate[14]={0,0,0x4a,0x4c,0,0x4e,0,0x52,0,0x54,0x56,0x5a,0x58,0x5c};
     unsigned i=0;
     if(m[0x161]&16)goto drop;
@@ -101,6 +106,11 @@ static int receive(B *m,B accept,W *t){
     }
     if(i<2){
         S(0x3732,i);*t++=R(0x7e1e +4*i);
+        if(hook){
+            int reply=hook(ctx,i?0xf692ef:0xf69a74,0x371a);
+            if(reply<0)return reply;
+            accept=(B)reply;
+        }
         if(!accept)goto drop;
     }
     if(dst){
@@ -109,7 +119,7 @@ static int receive(B *m,B accept,W *t){
     }
     m[0x144]=1;
     m[0x372e +m[0x7e8e +i]]|=m[0x7e9c+i];
-    consume(m,i,t);
+    if(consume(m,i,t,hook,ctx)<0)return -1;
     return (int)i+1;
 drop:
     m[0x144]=1;return 0;
@@ -139,7 +149,7 @@ static int request(B *m,unsigned i){
     if(!(m[0x146]&2))return 0;
     S(0x3728,i);return load_box(m,1,i);
 }
-static int complete(B *m,unsigned box,W *t){
+static int complete(B *m,unsigned box,W *t,SpasCanEvent hook,void *ctx){
     if(box==255){m[0x14a]=(B)(~m[0x14a]&6);return 0;}
     if(box!=1 && box!=2)return -1;
     unsigned slot=0x3728+2*(box-1),i=R(slot),mask=m[0x7ef5+box];
@@ -149,7 +159,7 @@ static int complete(B *m,unsigned box,W *t){
         if(i!=65534){
             if(i>=11)return -1;
             m[0x3730+m[0x7dc2+i]]|=m[0x7dcd+i];
-            if(!i)*t++=0x98b3;
+            if(!i){*t++=0x98b3;if(hook){int rc=hook(ctx,0xf698b3,0);if(rc<0)return rc;}}
             else LOG(0x47,0);
         }
         unsigned pending=R(0x3718);
@@ -162,6 +172,39 @@ static int complete(B *m,unsigned box,W *t){
         }else S(slot,65535);
     }
     m[0x14a]=(B)(~m[0x14a]&6);return 0;
+}
+int spas_core_event(B *m,unsigned entry,unsigned arg,W *trace,SpasCanEvent hook,void *ctx){
+    if(!m||!trace||!hook)return -1;
+    memset(trace,0,8*sizeof *trace);
+    if(entry==0x4711)return receive(m,0,trace,hook,ctx);
+    if(entry==0x4872)return complete(m,arg,trace,hook,ctx);
+    return -1;
+}
+/* F9:A99A after A861 updates its input flags. This is a scheduled
+   operation (slot 1), not a side effect of receiving a single 914 frame.
+   Record whether A610 ran on this cycle. */
+static int mode_914_to_912(B *m,W *trace){
+    evaluate_cycle_from_ram(m);
+    if(m[0x1333]==6)trace[0]=0xa610;
+    return 0;
+}
+/* F4:9E88. F9:A69F selects status, A6E5 selects sample, A68F mode.
+   The request result is exposed by this model for inspection. */
+static int publish_912(B *m,W normal_sample){
+    B mode=test_flag(m),status=profile_status_nibble(m,m[0x35ad]);
+    W sample=angle_source(m[0x1332],normal_sample,R(0x1334));
+    tx_fields(m+0x36d4,m+0x2a8d,status,mode,sample,0);
+    int result=request(m,10); /* 7D54[10] = 0x390 << 5 */
+    if(result==1)++m[0x2a8d];
+    return result;
+}
+int spas_tx_912(B *m,size_t size){
+    if(!m || size!=65536)return -1;
+    return publish_912(m,R(0xbb48));
+}
+int spas_rx_914(B *m,size_t size,W t[8]){
+    if(!m || size!=65536 || !t || (R(0x160)&0xffe0)!=(914u<<5))return -1;
+    return spas_core(m,size,0x4207,0,0,t);
 }
 int spas_core(B *m,size_t size,unsigned entry,unsigned arg,B accept,W t[8]){
     if(!m || size!=65536 || !t)return -1;
@@ -180,15 +223,12 @@ int spas_core(B *m,size_t size,unsigned entry,unsigned arg,B accept,W t[8]){
         if((v&12)==8 || (v&48)==32)return s|32;
         if((v&12)==4 || (v&48)==16)return s|16;
         return s&1;}
-    case 0x9e88:{
-        static const B remap[10]={3,3,3,3,4,5,5,3,6,7};
-        B k=m[0x1333],mode=(m[0x1332]>>2)&1;
-        B status=mode?(k<10?remap[k]:3):m[0x35ad];
-        W sample=mode?(W)(10u*R(0x1334)):(W)arg;
-        tx_fields(m+0x36d4,m+0x2a8d,status,mode,sample,0);
-        int result=request(m,10);
-        if(result==1)++m[0x2a8d];
-        return result;}
+    case 0x9e88:return publish_912(m,(W)arg); /* compatibility: explicit sample */
+    case 0x82e8:S(0xbb48,R(0x33f4));return 0; /* F8:9413, then GSTD */
+    case 0x82f9:return R(0xbb48);
+    case 0x969a:return feedback(m[0x2a87],R(0x2a88),R(0x359d),m[0xbb72],(B)arg);
+    case 0xa610:return profile_step(m);
+    case 0xa99a:return mode_914_to_912(m,t);
     case 0xa623:return request(m,9);
     case 0x9333:{
         /* F9:9333 with the setup parameters seen at E5:8042. */
@@ -213,8 +253,8 @@ int spas_core(B *m,size_t size,unsigned entry,unsigned arg,B accept,W t[8]){
         return 0;
     case 0x4514:return request(m,arg);
     case 0x420e:arg=m[0x7ef8+(m[0x146]&m[0x147]&6)]; /* fall through */
-    case 0x4872:return complete(m,arg,t);
-    case 0x4207:case 0x4711:return receive(m,accept,t);
+    case 0x4872:return complete(m,arg,t,NULL,NULL);
+    case 0x4207:case 0x4711:return receive(m,accept,t,NULL,NULL);
     case 0x4227:case 0x46fb:
         if((m[0x144]&0x4c)==0x4c && m[0x351f]==3){
             m[0x3716]&=254;S(0x3718,0);configure(m);m[0x3519]=1;

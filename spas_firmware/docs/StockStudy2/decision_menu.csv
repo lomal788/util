@@ -1,0 +1,9 @@
+file,ID,frame,sender,receivers,dbc_DLC,field,start,width,RX_handler,TX_DLC
+hyundai_2015_ccan.dbc,4F1,CLU11,CLU,BCM,4,CF_Clu_CluInfo,24,1,F4:AAD1,
+hyundai_2015_ccan.dbc,390,SPAS11,SPAS,"CGW,CLU",7,CF_Spas_PasVol,48,3,,8
+hyundai_2015_ccan.dbc,515,CLU14,CLU,BCM,8,CF_Clu_PasSpkrLvNValueSet,53,3,,
+hyundai_2015_ccan.dbc,410,CGW_USM1,BCM,CLU,8,CF_Gway_PasSpkrLvRValue,40,3,,
+hyundai_can.dbc,4F1,CLU11,CLU,BCM,4,CF_Clu_CluInfo,24,1,F4:AAD1,
+hyundai_can.dbc,390,SPAS11,SPAS,"CGW,CLU",7,CF_Spas_PasVol,48,3,,8
+hyundai_can.dbc,515,CLU14,CLU,BCM,8,CF_Clu_PasSpkrLvNValueSet,53,3,,
+hyundai_can.dbc,410,CGW_USM1,BCM,CLU,8,CF_Gway_PasSpkrLvRValue,40,3,,

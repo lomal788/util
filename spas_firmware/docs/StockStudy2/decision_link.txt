@@ -1,0 +1,32 @@
+PASS P-Flash.bin 393216 bytes, working copy = archive = pass1 = pass2
+PASS D-Flash.bin 32768 bytes, working copy = archive = pass1 = pass2
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.25
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+spas_gear.c
+stock_model.c
+spas_more.c
+flow.c
+choices.c
+search.c
+odometry.c
+diagnostic.c
+sensor_display.c
+spas_dflash.c
+boot.c
+capture.c
+can_core.c
+ultrasound.c
+check_model.c
+코드를 생성하고 있습니다...
+PASS D-Flash 32768 bytes and two 1034-byte copies of calibration 0
+PASS calibration load, odometry, gear, speed and diagnostic samples
+PASS channel 8 C1374 and display level 3 -> 7
+PASS reset, application RAM, CAN vector, dispatch and ROM scan
+PASS RX 914 (392), state, control word handoff, TX 912 (390)
+PASS 33F4 from RAM and A610 interpolation, final point and exit
+PASS CAN init, TX 390, RX 4B1 and XIRQ -> ECT -> echo router
+PASS switch event, selection and parking/MDPS entry
+PASS local profile producer through A610 endpoint
+PASS offline model, Windows x64

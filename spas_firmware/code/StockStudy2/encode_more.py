@@ -56,6 +56,11 @@ opmap(simple,'comx coma comb inx std.pre','1841 41 51 08 6cae')
 opmap(idx,'sbcx.s cpcx.s ldaa.s','18a2 18ae a6')
 opmap(branches,'tbeq.y dbne.y ibne.d','0446 0426 04a4')
 opmap(simple,'movw.dx.dy movw.revinc','1802e6ee 18023171')
+opmap(ext,'cpcx.i','188e')
+opmap(simple,'rolx tfr.x.y ldd.dy ldd.xr0 movw.xr0.yr0 movw.sp.xr0',
+             '1845 b756 ecee ec00 18020040 18028000')
+opmap(ext,'clrw.si addd.si','1869f3 e3f3')
+opmap(idx,'cpcy.s','18ad')
 def emit(pc,m,v):
     if m=='leax.x': return bytes.fromhex('1ae2')+u16(*v)
     if m=='movw.yr.s':return bytes.fromhex('1802')+yoff(v[0])+sp(v[1])
@@ -115,7 +120,8 @@ def emit(pc,m,v):
 
 def assemble():
     blocks=[]
-    for line in Path(__file__).with_name('more.s12').read_text(encoding='utf8').splitlines():
+    for line in (line for name in ('more.s12','targets.s12')
+                 for line in Path(__file__).with_name(name).read_text(encoding='utf8').splitlines()):
         fields=line.partition('#')[0].split()
         if not fields: continue
         if fields[0]=='@':
@@ -125,5 +131,13 @@ def assemble():
             data=emit(pc,fields[0],[int(s,16) for s in fields[1:]])
             blocks[-1][3].extend(data)
             pc+=len(data)
-    return blocks
+    import runpy
+    flow=runpy.run_path(str(Path(__file__).with_name("flow_encode.py")))
+    base=blocks+flow["blocks"]()+flow["blocks"]("choices.s12")+flow["blocks"]("source.s12")+flow["blocks"]("origin.s12")
+    # Some helpers already have a listing in the older notation. Compare both encodings.
+    for pg,pc,tag,data in flow["blocks"]("decision.s12")+flow["blocks"]("peripheral.s12")+flow["blocks"]("followup.s12"):
+        old=next((v[pc-a:pc-a+len(data)] for g,a,_,v in base if g==pg and a<=pc<a+len(v)),None)
+        if old is None:base.append((pg,pc,tag,data))
+        elif old!=data:raise ValueError('inconsistent helper '+tag)
+    return base
 

@@ -45,10 +45,40 @@ void refresh_inputs(U8 *m,U16 health_bits,U8 interlock){
     if(m[0x2a61]==1)f|=WHEEL_STABLE;
     m[FLAGS]=f;
 }
-/* F9:A8A4 and A948. 2A8C is a stable sample for one iteration.
- * The separate F9:A610 profile generator is replaced with a captured result.
- * No profile points, angle commands or output packets are generated here. */
-void evaluate_cycle(U8 *m,U16 sampled_value) {
+static U16 word_at(const U8 *m,unsigned i){return (U16)(m[i]*256u+m[i+1]);}
+static int signed_word(U16 u){return (int)(u^32768u)-32768;}
+static int clamp_word(int x){return x>32767?32767:x< -32768?-32768:x;}
+
+/* F7:A07F. Signed comparisons and saturating subtractions precede
+   32-bit multiplication. F7:9B3E rounds halves away from zero. */
+static int interpolate(int t,int x0,int x1,int y0,int y1){
+    if(x1<=x0 || t<=x0)return y0;
+    int dx=clamp_word(x1-x0);
+    int p=clamp_word(t-x0)*clamp_word(y1-y0);
+    int q=(p+(p<0?-(dx/2):dx/2))/dx;
+    return clamp_word(y0+clamp_word(q));
+}
+
+/* F9:A610. The interpolation uses signed words, while the subsequent
+   BHI checks the original unsigned time. Read the full RAM snapshot
+   even for a noncanonical index, as the ROM does. */
+U16 profile_step(U8 *m){
+    if(m[FLAGS]&END)return 0;
+    unsigned i=0x35ccu+4u*m[0x35ca];
+    U16 t=word_at(m,0x35c6),end=word_at(m,i+4);
+    int sample=interpolate(signed_word(t),signed_word(word_at(m,i)),
+                           signed_word(end),signed_word(word_at(m,i+2)),
+                           signed_word(word_at(m,i+6)));
+    if(end<=t){
+        ++m[0x35ca];
+        if((int)m[0x35cb]-1<=m[0x35ca])m[FLAGS]|=END;
+    }
+    put(m,0x35c6,(U16)(t+20u));
+    return (U16)sample;
+}
+
+/* F9:A8A4 and A948. 2A8C is stable over the two reads in one step. */
+static void transition(U8 *m,U16 sampled_value,int from_ram) {
     U8 f=m[FLAGS],s=m[STATE],feedback=m[0x2a8c];
     if(f&FAULT)s=1;
     else if(feedback==6)s=8;
@@ -68,12 +98,17 @@ void evaluate_cycle(U8 *m,U16 sampled_value) {
         case 0: case 1: case 8: case 9:
             f&=(U8)~(END|PENDING|ALT);put(m,SAMPLE,0);break;
         case 2: f&=(U8)~ALT;break;
-        case 6: f|=ALT;put(m,SAMPLE,sampled_value);break;
+        case 6:
+            m[FLAGS]=f|ALT;
+            put(m,SAMPLE,from_ram?profile_step(m):sampled_value);
+            return;
         case 3: case 4: case 5: case 7:f|=ALT;break;
-        default:break;
+        default:f&=(U8)~(ALT|PENDING);break; /* F9:A991, state >= 10 */
     }
     m[FLAGS]=f;
 }
+void evaluate_cycle(U8 *m,U16 sampled_value){transition(m,sampled_value,0);}
+void evaluate_cycle_from_ram(U8 *m){transition(m,0,1);}
 static void first_error(U8 *m,U8 code) {
     if(!m[ERROR])m[ERROR]=code;
 }

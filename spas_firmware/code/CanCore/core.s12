@@ -3050,3 +3050,182 @@ CFE0 andcc 7F
 CFE2 stop
 CFE4 bra CFE4
 CFE6 rti
+
+@ F782E8 save_output_tail
+82E8 call 9413 F8
+82EC gstd BB48
+82F0 leas F0 32
+82F3 rtc
+
+@ F89413 output_word
+9413 ldd 33F4
+9416 rtc
+
+@ F782F9 tx912_sample
+82F9 gldd BB48
+82FD rtc
+
+@ F9969A feedback914
+969A pshb
+969B leas 9B
+969D leax 84
+969F pshx
+96A0 tfr 74
+96A2 addd.i 04
+96A5 call A276 F4
+96A9 leas 82
+96AB movw.xx 82 80
+96AF ldab.x 84
+96B1 beq 96B6
+96B3 negw.x 80
+96B6 gldab BB72
+96BA bne 96C3
+96BC ldd.x 80
+96BE subd 359D
+96C1 std.x 80
+96C3 ldab.x 85
+96C5 bne 96D2
+96C7 ldd.x 80
+96C9 ldy.i 03
+96CC emul
+96CD ldx.i 14
+96D0 bra 96DF
+96D2 cmpb.i 02
+96D4 bne 96E3
+96D6 ldd.x 80
+96D8 ldy.i 03
+96DB emul
+96DC ldx.i 02
+96DF idivs
+96E1 stx.x 80
+96E3 ldd.x 80
+96E5 leas 86
+96E7 rtc
+
+@ F4A272 status914
+A272 ldab 2A8C
+A275 rtc
+
+@ F4A276 magnitude914
+A276 pshd
+A277 ldd 2A88
+A27A std.x F3 00
+A27E ldab 2A87
+A281 stab.x F3 05
+A285 puly
+A286 rtc
+
+@ F9A8A4 state_inputs
+A8A4 brclr 1332 01 A8AE
+A8A9 ldab.i 01
+A8AB jmp A935
+A8AE call A272 F4
+A8B2 cmpb.i 06
+A8B4 bne A8BA
+A8B6 ldab.i 08
+A8B8 bra A935
+A8BA call A272 F4
+A8BE cmpb.i 07
+A8C0 bne A8C6
+A8C2 ldab.i 09
+A8C4 bra A935
+A8C6 ldab 1333
+A8C9 clra
+A8CA cmpb.i 0A
+A8CC bhs A8E5
+A8CE lsld
+A8CF jmp.x FF
+
+@ F9A8D1 state_vectors
+A8D1 vector A8E6
+A8D3 vector A8EF
+A8D5 vector A908
+A8D7 vector A911
+A8D9 vector A91F
+A8DB vector A92B
+A8DD vector A939
+A8DF vector A947
+A8E1 vector A8EF
+A8E3 vector A8EF
+
+@ F9A8E5 state_actions
+A8E5 rtc
+A8E6 brclr 1332 02 A8E5
+A8EB ldab.i 02
+A8ED bra A935
+A8EF call A272 F4
+A8F3 cmpb.i 06
+A8F5 beq A8E5
+A8F7 call A272 F4
+A8FB cmpb.i 07
+A8FD beq A8E5
+A8FF brset 1332 01 A8E5
+A904 clr 1333
+A907 rtc
+A908 brclr 1332 20 A8E5
+A90D ldab.i 03
+A90F bra A935
+A911 brclr 1332 08 A8E5
+A916 brset 1332 10 A8E5
+A91B ldab.i 04
+A91D bra A935
+A91F call A272 F4
+A923 cmpb.i 04
+A925 bne A8E5
+A927 ldab.i 05
+A929 bra A935
+A92B call A272 F4
+A92F cmpb.i 05
+A931 bne A8E5
+A933 ldab.i 06
+A935 stab 1333
+A938 rtc
+A939 brclr 1332 40 A8E5
+A93E ldab.i 07
+A940 stab 1333
+A943 bclr 1332 20
+A947 rtc
+
+@ F9A948 mode_select
+A948 ldab 1333
+A94B clra
+A94C cmpb.i 0A
+A94E bhs A991
+A950 lsld
+A951 jmp.x FF
+
+@ F9A953 mode_vectors
+A953 vector A967
+A955 vector A970
+A957 vector A979
+A959 vector A97E
+A95B vector A97E
+A95D vector A97E
+A95F vector A980
+A961 vector A98C
+A963 vector A970
+A965 vector A970
+
+@ F9A967 mode_update
+A967 bclr 1332 64
+A96B clrw 1334
+A96F rtc
+A970 bclr 1332 64
+A974 clrw 1334
+A978 rtc
+A979 bclr 1332 04
+A97D rtc
+A97E bra A98C
+A980 bset 1332 04
+A984 call A610 F9
+A988 std 1334
+A98B rtc
+A98C bset 1332 04
+A990 rtc
+A991 bclr 1332 24
+A995 rtc
+
+@ F9A99A scheduled_state_tail
+A99A call A8A4 F9
+A99E call A948 F9
+A9A2 rtc

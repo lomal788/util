@@ -1,18 +1,32 @@
 # K3 YD SPAS 96880-A7000 · 2차 복원
 
+[후보 636바이트·초음파 진단·설정 저장](followup.md) · [최종 시험](followup_extended.txt) · [진단 주소 대조](followup_bytes.csv) · [설정 기록](mode_journal.csv)
+
+[후보 하위 분기와 계기판·타이머·플래시](peripheral.md) · [최종 비교](peripheral_final.txt) · [새 구간](peripheral_bytes.csv) · [미실행 주소](peripheral_unseen.csv)
+
+[후속 후보 채택·센서 판정·초기 복구·메뉴](decision.md) · [신규 65구간](decision_bytes.csv) · [379개 키](decision_index.csv) · [전체 검증](decision_full.txt)
+
 대상은 MC9S12XEQ384, 0M12S, SPAS HKM V2.51.10 백업이다. PC에서 ROM과 C 모델을 대조했다. 차량이나 ECU에 연결하지 않았다.
+
+[설정 수신과 저장, 최초 경로 생성](source.md) · [신규 118구간](source_bytes.csv) · [저장 기록](source_history.csv) · [통합 확인](source_full.txt)
+
+[경로 후보·1103·두 기준점 생성](choices.md) · [계기판 통신과 D-Flash 설정](cluster_config.md) · [세 구간 검증](choices_focus.csv) · [전체 결과](verification.txt)
+
+[버튼·경로 생성·MDPS와 종료 흐름](flow.md) · [연속 시험 366주기](flow_trace.csv) · [추가 44구간](flow_bytes.csv)
+
+[33F4와 A610 후속 분석](33F4_A610.md) · [추가 구간별 바이트 비교](target_bytes.csv)
 
 ## 무엇이 일치했나
 
 | 검증 대상 | 결과 | 해석 |
 |---|---|---|
 | P · D 입력 | 각각 393,216 / 32,768바이트 | 분석 복사본과 E 드라이브 백업의 SHA-256이 동일 |
-| more.s12를 재인코딩한 결과 | 83구간, 5,519바이트, 차이 0 | 구간별 위치와 SHA-256은 regions.csv |
+| more.s12, targets.s12, flow.s12, choices.s12, source.s12를 재인코딩한 결과 | 350구간, 46,870바이트, 차이 0 | 구간별 위치와 SHA-256은 regions.csv |
 | 이전 StockStudy의 재조립 파일 재대조 | 49구간, 3,817바이트, 차이 0 | 신규와 중복 없음 |
-| 합계 | 132구간, 9,336바이트, P의 2.37% | 나머지 383,880바이트는 이 재조립 대조 범위 밖 |
-| PC C11 함수와 P 원본 명령 부분 실행 | 33,503건 통과 | 이번 버전의 비교 횟수만 포함. 분기 커버리지 수치가 아님 |
+| 합계 | 399구간, 50,687바이트, P의 12.89% | 나머지 342,529바이트는 이 재조립 대조 범위 밖 |
+| PC C11 함수와 P 원본 명령 부분 실행 | 54,445건 통과 | 이번 버전의 비교 횟수만 포함. 분기 커버리지 수치가 아님 |
 
-**C를 HCS12X용으로 빌드해 원본과 동일한 전체 이미지를 얻었다는 뜻은 아니다.** 명령어 일치는 수동 전사한 명령어·분기표·표식에 한한다. fragments.bin에는 비교한 조각만 들어 있다. 누락된 주소를 원본으로 채우지 않았다. 플래시 기록용 파일이 아니다. D는 입력 해시를 검사했다. 앞선 D 보정 사본 대조는 StockStudy를 참고한다.
+**C를 HCS12X용으로 빌드해 원본과 동일한 전체 이미지를 얻었다는 뜻은 아니다.** 명령어 일치는 목록에 고정한 명령어·분기표·표식에 한한다. fragments.bin에는 비교한 조각만 들어 있다. 누락된 주소를 원본으로 채우지 않았다. 플래시 기록용 파일이 아니다. D는 입력 해시, 설정·보정 검사값 38건과 설정 기록 68개 슬롯을 검사했다. 앞선 D 보정 사본 대조는 StockStudy를 참고한다.
 
 ## 1. 주차 공간과 경로의 좌표
 
@@ -80,14 +94,14 @@ F7:809A가 [11F6]+04D6과 +0522의 38워드를 각각 2F5E와 2F12로 옮긴다.
 
 ## 5. 재실행과 한계
 
-Analysis 아래 StockStudy2와 input을 나란히 두고 input에 P-Flash.bin, D-Flash.bin을 둔다. StockStudy가 있으면 이전 조각도 다시 대조한다. Windows x64, Visual Studio 2022 Build Tools, Python 3.10 이상 환경에서 StockStudy2 폴더의 다음 명령을 실행한다.
+code 아래 StockStudy2와 input을 나란히 두고 input에 P-Flash.bin, D-Flash.bin을 둔다. StockStudy가 있으면 이전 조각도 다시 대조한다. Windows x64, Visual Studio 2022 Build Tools, Python 3.10 이상 환경에서 StockStudy2 폴더의 다음 명령을 실행한다.
 
 ```powershell
 .\verify.ps1
 ```
 
-- spas_more.c와 .h는 오프라인 모델이다. more.s12와 encode_more.py는 ROM을 입력받지 않고 지정된 명령을 재인코딩한다. marker a7은 00 A7의 위치 기록이다.
+- spas_more.c와 .h는 오프라인 모델이다. more.s12, targets.s12와 encode_more.py는 ROM을 입력받지 않고 지정된 명령을 재인코딩한다. marker a7은 00 A7의 위치 기록이다.
 - machine.py는 P 복사본을 직접 읽는 제한된 명령 해석기다. 32비트 곱셈·나눗셈·나머지·부호 비교와 제곱근 등 일부 라이브러리 호출은 동작 모델을 사용했다. 전역 메모리는 각 검사에서 한 배열로 단순화했다. 참고한 [CPU12 계열 명령표](https://github.com/RTEMS/sourceware-mirror-binutils-gdb/blob/master/opcodes/m68hc11-opc.c)와 수동 해석에 공통 오류가 남을 수 있다.
-- verify_more.py가 MSVC C11 DLL과 비교한다. 무작위 입력은 고정 시드다. 합성 보정표 640건, 원본 레코드 9개로 초기화한 제어 계산 648건, 추가로 392 수신 → F7:81B6 → 390 버퍼 288건을 검사했다. 연계 검사는 126바이트의 선택된 RAM과 버퍼를 대조한다. 입력 버퍼와 위치·속도·기준점은 모의 값이다. 외부 상태·방향·다른 계열 기준값·통신 서비스 등 일부 호출은 지정한 반환값으로 대체한다. 호출 순서 전체, 주기, 인터럽트, 실제 버스 파형, 차량 동작은 검증 대상 밖이다.
+- verify_more.py가 MSVC C11 DLL과 비교한다. 무작위 입력은 고정 시드다. 합성 보정표 640건, 원본 레코드 9개로 초기화한 제어 계산 648건, 추가로 392 수신 → F7:81B6 → 390 버퍼 288건을 검사했다. 연계 검사는 126바이트의 선택된 RAM과 버퍼를 대조한다. 입력 버퍼와 위치·속도·기준점은 모의 값이다. 외부 상태·방향·다른 계열 기준값·통신 서비스 등 일부 호출은 지정한 반환값으로 대체한다. 추가한 1,746건은 F7:81B6부터 실제 입력 조회 함수를 실행한다. 호출 순서 전체, 주기, 인터럽트, 실제 버스 파형, 차량 동작은 검증 대상 밖이다.
 - verification.txt, regions.csv, control_tables.csv는 실행 결과다. 실패하면 종료 코드와 첫 불일치 위치를 우선 확인한다. 물리적 거리나 UI 명칭은 해시 일치만으로 확정할 수 없다.
 

@@ -1,0 +1,33 @@
+# Re-encoded disassembly. Hexadecimal indexed postbytes. See flow_encode.py.
+
+@ f5 aad0 fault66
+clr.x 82  # aad0
+ldab.i 01  # aad2
+stab.x 81  # aad4
+clrb  # aad6
+stab.x 80  # aad7
+call bf44 f6  # aad9
+clra  # aadd
+cmpb.i 06  # aade
+bhs aaf1  # aae0
+lsld  # aae2
+jmp.dpc  # aae3
+targets aaf5 aaf7 aafd aafd aafd aaf7  # aae5
+marker a7  # aaf1
+clr.x 81  # aaf3
+bra aaff  # aaf5
+ldab.i 01  # aaf7
+stab.x 82  # aaf9
+bra aaff  # aafb
+clr.x 81  # aafd
+inc.x 80  # aaff
+ldab.x 80  # ab01
+cmpb.i 06  # ab03
+blo aad9  # ab05
+ldab.x 81  # ab07
+beq ab16  # ab09
+ldab.x 82  # ab0b
+pshb  # ab0d
+ldab.i 42  # ab0e
+call bc28 f0  # ab10
+leas 81  # ab14

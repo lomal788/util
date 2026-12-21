@@ -37,4 +37,9 @@ U16 selection_event(U8 *m);
 void display_fields(U8 *m,U8 code);
 U16 load_record(U8 *m,const U8 *rom,U8 id);
 U16 control_cycle(U8 *m,const U8 *rom,U8 enabled,U8 direction,U16 alt,U8 alt_flag);
+/* Mutable 64 KiB snapshot, read-only 384 KiB image. No device access.
+   1 copy feedback, 2 hold, 3 reference, 4 tracking, 5 initialized,
+   6 configuration unavailable, 0 unsupported marker or invalid pointer. */
+U16 control_from_ram(U8 *m,const U8 *rom);
+int route_lookup(const U8 *m,int x);
 #endif

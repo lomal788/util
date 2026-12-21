@@ -1,0 +1,39 @@
+Running CanCore
+ROM mnemonic reassembly 92 blocks 7183 bytes
+PASS 14086 C vs ROM snapshot comparisons, counts by PC {'41F9': 8, '422C': 8, '4445': 9, '4227': 256, '4207': 1792, '4711': 2048, '4514': 357, '44B3': 352, '4872': 2048, '420E': 36, 'CFC3': 2, 'CFD5': 2, 'C000': 2048, '4A47': 512, '4A13': 256, '4A2B': 256, '4A43': 256, '49FB': 256, '49E7': 256, '9333': 256, '9E88': 2048, 'A623': 1024}
+PASS 672 E5:89C2 echo router snapshots; calls and arguments {'83b6': 960, '85ef': 345, '8cb2': 214, '8d03': 212, '8d55': 215, '8da7': 212}
+PASS 912/914 12032 additional comparisons {'FD:4207': 640, 'F9:969A': 1536, 'F9:A99A': 9344, 'F7:82E8': 128, 'F7:82F9': 128, 'F4:9E88': 128, 'FD:420E': 128}
+PASS 33F4/A610 5557 comparisons {'F9:A610': 4096, 'F9:A99A': 300, 'F7:81B6': 297, 'FD:4207': 288, 'F4:9E88': 288, 'FD:420E': 288}
+PASS structured C 3191 RAM/termination comparisons
+PASS diagnostic routes through BBC7 25 service rows 103 subrows 5 DTC callbacks
+PASS 5 pending paths through F6:895E
+PASS transition 1536 and prefix 310 structured comparisons
+PASS services25.csv 25 listed blocks 2097 bytes 1882 hit
+PASS subservices103.csv 103 listed blocks 2869 bytes 2867 hit
+PASS before additional event tests 535 / 634 (includes B464)
+PASS frozen 634 bytes 569 entry hit 65 remaining
+PASS 5700 isolated comparisons on 634+12+12 bytes
+PASS isolated 3988 vectors on 2349 previously unseen bytes
+PASS baseline 2284 of 2349 reached from entries, 65 isolated only
+PASS IRQ 64 controller paths, synthetic timestamps only
+PASS network 711 blocks 40670 bytes reassembled 36606 executed opcode+operand bytes 4064 other incl. tables
+PASS network comparisons 13119 rx 861 fast 206 slow 626 done 624 slot 54
+CanCore PASS 47048 unique ROM bytes
+SHA256 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+1459 regions 142652 bytes before dedup
+모듈 내용 재조립 일치 비교 시험에서 실행 모듈 내 교집합 모듈 내 합집합 앞 모듈과 합집합 중복 신규
+Gear 변속 및 진행 방향 0 1149 0 1149 0 1149
+StockStudy 센서·공간·버튼·표시 3817 3429 3270 3976 0 3976
+StockStudy2 조향·CAN·기하 계산 84066 66445 65415 85096 856 84240
+StockStudy3 공간 탐색·차속 필터 0 3641 0 3641 1070 2571
+StockStudy4 휠 펄스·위치 적분 1177 4294 1157 4314 420 3894
+DiagnosticStudy 진단 시험 상태 586 1040 508 1118 78 1040
+SensorMap 센서 DTC·거리 표시 287 1097 287 1097 206 891
+Boot 부팅·인터럽트·스케줄러 4866 4614 4614 4866 8 4858
+CanCore CAN 송수신·XIRQ·PLL 47767 47048 42981 51834 12775 39059
+중복 제외 합계  134453 119857 112632 141678 15413 141678
+image 393216 padding estimate 69167 remaining 324049
+assembled 134453 34.1932% total / 41.4916% excluding estimated padding
+test 119857 30.4812% total / 36.9873% excluding estimated padding
+both 112632 28.6438% total / 34.7577% excluding estimated padding
+union 141678 36.0306% total / 43.7212% excluding estimated padding

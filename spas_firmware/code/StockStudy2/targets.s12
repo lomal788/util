@@ -1,0 +1,600 @@
+# Supplemental CPU12X mnemonic transcription. All constants hexadecimal.
+@ f9 a610 profile_step
+leas -4
+clrw.s 2
+brset 1332 40 a68a
+ldab 35ca
+clra
+lsld
+lsld
+tfr.d.y
+ldd.y 35d2
+pshd
+ldab 35ca
+clra
+lsld
+lsld
+tfr.d.y
+ldd.y 35ce
+pshd
+ldab 35ca
+clra
+lsld
+lsld
+tfr.d.y
+ldd.y 35d0
+pshd
+ldab 35ca
+clra
+lsld
+lsld
+tfr.d.y
+ldd.y 35cc
+pshd
+ldd 35c6
+call f7 a07f
+leas 8
+std.s 2
+ldab 35ca
+clra
+lsld
+lsld
+tfr.d.y
+ldd.y 35d0
+cpd 35c6
+bhi a681
+inc 35ca
+ldab 35ca
+clra
+std.s 0
+ldab 35cb
+tfr.d.y
+dey
+cpy.s 0
+bgt a681
+bset 1332 40
+ldy 35c6
+leay.yr 14
+sty 35c6
+ldd.s 2
+leas 4
+rtc
+
+@ f7 a07f profile_interpolate
+pshd
+leas -c
+movw.s.s 15 2
+ldd.s 13
+cpd.s 11
+ble a0ec
+ldd.s c
+cpd.s 11
+ble a0ec
+ldd.s 11
+pshd
+ldd.s 15
+call f7 9849
+leas 2
+std.s 8
+ldd.s 15
+pshd
+ldd.s 19
+call f7 9849
+leas 2
+std.s 0
+ldd.s 11
+pshd
+ldd.s e
+call f7 9849
+leas 2
+std.s a
+pshd
+ldd.s 2
+call f7 98e6
+leas 2
+std.s 6
+stx.s 4
+ldd.s 8
+pshd
+sex.a.d
+tfr.a.b
+pshd
+ldd.s a
+call f7 9cdd
+leas 4
+std.s 0
+pshd
+ldd.s 4
+call f7 97d2
+leas 2
+std.s 2
+ldd.s 2
+leas e
+rtc
+
+@ f7 97d2 profile_add_sat
+pshd
+leas -8
+ldd.s d
+sex.d.x
+std.s 2
+stx.s 0
+ldd.s 8
+sex.d.x
+addd.s 2
+adcx.s 0
+std.s 6
+stx.s 4
+cpd.i 8000
+cpcx.i ffff
+bgt 97f8
+ldd.i 8000
+bra 9804
+cpd.i 7fff
+cpcx.i 0
+blt 9804
+ldd.i 7fff
+leas a
+rtc
+
+@ f7 9807 profile_add_long
+pshd
+pshx
+leas -4
+addd.s d
+adcx.s b
+std.s 2
+stx.s 0
+leay.s b
+jsr 503f
+ble 982d
+cpd.s 6
+tfr.x.y
+cpcy.s 4
+bge 982d
+ldd.i ffff
+std.s 2
+ldaa.i 7f
+bra 9840
+ldab.s b
+bge 9844
+ldd.s 2
+cpd.s 6
+cpcx.s 4
+ble 9844
+clra
+clrb
+std.s 2
+ldaa.i 80
+tfr.d.x
+stx.s 0
+ldd.s 2
+leas 8
+rtc
+
+@ f7 9849 profile_sub_sat
+pshd
+leas -8
+ldd.s d
+sex.d.x
+std.s 2
+stx.s 0
+ldd.s 8
+sex.d.x
+subd.s 2
+sbcx.s 0
+std.s 6
+stx.s 4
+cpd.i 8000
+cpcx.i ffff
+bgt 986f
+ldd.i 8000
+bra 987b
+cpd.i 7fff
+cpcx.i 0
+blt 987b
+ldd.i 7fff
+leas a
+rtc
+
+@ f7 98e6 profile_multiply
+ldy.s 3
+emuls
+tfr.y.x
+rtc
+
+@ f7 9b3e profile_divide_round
+pshd
+pshx
+leas -10
+ldd.s 17
+bne 9b64
+ldd.s 19
+bne 9b64
+ldab.s 10
+bge 9b58
+clrb
+std.s 2
+ldaa.i 80
+bra 9b5f
+ldd.i ffff
+std.s 2
+ldaa.i 7f
+std.s 0
+jmp 9c24
+ldd.s 12
+ldx.s 10
+leay.s 17
+jsr 4ed4
+std.s 2
+stx.s 0
+ldab.s 10
+bge 9b83
+ldab.s 17
+blt 9b88
+ldab.s 10
+blt 9b90
+ldab.s 17
+blt 9b90
+ldd.i 1
+std.s a
+clrb
+bra 9b95
+ldd.i ffff
+std.s a
+std.s 8
+ldd.s 10
+bge 9bbe
+cpd.i 8000
+bne 9bae
+ldd.s 12
+bne 9bae
+ldx.i 7fff
+ldd.i ffff
+bra 9bc4
+ldd.s 12
+ldx.s 10
+comx
+coma
+comb
+ibne.d 9bbc
+inx
+bra 9bc4
+ldd.s 12
+ldx.s 10
+std.s 6
+stx.s 4
+ldd.s 17
+bge 9bef
+cpd.i 8000
+bne 9bdf
+ldd.s 19
+bne 9bdf
+ldx.i 7fff
+ldd.i ffff
+bra 9bf5
+ldd.s 19
+ldx.s 17
+comx
+coma
+comb
+ibne.d 9bed
+inx
+bra 9bf5
+ldd.s 19
+ldx.s 17
+std.s e
+stx.s c
+ldd.s 6
+ldx.s 4
+leay.s c
+jsr 4ecd
+std.s 6
+stx.s 4
+lsld
+rolx
+cpd.s e
+cpcx.s c
+blo 9c24
+ldd.s a
+pshd
+ldd.s a
+pshd
+ldd.s 6
+ldx.s 4
+call f7 9807
+leas 4
+std.s 2
+stx.s 0
+ldd.s 2
+ldx.s 0
+leas 14
+rtc
+
+@ f7 9cdd profile_divide_sat
+pshd
+pshx
+leas -4
+ldd.s d
+pshd
+ldd.s d
+pshd
+ldd.s a
+ldx.s 8
+call f7 9b3e
+leas 4
+std.s 2
+stx.s 0
+cpd.i 8000
+cpcx.i ffff
+bgt 9d03
+ldd.i 8000
+bra 9d0f
+cpd.i 7fff
+cpcx.i 0
+blt 9d0f
+ldd.i 7fff
+leas 8
+rtc
+
+# Read current state and signed movement at F7:81B6
+@ e0 92d4 calibration_ready
+ldab 136a
+rtc
+@ f9 b38f control_enabled
+call f8 99a3
+rtc
+@ f8 99a3 enable_byte
+ldab 3400
+rtc
+# F7:BC73 already transcribed in StockStudy.
+@ f6 a8e0 control_direction
+pshb
+gldab bb43
+cmpb.i 2
+beq a8ed
+cmpb.i 3
+bne a8f4
+gldab bb38
+leas 1
+rtc
+ldab.i 2
+call f6 a3cd
+stab.s 0
+bra a8f1
+
+@ f6 a3cd direction_source
+pshb
+pshb
+gldab bb43
+beq a429
+dbeq.b a3e0
+dbeq.b a3eb
+dbeq.b a3eb
+bra a429
+call f7 bcbf
+tbeq.b a3e9
+bra a420
+bra a418
+ldab.s 1
+beq a3fc
+dbeq.b a402
+dbeq.b a408
+dbeq.b a40e
+marker a7
+bra a408
+call f4 a31a
+bra a412
+call f4 a31f
+bra a412
+call f4 a312
+bra a412
+call f4 a316
+stab.s 0
+cmpb.i 1
+bne a41c
+ldab.i 1
+bra a436
+cmpb.i 2
+bne a425
+bset.s 0 ff
+bra a438
+clr.s 0
+bra a438
+call f6 a646
+tbeq.b a432
+bra a418
+call f8 8c4b
+stab.s 0
+ldab.s 0
+puly
+rtc
+
+@ f7 bcbf read_reverse
+call f4 a289
+rtc
+@ f4 a289 reverse_or_config
+pshb
+clr.s 0
+ldab 2a7f
+dbne.b a296
+ldab.i 1
+stab.s 0
+call e0 98d4
+tbeq.b a2a1
+ldab.i 1
+stab.s 0
+ldab.s 0
+leas 1
+rtc
+@ e0 98d4 config_direction
+ldab 1364
+rtc
+@ f8 8c4b direction_byte
+ldab 33bb
+rtc
+@ f6 a646 direction_pending
+leas -3
+clr.s 1
+call f7 bc73
+stab.s 0
+call f9 b38f
+stab.s 2
+ldab.s 0
+cmpb.i 2
+beq a660
+cmpb.i 4
+bne a672
+call f5 a023
+stab.s 0
+beq a683
+ldab.s 2
+bne a683
+ldab.i 1
+stab.s 1
+bra a683
+cmpb.i 3
+beq a67a
+cmpb.i 5
+bne a680
+call f4 99b3
+bra a664
+clrb
+bra a664
+ldab.s 1
+leas 3
+rtc
+
+@ f5 a023 first_pending
+call f1 bba4
+rtc
+@ f1 bba4 first_pending_flag
+ldab 242e
+rtc
+@ f4 99b3 second_pending
+pshb
+call f9 b371
+tbeq.b 99c3
+call e6 bf0d
+stab.s 0
+bra 99c7
+gldab ae8e
+leas 1
+rtc
+@ e6 bf0d second_pending_flag
+ldab 18ca
+rtc
+@ f9 b371 reference_selector
+call f8 9993
+rtc
+@ f8 9993 reference_byte
+ldab 3404
+rtc
+@ f4 9a7e second_flag
+pshb
+call f9 b371
+tbeq.b 9a8e
+call f5 9a3c
+stab.s 0
+bra 9a92
+call e7 bcef
+leas 1
+rtc
+@ f5 9a30 reference_a
+ldd 2c0c
+rtc
+@ f5 9a3c flag_a
+ldab 2c14
+rtc
+@ e7 bceb reference_b
+ldd 1be0
+rtc
+ldab 1bdc
+rtc
+
+@ f7 9faf signed_interval
+pshd
+pshd
+clrw.si 9
+ldy.s d
+bne 9fc1
+clrw.si b
+bra 9fc6
+dey
+sty.si b
+ldy.s 7
+ldd.si 9
+lsld
+ldd.dy
+cpd.s 2
+blt 9fda
+clrw.si b
+bra a014
+ldx.s b
+ldd.xr0
+lsld
+ldd.dy
+cpd.s 2
+bgt a009
+ldy.s 9
+movw.xr0.yr0
+bra a014
+ldd.xr0
+addd.si 9
+lsrd
+std.s 0
+lsld
+ldd.dy
+cpd.s 2
+ble a003
+movw.sp.xr0
+bra a009
+ldd.s 0
+std.si 9
+ldd.xr0
+subd.si 9
+cpd.i 1
+bhi 9fed
+leas 4
+rtc
+
+@ f7 a1a9 signed_lookup
+pshd
+leas -6
+clra
+clrb
+std.s 0
+std.s 2
+ldd.s f
+pshd
+leax.s 4
+pshx
+leax.s 4
+pshx
+ldd.s 11
+pshd
+ldd.s e
+call f7 9faf
+leas 8
+ldy.s d
+ldd.s 2
+lsld
+ldd.dy
+pshd
+ldd.s 2
+lsld
+ldd.dy
+pshd
+ldy.s f
+ldd.s 6
+lsld
+ldd.dy
+pshd
+ldd.s 6
+lsld
+ldd.dy
+pshd
+ldd.s e
+call f7 a07f
+leas 10
+rtc

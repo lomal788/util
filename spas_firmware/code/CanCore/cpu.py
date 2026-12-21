@@ -12,7 +12,7 @@ def off(pg,pc):
 def word(m,i):return m[i]*256+m[i+1]
 def put(m,i,v):m[i]=v>>8&255;m[i+1]=v&255
 
-def run(p,pg,pc,m,*,d=0,accept=1,sp=0x4000,events=None,sample=0):
+def run(p,pg,pc,m,*,d=0,accept=1,sp=0x4000,events=None,service=None,observe=None):
     x=y=0
     z=lo=neg=False
     if events is None:events=[]
@@ -56,6 +56,7 @@ def run(p,pg,pc,m,*,d=0,accept=1,sp=0x4000,events=None,sample=0):
     for step in range(15000):
 
         loc=pc
+        if observe is not None:observe(pg,loc)
         op=byte();a=d>>8;b=d&255
         if op==24:op=0x1800+byte()
         if op in (10,11):return d
@@ -71,15 +72,20 @@ def run(p,pg,pc,m,*,d=0,accept=1,sp=0x4000,events=None,sample=0):
             call=bank*65536+target
             if call in (0xf083b6,0xf085ef,0xe58cb2,0xe58d03,0xe58d55,0xe58da7):
                 events.append(target.to_bytes(2,'big')+m[sp:sp+9])
-            elif call==0xf782f9:d=sample
-            elif call==0xf0bc28:events.append(b*256+m[sp])
+            elif call==0xf9a610:
+                events.append(0xa610)
+                from machine import run as math_run
+                d=math_run(p,bank,target,m,d=d,stack_top=sp-3)
+            elif call==0xf0bc28:
+                events.append(b*256+m[sp])
+                if service:service(call,d,sp)
             elif call in (0xf69a74,0xf692ef,0xf698b3):
-                events.append(target);d=accept
+                events.append(target);d=accept if not service else service(call,d,sp)
             elif call in (0xf880d2,0xf880dd):pass
             else:
-                assert bank in (0xfd,0xf4,0xf9,0xe0,0xe5,0xf8,0xf0,0xe4),hex(call)
+                assert bank in (0xfd,0xf4,0xf9,0xe0,0xe5,0xf8,0xf0,0xe4,0xf7),hex(call)
                 m[sp-3]=pg;put(m,sp-2,pc)
-                d=run(p,bank,target,m,d=d,accept=accept,sp=sp-3,events=events,sample=sample)
+                d=run(p,bank,target,m,d=d,accept=accept,sp=sp-3,events=events,service=service,observe=observe)
         elif op==0x16:
             fn=w();v=x*65536+d;u=int.from_bytes(m[y:y+4],'big')
             if fn==0x50b1:v=bits(d)
@@ -100,6 +106,11 @@ def run(p,pg,pc,m,*,d=0,accept=1,sp=0x4000,events=None,sample=0):
         elif op in (0x1810,0x1815):
             l,r=(signed(d),signed(x)) if op==0x1815 else (d,x)
             q=int(l/r);d=(l-q*r)&65535;x=q&65535
+        elif op==0x34:sp-=2;put(m,sp,x)
+        elif op==0x18fc:d=word(m,w());compare(d)
+        elif op==0x187c:put(m,w(),d);compare(d)
+        elif op==0x18f6:d=a*256+m[w()];compare(d&255)
+        elif op==0x1860:i=ix();put(m,i,-word(m,i))
         elif op==0x3b:sp-=2;put(m,sp,d)
         elif op==0x37:sp-=1;m[sp]=b
         elif op==0x30:x=word(m,sp);sp+=2

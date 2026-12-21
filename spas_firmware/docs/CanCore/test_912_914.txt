@@ -1,0 +1,26 @@
+Running DiagnosticStudy
+DiagnosticStudy PASS 1040 unique ROM bytes
+Running CanCore
+ROM mnemonic reassembly 92 blocks 7183 bytes
+PASS 14086 C vs ROM snapshot comparisons, counts by PC {'41F9': 8, '422C': 8, '4445': 9, '4227': 256, '4207': 1792, '4711': 2048, '4514': 357, '44B3': 352, '4872': 2048, '420E': 36, 'CFC3': 2, 'CFD5': 2, 'C000': 2048, '4A47': 512, '4A13': 256, '4A2B': 256, '4A43': 256, '49FB': 256, '49E7': 256, '9333': 256, '9E88': 2048, 'A623': 1024}
+PASS 672 E5:89C2 echo router snapshots; calls and arguments {'83b6': 960, '85ef': 345, '8cb2': 214, '8d03': 212, '8d55': 215, '8da7': 212}
+PASS 912/914 12032 additional comparisons {'FD:4207': 640, 'F9:969A': 1536, 'F9:A99A': 9344, 'F7:82E8': 128, 'F7:82F9': 128, 'F4:9E88': 128, 'FD:420E': 128}
+CanCore PASS 6461 unique ROM bytes
+SHA256 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+288 regions 23435 bytes before dedup
+모듈 내용 재조립 일치 비교 시험에서 실행 모듈 내 교집합 모듈 내 합집합 앞 모듈과 합집합 중복 신규
+Gear 변속 및 진행 방향 0 1149 0 1149 0 1149
+StockStudy 센서·공간·버튼·표시 3817 3429 3270 3976 0 3976
+StockStudy2 조향·CAN·기하 계산 5519 6369 5073 6815 249 6566
+StockStudy3 공간 탐색·차속 필터 0 3641 0 3641 458 3183
+StockStudy4 휠 펄스·위치 적분 1177 4294 1157 4314 387 3927
+DiagnosticStudy 진단 시험 상태 586 1040 508 1118 37 1081
+SensorMap 센서 DTC·거리 표시 287 1097 287 1097 183 914
+Boot 부팅·인터럽트·스케줄러 4866 4614 4614 4866 8 4858
+CanCore CAN 송수신·XIRQ·PLL 7183 6461 6458 7186 1666 5520
+중복 제외 합계  21948 29326 20100 31174 2988 31174
+image 393216 padding estimate 69167 remaining 324049
+assembled 21948 5.5817% total / 6.7730% excluding estimated padding
+test 29326 7.4580% total / 9.0499% excluding estimated padding
+both 20100 5.1117% total / 6.2028% excluding estimated padding
+union 31174 7.9280% total / 9.6202% excluding estimated padding

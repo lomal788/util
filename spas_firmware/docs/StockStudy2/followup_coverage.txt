@@ -1,0 +1,20 @@
+Running StockStudy2
+StockStudy2 PASS 66445 unique ROM bytes
+SHA256 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+748 regions 101982 bytes before dedup
+모듈 내용 재조립 일치 비교 시험에서 실행 모듈 내 교집합 모듈 내 합집합 앞 모듈과 합집합 중복 신규
+Gear 변속 및 진행 방향 0 1149 0 1149 0 1149
+StockStudy 센서·공간·버튼·표시 3817 3429 3270 3976 0 3976
+StockStudy2 조향·CAN·기하 계산 84066 66445 65415 85096 856 84240
+StockStudy3 공간 탐색·차속 필터 0 3641 0 3641 1070 2571
+StockStudy4 휠 펄스·위치 적분 1177 4294 1157 4314 420 3894
+DiagnosticStudy 진단 시험 상태 586 1040 508 1118 78 1040
+SensorMap 센서 DTC·거리 표시 287 1097 287 1097 206 891
+Boot 부팅·인터럽트·스케줄러 4866 4614 4614 4866 8 4858
+CanCore CAN 송수신·XIRQ·PLL 7183 10896 6458 11621 6555 5066
+중복 제외 합계  99851 87961 80127 107685 9193 107685
+image 393216 padding estimate 69167 remaining 324049
+assembled 99851 25.3934% total / 30.8135% excluding estimated padding
+test 87961 22.3696% total / 27.1444% excluding estimated padding
+both 80127 20.3773% total / 24.7268% excluding estimated padding
+union 107685 27.3857% total / 33.2311% excluding estimated padding

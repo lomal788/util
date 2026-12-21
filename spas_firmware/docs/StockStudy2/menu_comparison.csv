@@ -1,0 +1,9 @@
+file,ID,message,sender,dbc_DLC,signal,start,width,firmware_RX_DLC,RAM,comparison
+hyundai_2015_ccan.dbc,4F1,CLU11,CLU,4,CF_Clu_CluInfo,24,1,4,3676,same ID and length
+hyundai_2015_ccan.dbc,390,SPAS11,SPAS,7,CF_Spas_PasVol,48,3,,,absent
+hyundai_2015_ccan.dbc,515,CLU14,CLU,8,CF_Clu_PasSpkrLvNValueSet,53,3,,,absent
+hyundai_2015_ccan.dbc,410,CGW_USM1,BCM,8,CF_Gway_PasSpkrLvRValue,40,3,,,absent
+hyundai_can.dbc,4F1,CLU11,CLU,4,CF_Clu_CluInfo,24,1,4,3676,same ID and length
+hyundai_can.dbc,390,SPAS11,SPAS,7,CF_Spas_PasVol,48,3,,,absent
+hyundai_can.dbc,515,CLU14,CLU,8,CF_Clu_PasSpkrLvNValueSet,53,3,,,absent
+hyundai_can.dbc,410,CGW_USM1,BCM,8,CF_Gway_PasSpkrLvRValue,40,3,,,absent

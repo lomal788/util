@@ -1,0 +1,10 @@
+case,records,config,output1,output2,changed_vs_backup,differences_vs_execution
+428x11,12,430101,3,4,80,0
+object_0,12,430001,3,4,80,0
+object_1,12,430101,3,4,80,0
+object_2,12,430201,3,4,80,0
+object_3,12,430301,3,4,80,0
+object_4,12,430401,3,4,80,0
+object_5,12,430501,3,4,80,0
+object_6,12,430601,4,3,80,0
+object_7,12,430701,4,3,78,0

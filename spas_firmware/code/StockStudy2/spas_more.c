@@ -271,6 +271,8 @@ static int table(const U8 *m,int x,int axis,int vals,int n){
     int num=sat(x-get(m,axis+j))*sat(get(m,vals+j+2)-v);
     return sat(v+sat((num+(num>=0?span/2:-span/2))/span));
 }
+int route_lookup(const U8 *m,int x){return table(m,x,0x2f12,0x2f5e,38);}
+int flow_gain(const U8 *m,int speed){return table(m,speed,0x10c0,0x10ca,5);}
 static int absword(int a){return s((U16)(a<0?-a:a));}
 static int convert(const U8 *m,int a){
     int mag=table(m,absword(a),0x2f5e,0x2f12,38);
@@ -352,9 +354,7 @@ void display_fields(U8 *m,U8 code) {
 /* F7:809A, F8:9249. Load a specific P-Flash record into an offline
    address space. Do not infer that the installed variant selected this ID. */
 static void block(U8 *dst,const U8 *src,int n){for(int i=0;i<n;i++)dst[i]=src[i];}
-U16 load_record(U8 *m,const U8 *rom,U8 id) {
-    if(id>=9)return 0;
-    const U8 *r=rom+0xd24f+id*0x40a;
+static void control_tables(U8 *m,const U8 *r) {
     block(m+0x1264,r+0x243,30);
     block(m+0x1284,r+0x261,30);
     block(m+0x12ac,r+0x27f,20);
@@ -373,6 +373,10 @@ U16 load_record(U8 *m,const U8 *rom,U8 id) {
     block(m+0x120e,m+0x12ac,20);
     block(m+0x1222,m+0x1264,10);
     block(m+0x122c,m+0x12c2,4);
+}
+U16 load_record(U8 *m,const U8 *rom,U8 id) {
+    if(id>=9)return 0;
+    control_tables(m,rom+0xd24f+id*0x40a);
     return 1;
 }
 
@@ -403,3 +407,35 @@ U16 control_cycle(U8 *m,const U8 *rom,U8 enabled,U8 direction,U16 alt,U8 alt_fla
     return tag;
 }
 
+
+/* F6:A8E0, A3CD with B=2, A646. The two wheel-source cases in
+   A3CD cannot be entered through this caller (A8E0 reads BB38 first). */
+static U8 control_direction(const U8 *m){
+    U8 mode=m[0xbb43],group=m[0xbb58];
+    if(mode==2 || mode==3)return m[0xbb38];
+    if(mode==1)return (m[0x2a7f]==1 || m[0x1364])?255:1;
+    U8 pending=0;
+    if(group==2 || group==4)pending=m[0x242e];
+    if(group==3 || group==5)pending=m[m[0x3404]?0x18ca:0xae8e];
+    return pending && !m[0x3400]?1:m[0x33bb];
+}
+
+/* F7:81B6 to 82F3. Read the RAM selected by the stock getters.
+   The first call only initializes. 11F6 points 234h before record data.
+   Guard malformed fixture pointers and stop before ambiguous marker paths. */
+U16 control_from_ram(U8 *m,const U8 *rom){
+    if(!m || !rom)return 0;
+    if(!m[0xbb47]){
+        unsigned r=be16(m+0x11f6)+0x234u;
+        if(m[0x136a] && (r<0x12c6 || r+0x33a>0x2f12))return 0;
+        set(m,0xbb4a,0);set(m,0xbb48,0);
+        if(!m[0x136a])return 6;
+        control_tables(m,m+r);
+        set(m,0x33c6,0);m[0x33eb]=1;clear_terms(m);
+        set(m,0x3396,0);set(m,0x3398,0);m[0xbb47]=1;
+        return 5;
+    }
+    U8 sel=m[0x3404];
+    return control_cycle(m,rom,m[0x3400],control_direction(m),
+                         be16(m+(sel?0x2c0c:0x1be0)),m[sel?0x2c14:0x1bdc]);
+}

@@ -41,6 +41,8 @@ with tempfile.TemporaryDirectory(prefix='spas_cov_') as t:
         path.write_text(header+text+('\n_flush()\n' if name=='Gear' else ''),encoding='utf8')
     for name in suites:
         if len(sys.argv)>1 and name not in sys.argv[1:]:continue
+        if name=='CanCore':
+            (work/'StockStudy2'/'trace.dat').unlink(missing_ok=True)
         print('Running',name,flush=True)
         result=subprocess.run(['pwsh','-NoProfile','-NonInteractive','-File',str(work/name/'verify.ps1')],capture_output=True,cwd=work/name,env=dict(os.environ, TEMP=str(work), TMP=str(work), PYTHONUTF8='1'))
         if result.returncode or not (work/name/'trace.dat').is_file():
@@ -50,6 +52,11 @@ with tempfile.TemporaryDirectory(prefix='spas_cov_') as t:
             for line in result.stdout.decode("utf8","replace").splitlines():
                 if line.startswith(("PASS ","ROM mnemonic")):print(line,flush=True)
         trace=(work/name/'trace.dat').read_bytes()
+        if name=='CanCore':
+            # CanCore also executes banked functions using StockStudy2.machine.
+            # This process has its own atexit trace, independent of the previous suite.
+            extra=(work/'StockStudy2'/'trace.dat').read_bytes()
+            trace=bytes(a|b for a,b in zip(trace,extra,strict=True))
         assert len(trace)==len(p) and sum(trace)>0
         bits=[m.span() for m in re.finditer(b'\x01+',trace)]
         (here/(name+'.ranges')).write_text(''.join(f'{a:06X} {b:06X}\n' for a,b in bits),encoding='ascii')

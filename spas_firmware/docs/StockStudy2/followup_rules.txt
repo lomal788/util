@@ -1,0 +1,14 @@
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.25
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+candidate_rules.c
+choices.c
+spas_more.c
+flow.c
+odometry.c
+코드를 생성하고 있습니다...
+   candidate_rules.lib 라이브러리 및 candidate_rules.exp 개체를 생성하고 있습니다.
+Counter({'E7:A5E6 -> A638': 7168, 'E6:83FF -> 8485': 750, 'E7:9E2F -> 9E59': 160, 'E7:9E2F -> 9EB6': 40})
+PASS 8118 independent C cases. Excluded from main coverage.
+PASS reboot and mode [['428x11', 12, '430101', 3, 4, 80, 0], ['object_0', 12, '430001', 3, 4, 80, 0], ['object_1', 12, '430101', 3, 4, 80, 0], ['object_2', 12, '430201', 3, 4, 80, 0], ['object_3', 12, '430301', 3, 4, 80, 0], ['object_4', 12, '430401', 3, 4, 80, 0], ['object_5', 12, '430501', 3, 4, 80, 0], ['object_6', 12, '430601', 4, 3, 80, 0], ['object_7', 12, '430701', 4, 3, 78, 0]]

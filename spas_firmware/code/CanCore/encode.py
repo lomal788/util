@@ -6,8 +6,8 @@ ops={}
 for line in """
 - 00:bgnd 02:iny 03:dey 0a:rtc 0b:rti 12:mul 13:emul 34:pshx 31:puly 37:pshb 3b:pshd 45:rola 46:rora 49:lsrd 51:comb 52:incb 53:decb 54:lsrb 55:rolb 56:rorb 58:lslb 59:lsld 87:clra 97:tsta a7:nop c7:clrb 1810:idiv 1815:idivs 183e:stop 1841:comx 1844:lsrx 1848:lslx 1850:negy 1851:comy 1858:lsly 1887:clrx 18c7:clry 18d7:tsty
 b 10:andcc 5b:stab.d 5c:std.d 5d:sty.d 5e:stx.d 82:sbca.i 85:bita.i 86:ldaa.i 96:ldaa.d b7:tfr c0:subb.i c1:cmpb.i c4:andb.i c5:bitb.i c6:ldab.i ca:orab.i cb:addb.i d6:ldab.d db:addb.d 1894:andx.d 18d4:andy.d 
-w 06:jmp 16:jsr 72:inc 73:dec 79:clr 7a:staa 7b:stab 7c:std 7d:sty 7e:stx 8c:cpd.i 8d:cpy.i b3:subd b6:ldaa c3:addd.i cc:ldd.i cd:ldy.i ce:ldx.i f0:subb f3:addd f4:andb f7:tst f6:ldab fa:orab fc:ldd fd:ldy fe:ldx 1872:incw 18c4:andy.i 1878:lslw 1879:clrw 1884:andx.i
-x 05:jmp.x 1a:leax 19:leay 1b:leas 62:inc.x 69:clr.x 6a:staa.x 6b:stab.x 6c:std.x 6d:sty.x 6e:stx.x a6:ldaa.x ac:cpd.x ad:cpy.x e1:cmpb.x e6:ldab.x e8:eorb.x ea:orab.x eb:addb.x ec:ldd.x ed:ldy.x ee:ldx.x e3:addd.x 1862:incw.x 1863:decw.x 1864:lsrw.x 1869:clrw.x 18a4:andx.x 18a9:adex.x 18aa:orx.x 18e4:andy.x 18ea:ory.x
+w 06:jmp 16:jsr 72:inc 73:dec 79:clr 7a:staa 7b:stab 7c:std 7d:sty 7e:stx 8c:cpd.i 8d:cpy.i b3:subd b6:ldaa c3:addd.i cc:ldd.i cd:ldy.i ce:ldx.i f0:subb f3:addd f4:andb f7:tst f6:ldab fa:orab fc:ldd fd:ldy fe:ldx 18fc:gldd 187c:gstd 18f6:gldab 1872:incw 18c4:andy.i 1878:lslw 1879:clrw 1884:andx.i
+x 05:jmp.x 1a:leax 19:leay 1b:leas 62:inc.x 69:clr.x 6a:staa.x 6b:stab.x 6c:std.x 6d:sty.x 6e:stx.x a6:ldaa.x ac:cpd.x ad:cpy.x e1:cmpb.x e6:ldab.x e8:eorb.x ea:orab.x eb:addb.x ec:ldd.x ed:ldy.x ee:ldx.x e3:addd.x 1860:negw.x 1862:incw.x 1863:decw.x 1864:lsrw.x 1869:clrw.x 18a4:andx.x 18a9:adex.x 18aa:orx.x 18e4:andy.x 18ea:ory.x
 r 20:bra 22:bhi 23:bls 24:bhs 25:blo 26:bne 27:beq 2a:bpl 2c:bge 2d:blt 2e:bgt 2f:ble
 R 1824:lbhs 1826:lbne 1827:lbeq 182c:lbge
 dr 04:loop

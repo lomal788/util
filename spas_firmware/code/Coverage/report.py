@@ -26,7 +26,11 @@ for name,g in zip(names,groups):
  a=set();t=set()
  if name in enc:
     assembler=runpy.run_path(str(root/name/(enc[name]+'.py')))
-    for pg,pc,label,block in assembler['assemble']():
+    regions=list(assembler['assemble']())
+    if name=='CanCore':
+        regions.extend(runpy.run_path(str(root/'StockStudy2/flow_encode.py'))['blocks']('network.s12'))
+        regions.extend(runpy.run_path(str(root/'StockStudy2/flow_encode.py'))['blocks']('fault66.s12'))
+    for pg,pc,label,block in regions:
         j=off(pg,pc);k=j+len(block)
         assert block==p[j:k] and len(block)>0
         parts.append([name,label,f'{pg:02X}:{pc:04X}',loc(j),loc(k-1),k-j,sha256(block).hexdigest()])

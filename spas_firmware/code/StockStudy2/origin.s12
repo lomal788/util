@@ -1,0 +1,5108 @@
+# Re-encoded disassembly. Hexadecimal indexed postbytes. See flow_encode.py.
+
+@ e7 80fc clear_edge
+tfr 46  # 80fc
+clra  # 80fe
+clrb  # 80ff
+std.x 48  # 8100
+std.x 40  # 8102
+std.x 42  # 8104
+std.x 44  # 8106
+std.x 46  # 8108
+std.x 4a  # 810a
+clrw.x 4c  # 810c
+rtc  # 810f
+
+@ e7 8110 clear_slot
+pshd  # 8110
+pshb  # 8111
+tfr 46  # 8112
+clrb  # 8114
+stab.x 42  # 8115
+stab.x 80  # 8117
+ldy.x 81  # 8119
+leay ed  # 811b
+clr.x e8 61  # 811d
+ldy.x 81  # 8120
+ldaa.i 0e  # 8122
+mul  # 8124
+leay ee  # 8125
+clra  # 8127
+clrb  # 8128
+std.x e8 15  # 8129
+std.x 4d  # 812c
+std.x 4f  # 812e
+std.x e8 11  # 8130
+std.x e8 13  # 8133
+std.x e8 17  # 8136
+clrw.x e8 19  # 8139
+inc.x 80  # 813d
+ldab.x 80  # 813f
+cmpb.i 06  # 8141
+blo 8119  # 8143
+ldy.x 81  # 8145
+clrb  # 8147
+std.x 47  # 8148
+std.x 43  # 814a
+std.x 45  # 814c
+std.x 49  # 814e
+std.x 4b  # 8150
+std.x 40  # 8152
+std.x e8 6b  # 8154
+std.x e8 67  # 8157
+clrw.x e8 69  # 815a
+leas 83  # 815e
+rtc  # 8160
+
+@ e7 8161 clear_bank
+pshd  # 8161
+pshb  # 8162
+clrb  # 8163
+stab.x 80  # 8164
+ldx.i 00  # 8166
+ldy.x 81  # 8169
+clra  # 816b
+lsld  # 816c
+lsld  # 816d
+gstx.x ee  # 816e
+ldab.x 80  # 8171
+clra  # 8173
+lsld  # 8174
+lsld  # 8175
+leay ee  # 8176
+clra  # 8178
+clrb  # 8179
+gstd.x 42  # 817a
+ldy.x 81  # 817d
+ldab.x 80  # 817f
+leay ed  # 8181
+clrb  # 8183
+gstab.x e8 17  # 8184
+inc.x 80  # 8188
+ldab.x 80  # 818a
+cmpb.i 05  # 818c
+blo 8169  # 818e
+clrb  # 8190
+ldy.x 81  # 8191
+gstab.x e8 16  # 8193
+gstab.x e8 14  # 8197
+gstab.x e8 15  # 819b
+gstab.x e8 1c  # 819f
+leas 83  # 81a3
+rtc  # 81a5
+
+@ e7 81a6 clear_hits
+pshd  # 81a6
+pshb  # 81a7
+clrb  # 81a8
+stab.x 80  # 81a9
+ldx.i 00  # 81ab
+ldy.x 81  # 81ae
+clra  # 81b0
+lsld  # 81b1
+lsld  # 81b2
+gstx.x ee  # 81b3
+ldab.x 80  # 81b6
+clra  # 81b8
+lsld  # 81b9
+lsld  # 81ba
+leay ee  # 81bb
+clra  # 81bd
+clrb  # 81be
+gstd.x 42  # 81bf
+ldy.x 81  # 81c2
+ldab.x 80  # 81c4
+leay ed  # 81c6
+clrb  # 81c8
+gstab.x e8 3e  # 81c9
+inc.x 80  # 81cd
+ldab.x 80  # 81cf
+cmpb.i 0f  # 81d1
+blo 81ae  # 81d3
+clrb  # 81d5
+ldy.x 81  # 81d6
+gstab.x e8 3c  # 81d8
+gstab.x e8 3d  # 81dc
+ldd.i 7fff  # 81e0
+gstd.x e8 4d  # 81e3
+leas 83  # 81e7
+rtc  # 81e9
+
+@ e7 81ea sample
+pshd  # 81ea
+pshb  # 81eb
+ldy.x 86  # 81ec
+movb.ie 0f 10  # 81ee
+gldab.x e8 3d  # 81f3
+movb.ie 0f 10  # 81f7
+stab.x 80  # 81fc
+ldab.x 88  # 81fe
+cmpb.x 80  # 8200
+bhs 823d  # 8202
+movb.ie 0f 10  # 8204
+gldab.x e8 3d  # 8209
+subb.i 10  # 820d
+negb  # 820f
+addb.x 88  # 8210
+stab.x 88  # 8212
+ldy.x 81  # 8214
+ldx.x 86  # 8216
+gldab.x e0 3c  # 8218
+clra  # 821c
+addb.x 88  # 821d
+rola  # 821f
+ldx.i 0f  # 8220
+idivs  # 8223
+lsld  # 8225
+lsld  # 8226
+tfr 45  # 8227
+addx.x 86  # 8229
+gldd.x 00  # 822c
+std.x 40  # 822f
+gldd.x 02  # 8231
+std.x 42  # 8234
+movb.ie 0f 10  # 8236
+bra 8245  # 823b
+ldy.x 81  # 823d
+clra  # 823f
+clrb  # 8240
+std.x 40  # 8241
+std.x 42  # 8243
+leas 83  # 8245
+rtc  # 8247
+
+@ e7 8cb8 sense
+pshd  # 8cb8
+leas 94  # 8cb9
+ldd.x f0 15  # 8cbb
+pshd  # 8cbe
+ldd.x f0 15  # 8cbf
+pshd  # 8cc2
+ldd.x f0 15  # 8cc3
+pshd  # 8cc6
+ldd.x f0 12  # 8cc7
+pshd  # 8cca
+leax 8a  # 8ccb
+pshx  # 8ccd
+tfr 74  # 8cce
+addd.i 0e  # 8cd0
+call 84f5 e7  # 8cd3
+leas 8a  # 8cd7
+stab.x 83  # 8cd9
+ldaa.x 82  # 8cdb
+bne 8cef  # 8cdd
+cmpb.i 01  # 8cdf
+bne 8cef  # 8ce1
+ldy.x f0 13  # 8ce3
+ldd.x 84  # 8ce6
+addd.x e8 13  # 8ce8
+std.x 84  # 8ceb
+ldab.x 83  # 8ced
+decb  # 8cef
+lbne 8ddd  # 8cf0
+ldy.x 84  # 8cf4
+bge 8d04  # 8cf6
+cpy.i 8000  # 8cf8
+bne 8d02  # 8cfb
+ldd.i 7fff  # 8cfd
+bra 8d06  # 8d00
+negy  # 8d02
+tfr 64  # 8d04
+cpd 1b23  # 8d06
+lbge 8ddd  # 8d09
+ldd.x 86  # 8d0d
+gldy ab56  # 8d0f
+emul  # 8d13
+std.x 86  # 8d14
+ldab.x 82  # 8d16
+pshb  # 8d18
+tfr 74  # 8d19
+addd.i 05  # 8d1b
+call 87d1 e7  # 8d1e
+leas 81  # 8d22
+ldab.x 82  # 8d24
+ldaa.i 1d  # 8d26
+mul  # 8d28
+tfr 46  # 8d29
+gldab.x ea ac23  # 8d2b
+cmpb.i 03  # 8d30
+lblo 8ddd  # 8d32
+ldab.x 82  # 8d36
+ldaa.i 4f  # 8d38
+mul  # 8d3a
+tfr 46  # 8d3b
+gldab.x ea abac  # 8d3d
+lbne 8dcf  # 8d42
+leay 88  # 8d46
+ldab.x 82  # 8d48
+ldaa.i 1d  # 8d4a
+mul  # 8d4c
+tfr 45  # 8d4d
+gldab.x e2 ac29  # 8d4f
+clra  # 8d54
+lsld  # 8d55
+lsld  # 8d56
+std.x 80  # 8d57
+addx.x 80  # 8d59
+addx.i ac0d  # 8d5c
+gldd.x 00  # 8d60
+std.x 40  # 8d63
+gldd.x 02  # 8d65
+std.x 42  # 8d68
+ldab.x 82  # 8d6a
+pshb  # 8d6c
+tfr 74  # 8d6d
+addd.i 09  # 8d6f
+call 89da e7  # 8d72
+leas 81  # 8d76
+clr.x 83  # 8d78
+bra 8dbd  # 8d7a
+ldab.x 82  # 8d7c
+ldaa.i 1d  # 8d7e
+mul  # 8d80
+tfr 46  # 8d81
+gldab.x ea ac29  # 8d83
+cmpb.x 83  # 8d88
+beq 8dbb  # 8d8a
+leay 88  # 8d8c
+ldab.x 83  # 8d8e
+clra  # 8d90
+lsld  # 8d91
+lsld  # 8d92
+std.x 80  # 8d93
+ldab.x 82  # 8d95
+ldaa.i 1d  # 8d97
+mul  # 8d99
+tfr 45  # 8d9a
+addx.x 80  # 8d9c
+addx.i ac0d  # 8d9f
+gldd.x 00  # 8da3
+std.x 40  # 8da6
+gldd.x 02  # 8da8
+std.x 42  # 8dab
+ldab.x 82  # 8dad
+pshb  # 8daf
+tfr 74  # 8db0
+addd.i 09  # 8db2
+call 89da e7  # 8db5
+leas 81  # 8db9
+inc.x 83  # 8dbb
+ldab.x 82  # 8dbd
+ldaa.i 1d  # 8dbf
+mul  # 8dc1
+tfr 46  # 8dc2
+gldab.x ea ac23  # 8dc4
+cmpb.x 83  # 8dc9
+bhi 8d7c  # 8dcb
+bra 8ddd  # 8dcd
+ldab.x 82  # 8dcf
+pshb  # 8dd1
+tfr 74  # 8dd2
+addd.i 05  # 8dd4
+call 89da e7  # 8dd7
+leas 81  # 8ddb
+leas 8e  # 8ddd
+rtc  # 8ddf
+
+@ e7 8de0 estimate_yaw
+leas 9c  # 8de0
+clra  # 8de2
+clrb  # 8de3
+gstd ab50  # 8de4
+gldab ab5e  # 8de8
+dbne.b 8df9  # 8dec
+ldd 1b0d  # 8def
+addd.i c000  # 8df2
+gstd ab50  # 8df5
+gldab ab5d  # 8df9
+dbne.b 8e10  # 8dfd
+gldd ab50  # 8e00
+std.x 82  # 8e04
+addd 1b1b  # 8e06
+addd.i 4000  # 8e09
+gstd ab50  # 8e0c
+gldab ab5e  # 8e10
+dbne.b 8e3d  # 8e14
+gldab ab5d  # 8e17
+dbne.b 8e3d  # 8e1b
+gldd ab50  # 8e1e
+cpd.i 8000  # 8e22
+bls 8e38  # 8e25
+std.x 82  # 8e27
+ldd.i ffff  # 8e29
+subd.x 82  # 8e2c
+lsrd  # 8e2e
+std.x 80  # 8e2f
+ldd.i ffff  # 8e31
+subd.x 80  # 8e34
+bra 8e39  # 8e36
+lsrd  # 8e38
+gstd ab50  # 8e39
+leas 84  # 8e3d
+rtc  # 8e3f
+
+@ e7 8e40 edge_a
+pshb  # 8e40
+pshd  # 8e41
+cmpb.i 02  # 8e42
+bne 8ea1  # 8e44
+ldd.x 88  # 8e46
+addd.i c000  # 8e48
+std 1b1b  # 8e4b
+call a3d1 f7  # 8e4e
+std 1b1d  # 8e52
+ldd 1b1b  # 8e55
+call a398 f7  # 8e58
+std 1b1f  # 8e5c
+ldy.x 86  # 8e5f
+movw.xe 40 1b17  # 8e61
+movw.xe 42 1b19  # 8e66
+ldd 1b1d  # 8e6b
+ldy.i fa0  # 8e6e
+emuls  # 8e71
+tfr 65  # 8e73
+ldy.i 6c5c  # 8e75
+jsr 4ed4  # 8e78
+std.x 80  # 8e7b
+ldd 1b17  # 8e7d
+subd.x 80  # 8e80
+std 1b13  # 8e82
+ldd 1b1f  # 8e85
+ldy.i fa0  # 8e88
+emuls  # 8e8b
+tfr 65  # 8e8d
+ldy.i 6c5c  # 8e8f
+jsr 4ed4  # 8e92
+std.x 80  # 8e95
+ldd 1b19  # 8e97
+subd.x 80  # 8e9a
+std 1b15  # 8e9c
+bra 8ef2  # 8e9f
+ldd.i c000  # 8ea1
+subd.x 88  # 8ea4
+std 1b1b  # 8ea6
+call a3d1 f7  # 8ea9
+std 1b1d  # 8ead
+ldd 1b1b  # 8eb0
+call a398 f7  # 8eb3
+std 1b1f  # 8eb7
+ldy.x 86  # 8eba
+movw.xe 40 1b13  # 8ebc
+movw.xe 42 1b15  # 8ec1
+ldd 1b1d  # 8ec6
+ldy.i fa0  # 8ec9
+emuls  # 8ecc
+tfr 65  # 8ece
+ldy.i 6c5c  # 8ed0
+jsr 4ed4  # 8ed3
+addd 1b13  # 8ed6
+std 1b17  # 8ed9
+ldd 1b1f  # 8edc
+ldy.i fa0  # 8edf
+emuls  # 8ee2
+tfr 65  # 8ee4
+ldy.i 6c5c  # 8ee6
+jsr 4ed4  # 8ee9
+addd 1b15  # 8eec
+std 1b19  # 8eef
+leas 83  # 8ef2
+rtc  # 8ef4
+
+@ e7 8ef5 edge_b
+pshb  # 8ef5
+pshd  # 8ef6
+cmpb.i 02  # 8ef7
+bne 8f4e  # 8ef9
+ldd.x 88  # 8efb
+addd.i 4000  # 8efd
+std 1b0d  # 8f00
+call a3d1 f7  # 8f03
+std 1b0f  # 8f07
+ldd 1b0d  # 8f0a
+call a398 f7  # 8f0d
+std 1b11  # 8f11
+ldy.x 86  # 8f14
+movw.xe 40 1b05  # 8f16
+movw.xe 42 1b07  # 8f1b
+ldd 1b0f  # 8f20
+ldy.i fa0  # 8f23
+emuls  # 8f26
+tfr 65  # 8f28
+ldy.i 6c5c  # 8f2a
+jsr 4ed4  # 8f2d
+addd 1b05  # 8f30
+std 1b09  # 8f33
+ldd 1b11  # 8f36
+ldy.i fa0  # 8f39
+emuls  # 8f3c
+tfr 65  # 8f3e
+ldy.i 6c5c  # 8f40
+jsr 4ed4  # 8f43
+addd 1b07  # 8f46
+std 1b0b  # 8f49
+bra 8fa7  # 8f4c
+ldd.i 4000  # 8f4e
+subd.x 88  # 8f51
+std 1b0d  # 8f53
+call a3d1 f7  # 8f56
+std 1b0f  # 8f5a
+ldd 1b0d  # 8f5d
+call a398 f7  # 8f60
+std 1b11  # 8f64
+ldy.x 86  # 8f67
+movw.xe 40 1b09  # 8f69
+movw.xe 42 1b0b  # 8f6e
+ldd 1b0f  # 8f73
+ldy.i fa0  # 8f76
+emuls  # 8f79
+tfr 65  # 8f7b
+ldy.i 6c5c  # 8f7d
+jsr 4ed4  # 8f80
+std.x 80  # 8f83
+ldd 1b09  # 8f85
+subd.x 80  # 8f88
+std 1b05  # 8f8a
+ldd 1b11  # 8f8d
+ldy.i fa0  # 8f90
+emuls  # 8f93
+tfr 65  # 8f95
+ldy.i 6c5c  # 8f97
+jsr 4ed4  # 8f9a
+std.x 80  # 8f9d
+ldd 1b0b  # 8f9f
+subd.x 80  # 8fa2
+std 1b07  # 8fa4
+leas 83  # 8fa7
+rtc  # 8fa9
+
+@ e7 8faa mode_gate
+pshd  # 8faa
+leas 9a  # 8fab
+clrb  # 8fad
+stab.x 82  # 8fae
+tfr 96  # 8fb0
+clrb  # 8fb2
+gstab.x ea ab5f  # 8fb3
+inc.x 82  # 8fb8
+ldab.x 82  # 8fba
+cmpb.i 02  # 8fbc
+blo 8fb0  # 8fbe
+ldab.i 03  # 8fc0
+call 9b3c f4  # 8fc2
+std.x 83  # 8fc6
+cpd.i ffff  # 8fc8
+beq 8fe5  # 8fcb
+cpd.i 3e8  # 8fcd
+bhi 8fe5  # 8fd0
+pshd  # 8fd2
+ldd.x 88  # 8fd3
+pshd  # 8fd5
+ldd.i a008  # 8fd6
+pshd  # 8fd9
+ldd.x 8c  # 8fda
+addd.i 01  # 8fdc
+call 8cb8 e7  # 8fdf
+leas 86  # 8fe3
+ldab.i 06  # 8fe5
+call 9b3c f4  # 8fe7
+std.x 83  # 8feb
+cpd.i ffff  # 8fed
+beq 900a  # 8ff0
+cpd.i 3e8  # 8ff2
+bhi 900a  # 8ff5
+pshd  # 8ff7
+ldd.x 88  # 8ff8
+pshd  # 8ffa
+ldd.i a010  # 8ffb
+pshd  # 8ffe
+ldd.x 8c  # 8fff
+addd.i 01  # 9001
+call 8cb8 e7  # 9004
+leas 86  # 9008
+ldab.i 09  # 900a
+call 9b3c f4  # 900c
+std.x 83  # 9010
+cpd.i ffff  # 9012
+beq 902f  # 9015
+cpd.i 3e8  # 9017
+bhi 902f  # 901a
+pshd  # 901c
+ldd.x 88  # 901d
+pshd  # 901f
+ldd.i a018  # 9020
+pshd  # 9023
+ldd.x 8c  # 9024
+addd.i 01  # 9026
+call 8cb8 e7  # 9029
+leas 86  # 902d
+ldab.i 0c  # 902f
+call 9b3c f4  # 9031
+std.x 83  # 9035
+cpd.i ffff  # 9037
+beq 9054  # 903a
+cpd.i 3e8  # 903c
+bhi 9054  # 903f
+pshd  # 9041
+ldd.x 88  # 9042
+pshd  # 9044
+ldd.i a020  # 9045
+pshd  # 9048
+ldd.x 8c  # 9049
+addd.i 01  # 904b
+call 8cb8 e7  # 904e
+leas 86  # 9052
+ldab.i 0f  # 9054
+call 9b3c f4  # 9056
+std.x 83  # 905a
+cpd.i ffff  # 905c
+beq 9074  # 905f
+pshd  # 9061
+ldd.x 88  # 9062
+pshd  # 9064
+ldd.i a028  # 9065
+pshd  # 9068
+ldd.x 8c  # 9069
+addd.i 01  # 906b
+call 8cb8 e7  # 906e
+leas 86  # 9072
+clrb  # 9074
+call 9b3c f4  # 9075
+std.x 83  # 9079
+cpd.i ffff  # 907b
+beq 9093  # 907e
+pshd  # 9080
+ldd.x 88  # 9081
+pshd  # 9083
+ldd.i a000  # 9084
+pshd  # 9087
+ldd.x 8c  # 9088
+addd.i 01  # 908a
+call 8cb8 e7  # 908d
+leas 86  # 9091
+clr.x 85  # 9093
+ldy.x 86  # 9095
+ldab.x e8 11  # 9097
+call b229 f8  # 909a
+ldy.x 86  # 909e
+ldab.x e8 11  # 90a0
+cmpb.i 02  # 90a3
+bne 9108  # 90a5
+gldab abac  # 90a7
+beq 9108  # 90ab
+clr.x 82  # 90ad
+bra 90f4  # 90af
+ldd.i 1b05  # 90b1
+pshd  # 90b4
+ldab.x 84  # 90b5
+clra  # 90b7
+lsld  # 90b8
+lsld  # 90b9
+tfr 46  # 90ba
+gldd.x ea ab71  # 90bc
+gldy ab56  # 90c1
+emul  # 90c5
+pshd  # 90c6
+ldab.x 86  # 90c7
+clra  # 90c9
+lsld  # 90ca
+lsld  # 90cb
+tfr 46  # 90cc
+gldd.x ea ab6f  # 90ce
+ldy.x 8a  # 90d3
+subd.x e8 13  # 90d5
+call 9170 e7  # 90d8
+leas 84  # 90dc
+std.x 83  # 90de
+gldd a038  # 90e0
+std.x 80  # 90e4
+ldd.x 83  # 90e6
+cpd.x 80  # 90e8
+bge 90ee  # 90ea
+inc.x 85  # 90ec
+inc.x 82  # 90ee
+gldab abac  # 90f0
+stab.x 81  # 90f4
+ldab.x 82  # 90f6
+cmpb.x 81  # 90f8
+blo 90b1  # 90fa
+ldab.x 85  # 90fc
+cmpb.i 02  # 90fe
+blo 9108  # 9100
+ldab.i 01  # 9102
+call b229 f8  # 9104
+ldy.x 86  # 9108
+ldab.x e8 11  # 910a
+cmpb.i 03  # 910d
+bne 916d  # 910f
+gldab abfb  # 9111
+beq 916d  # 9115
+clr.x 82  # 9117
+bra 9159  # 9119
+ldd.i 1b13  # 911b
+pshd  # 911e
+ldab.x 84  # 911f
+clra  # 9121
+lsld  # 9122
+lsld  # 9123
+tfr 46  # 9124
+gldd.x ea abc0  # 9126
+gldy ab56  # 912b
+emul  # 912f
+pshd  # 9130
+ldab.x 86  # 9131
+clra  # 9133
+lsld  # 9134
+lsld  # 9135
+tfr 46  # 9136
+gldd.x ea abbe  # 9138
+call 9170 e7  # 913d
+leas 84  # 9141
+std.x 83  # 9143
+gldd a038  # 9145
+std.x 80  # 9149
+ldd.x 83  # 914b
+cpd.x 80  # 914d
+bge 9153  # 914f
+inc.x 85  # 9151
+inc.x 82  # 9153
+gldab abfb  # 9155
+stab.x 81  # 9159
+ldab.x 82  # 915b
+cmpb.x 81  # 915d
+blo 911b  # 915f
+ldab.x 85  # 9161
+cmpb.i 02  # 9163
+blo 916d  # 9165
+ldab.i 01  # 9167
+call b229 f8  # 9169
+leas 88  # 916d
+rtc  # 916f
+
+@ e7 9170 project_edge
+pshd  # 9170
+leas 90  # 9171
+ldy.x f0 17  # 9173
+ldd.x 40  # 9176
+tfr 4d  # 9178
+std.x 82  # 917a
+stx.x 80  # 917c
+ldd.x f0 10  # 917e
+tfr 4d  # 9181
+subd.x 82  # 9183
+sbcx.x 80  # 9185
+std.x 86  # 9188
+stx.x 84  # 918a
+ldd.x 42  # 918c
+tfr 4d  # 918e
+std.x 82  # 9190
+stx.x 80  # 9192
+ldd.x f0 15  # 9194
+tfr 4d  # 9197
+subd.x 82  # 9199
+sbcx.x 80  # 919b
+std.x 8a  # 919e
+stx.x 88  # 91a0
+ldd.x 86  # 91a2
+pshd  # 91a4
+ldd.x 8c  # 91a5
+call a525 f7  # 91a7
+leas 82  # 91ab
+std.x 8c  # 91ad
+ldd.x 86  # 91af
+ldx.x 84  # 91b1
+leay 84  # 91b3
+jsr 4fd1  # 91b5
+ldd.x 8a  # 91b8
+ldx.x 88  # 91ba
+leay 88  # 91bc
+jsr 4fd1  # 91be
+ldd.x 8a  # 91c1
+ldx.x 88  # 91c3
+addd.x 86  # 91c5
+adcx.x 84  # 91c7
+call a247 f7  # 91ca
+std.x 8e  # 91ce
+ldd.x 8c  # 91d0
+ldy.x f0 17  # 91d2
+subd.x 48  # 91d5
+call a398 f7  # 91d7
+tfr 46  # 91db
+ldd.x 8e  # 91dd
+jsr 4c4d  # 91df
+tfr 65  # 91e2
+ldy.i 0e  # 91e4
+asrx  # 91e7
+rora  # 91e9
+rorb  # 91ea
+dbne.y 91e7  # 91eb
+leas f0 12  # 91ee
+rtc  # 91f1
+
+@ e7 91f2 fit_edges
+pshd  # 91f2
+leas f1 b5  # 91f3
+clrw.x f3 50  # 91f6
+ldab.x f0 52  # 91fb
+ldaa.i 4f  # 91fe
+mul  # 9200
+tfr 46  # 9201
+gldab.x ea abac  # 9203
+stab.x f0 2e  # 9208
+stab.x 88  # 920b
+bra 923d  # 920d
+decb  # 920f
+pshb  # 9210
+ldab.x f0 53  # 9211
+ldaa.i 4f  # 9214
+mul  # 9216
+addd.i ab6f  # 9217
+pshd  # 921a
+tfr 74  # 921b
+addd.i 29  # 921d
+call 81ea e7  # 9220
+leas 83  # 9224
+ldy.x f0 4b  # 9226
+ldd.x 42  # 9229
+addd.i fed4  # 922b
+cpd.x f0 28  # 922e
+ble 9239  # 9231
+ldab.x 88  # 9233
+decb  # 9235
+stab.x f0 2e  # 9236
+dec.x 88  # 9239
+ldab.x 88  # 923b
+bne 920f  # 923d
+ldab.x f0 52  # 923f
+ldaa.i 4f  # 9242
+mul  # 9244
+tfr 46  # 9245
+gldab.x ea abac  # 9247
+clra  # 924c
+subb.x f0 2e  # 924d
+sbca.i 00  # 9250
+cpd.i 07  # 9252
+lblt 94fb  # 9255
+clr.x f0 46  # 9259
+gldab.x ea abac  # 925c
+decb  # 9261
+stab.x f0 42  # 9262
+clr.x 88  # 9265
+jmp 9318  # 9267
+clr.x f0 2f  # 926a
+ldab.x 88  # 926d
+addb.x f0 2e  # 926f
+pshb  # 9272
+ldab.x f0 53  # 9273
+ldaa.i 4f  # 9276
+mul  # 9278
+addd.i ab6f  # 9279
+pshd  # 927c
+tfr 74  # 927d
+addd.i 29  # 927f
+call 81ea e7  # 9282
+leas 83  # 9286
+ldab.x 88  # 9288
+addb.x f0 2e  # 928a
+incb  # 928d
+pshb  # 928e
+ldab.x f0 53  # 928f
+ldaa.i 4f  # 9292
+mul  # 9294
+addd.i ab6f  # 9295
+pshd  # 9298
+tfr 74  # 9299
+addd.i 2d  # 929b
+call 81ea e7  # 929e
+leas 83  # 92a2
+ldd.x f0 2a  # 92a4
+subd.x f0 26  # 92a7
+ldy.i 400  # 92aa
+emuls  # 92ad
+std.x f0 32  # 92af
+sty.x f0 30  # 92b2
+ldd.x f0 28  # 92b5
+tfr 4d  # 92b8
+std.x 86  # 92ba
+stx.x 84  # 92bc
+ldd.x f0 2c  # 92be
+tfr 4d  # 92c1
+subd.x 86  # 92c3
+sbcx.x 84  # 92c5
+std.x 82  # 92c8
+stx.x 80  # 92ca
+ldd.x f0 32  # 92cc
+tfr 65  # 92cf
+leay 80  # 92d1
+jsr 4ed4  # 92d3
+std.x f0 43  # 92d6
+clr.x f0 25  # 92d9
+bra 92fb  # 92dc
+clra  # 92de
+lsld  # 92df
+addd.i 09  # 92e0
+ldd.x f6  # 92e3
+cpd.x f0 43  # 92e5
+bge 92ef  # 92e8
+inc.x f0 2f  # 92ea
+bra 92f8  # 92ed
+ldab.x f0 25  # 92ef
+clra  # 92f2
+addd.i 34  # 92f3
+inc.x f6  # 92f6
+inc.x f0 25  # 92f8
+ldab.x f0 25  # 92fb
+cmpb.x 88  # 92fe
+blo 92de  # 9300
+ldab.x 88  # 9302
+clra  # 9304
+leax f6  # 9305
+movb.xx f0 2f e0 34  # 9307
+lsld  # 930d
+addd.i 09  # 930e
+ldy.x f0 43  # 9311
+sty.x f6  # 9314
+inc.x 88  # 9316
+ldab.x 88  # 9318
+clra  # 931a
+std.x 86  # 931b
+ldab.x f0 42  # 931d
+subb.x f0 2e  # 9320
+sbca.i 00  # 9323
+cpd.x 86  # 9325
+lbgt 926a  # 9327
+clra  # 932b
+staa.x f0 25  # 932c
+staa.x f0 2f  # 932f
+ldab.x f0 42  # 9332
+subb.x f0 2e  # 9335
+sbca.i 00  # 9338
+ldx.i 02  # 933a
+idivs  # 933d
+tfr 54  # 933f
+stab.x f0 45  # 9341
+ldab.i 01  # 9344
+stab.x 88  # 9346
+bra 937a  # 9348
+ldab.x 88  # 934a
+clra  # 934c
+addd.i 34  # 934d
+ldab.x f6  # 9350
+cmpb.x f0 45  # 9352
+bne 935c  # 9355
+movb.xx 88 f0 25  # 9357
+ldab.x f0 45  # 935c
+clra  # 935f
+tfr 46  # 9360
+dey  # 9362
+sty.x 86  # 9363
+ldab.x 88  # 9365
+addd.i 34  # 9367
+ldab.x f6  # 936a
+clra  # 936c
+cpd.x 86  # 936d
+bne 9376  # 936f
+movb.xx 88 f0 2f  # 9371
+inc.x 88  # 9376
+ldab.x 88  # 9378
+clra  # 937a
+std.x 86  # 937b
+ldab.x f0 42  # 937d
+subb.x f0 2e  # 9380
+sbca.i 00  # 9383
+cpd.x 86  # 9385
+bgt 934a  # 9387
+ldab.x f0 42  # 9389
+clra  # 938c
+subb.x f0 2e  # 938d
+sbca.i 00  # 9390
+ldx.i 02  # 9392
+idivs  # 9395
+std.x 9e  # 9397
+lbne 941c  # 9399
+ldab.x f0 2f  # 939d
+lsld  # 93a0
+addd.i 09  # 93a1
+ldd.x f6  # 93a4
+bge 93cc  # 93a6
+ldab.x f0 2f  # 93a8
+clra  # 93ab
+lsld  # 93ac
+addd.i 09  # 93ad
+ldd.x f6  # 93b0
+cpd.i 8000  # 93b2
+bne 93bc  # 93b5
+ldd.i 7fff  # 93b7
+bra 93d6  # 93ba
+ldab.x f0 2f  # 93bc
+clra  # 93bf
+lsld  # 93c0
+addd.i 09  # 93c1
+ldx.x f6  # 93c4
+negx  # 93c6
+tfr 54  # 93c8
+bra 93d6  # 93ca
+ldab.x f0 2f  # 93cc
+clra  # 93cf
+lsld  # 93d0
+addd.i 09  # 93d1
+ldd.x f6  # 93d4
+std.x 86  # 93d6
+ldab.x f0 25  # 93d8
+clra  # 93db
+lsld  # 93dc
+addd.i 09  # 93dd
+ldd.x f6  # 93e0
+bge 9408  # 93e2
+ldab.x f0 25  # 93e4
+clra  # 93e7
+lsld  # 93e8
+addd.i 09  # 93e9
+ldd.x f6  # 93ec
+cpd.i 8000  # 93ee
+bne 93f8  # 93f1
+ldd.i 7fff  # 93f3
+bra 9412  # 93f6
+ldab.x f0 25  # 93f8
+clra  # 93fb
+lsld  # 93fc
+addd.i 09  # 93fd
+ldx.x f6  # 9400
+negx  # 9402
+tfr 54  # 9404
+bra 9412  # 9406
+ldab.x f0 25  # 9408
+clra  # 940b
+lsld  # 940c
+addd.i 09  # 940d
+ldd.x f6  # 9410
+cpd.x 86  # 9412
+ble 941c  # 9414
+movb.xx f0 2f f0 25  # 9416
+clr.x 88  # 941c
+jmp 94cc  # 941e
+ldab.x f0 25  # 9421
+clra  # 9424
+lsld  # 9425
+leax f6  # 9426
+ldab.x 88  # 9428
+clra  # 942a
+lsld  # 942b
+addd.i 09  # 942c
+ldd.x f6  # 942f
+subd.x 09  # 9431
+bge 945c  # 9433
+ldab.x f0 25  # 9435
+clra  # 9438
+lsld  # 9439
+leax f6  # 943a
+ldab.x 88  # 943c
+clra  # 943e
+lsld  # 943f
+addd.i 09  # 9440
+ldd.x f6  # 9443
+subd.x 09  # 9445
+cpd.i 8000  # 9447
+bne 9451  # 944a
+ldd.i 7fff  # 944c
+bra 946e  # 944f
+ldab.x 88  # 9451
+clra  # 9453
+lsld  # 9454
+leax f6  # 9455
+ldab.x f0 25  # 9457
+bra 9465  # 945a
+ldab.x f0 25  # 945c
+clra  # 945f
+lsld  # 9460
+leax f6  # 9461
+ldab.x 88  # 9463
+clra  # 9465
+lsld  # 9466
+addd.i 09  # 9467
+ldd.x f6  # 946a
+subd.x 09  # 946c
+cpd.i 5a  # 946e
+bge 94ca  # 9471
+ldab.x 88  # 9473
+clra  # 9475
+lsld  # 9476
+addd.i 09  # 9477
+ldd.x f6  # 947a
+blt 9495  # 947c
+ldab.x 88  # 947e
+clra  # 9480
+lsld  # 9481
+addd.i 09  # 9482
+ldy.i 7fff  # 9485
+suby.x f6  # 9488
+sty.x 86  # 948b
+ldd.x f3 50  # 948d
+cpd.x 86  # 9491
+ble 94b7  # 9493
+ldab.x 88  # 9495
+clra  # 9497
+lsld  # 9498
+addd.i 09  # 9499
+ldd.x f6  # 949c
+bge 94ca  # 949e
+ldab.x 88  # 94a0
+clra  # 94a2
+lsld  # 94a3
+addd.i 09  # 94a4
+ldy.i 8000  # 94a7
+suby.x f6  # 94aa
+sty.x 86  # 94ad
+ldd.x f3 50  # 94af
+cpd.x 86  # 94b3
+blt 94ca  # 94b5
+ldy.x f0 50  # 94b7
+ldab.x 88  # 94ba
+clra  # 94bc
+lsld  # 94bd
+addd.i 09  # 94be
+ldd.x f6  # 94c1
+addd.x 40  # 94c3
+std.x 40  # 94c5
+inc.x f0 46  # 94c7
+inc.x 88  # 94ca
+ldab.x 88  # 94cc
+clra  # 94ce
+std.x 86  # 94cf
+ldab.x f0 42  # 94d1
+subb.x f0 2e  # 94d4
+sbca.i 00  # 94d7
+cpd.x 86  # 94d9
+lbgt 9421  # 94db
+ldab.x f0 46  # 94df
+beq 94fb  # 94e2
+tfr 95  # 94e4
+ldy.x f0 50  # 94e6
+ldd.x 40  # 94e9
+idivs  # 94eb
+stx.x 40  # 94ed
+ldab.x f0 52  # 94ef
+tfr 96  # 94f2
+ldab.i 01  # 94f4
+gstab.x ea ab5d  # 94f6
+ldab.x f0 52  # 94fb
+tfr 96  # 94fe
+gldab.x ea ab5d  # 9500
+bne 9562  # 9505
+ldab.x f0 52  # 9507
+ldaa.i 4f  # 950a
+mul  # 950c
+tfr 46  # 950d
+ldab.x f0 52  # 950f
+ldaa.i 4f  # 9512
+mul  # 9514
+tfr 45  # 9515
+gldab.x e2 abab  # 9517
+leay ed  # 951c
+gldab.x ea abad  # 951e
+cmpb.i 03  # 9523
+ldab.x f0 52  # 9525
+ldaa.i 4f  # 9528
+bhs 9538  # 952a
+mul  # 952c
+tfr 46  # 952d
+gldab.x ea abac  # 952f
+subb.i 02  # 9534
+bra 9541  # 9536
+mul  # 9538
+tfr 46  # 9539
+gldab.x ea abac  # 953b
+decb  # 9540
+pshb  # 9541
+ldab.x f0 53  # 9542
+ldaa.i 4f  # 9545
+mul  # 9547
+addd.i ab6f  # 9548
+pshd  # 954b
+tfr 74  # 954c
+addd.i 4a  # 954e
+call 81ea e7  # 9551
+leas 83  # 9555
+ldd.x f0 47  # 9557
+std.x f3 4b  # 955a
+leas f0 4d  # 955e
+rtc  # 9561
+clrb  # 9562
+pshb  # 9563
+ldab.x f0 53  # 9564
+ldaa.i 4f  # 9567
+mul  # 9569
+addd.i ab6f  # 956a
+pshd  # 956d
+tfr 74  # 956e
+addd.i 29  # 9570
+call 81ea e7  # 9573
+leas 83  # 9577
+ldd.x f3 50  # 9579
+ldy.x f0 4b  # 957d
+ldy.x 42  # 9580
+suby.x f0 28  # 9582
+emuls  # 9586
+tfr 65  # 9588
+ldy.i 6c60  # 958a
+jsr 4ed4  # 958d
+std.x f0 32  # 9590
+stx.x f0 30  # 9593
+addd.x f0 26  # 9596
+std.x f3 4b  # 9599
+ldab.i 01  # 959d
+stab.x 88  # 959f
+bra 9603  # 95a1
+ldab.x 88  # 95a3
+pshb  # 95a5
+ldab.x f0 53  # 95a6
+ldaa.i 4f  # 95a9
+mul  # 95ab
+addd.i ab6f  # 95ac
+pshd  # 95af
+tfr 74  # 95b0
+addd.i 29  # 95b2
+call 81ea e7  # 95b5
+leas 83  # 95b9
+ldd.x f3 50  # 95bb
+ldy.x f0 4b  # 95bf
+ldy.x 42  # 95c2
+suby.x f0 28  # 95c4
+emuls  # 95c8
+tfr 65  # 95ca
+ldy.i 6c60  # 95cc
+jsr 4ed4  # 95cf
+std.x f0 32  # 95d2
+stx.x f0 30  # 95d5
+addd.x f0 26  # 95d8
+std.x f0 2a  # 95db
+ldab.x f0 52  # 95de
+dbne.b 95f0  # 95e1
+ldd.x f0 2a  # 95e4
+ldy.x f0 4b  # 95e7
+cpd.x 40  # 95ea
+bge 95f0  # 95ec
+std.x 40  # 95ee
+ldab.x f0 52  # 95f0
+bne 9601  # 95f3
+ldd.x f0 2a  # 95f5
+ldy.x f0 4b  # 95f8
+cpd.x 40  # 95fb
+ble 9601  # 95fd
+std.x 40  # 95ff
+inc.x 88  # 9601
+ldab.x f0 52  # 9603
+ldaa.i 4f  # 9606
+mul  # 9608
+tfr 46  # 9609
+gldab.x ea abac  # 960b
+cmpb.x 88  # 9610
+bhi 95a3  # 9612
+jmp 955e  # 9614
+
+@ e7 9617 edge_pass
+pshd  # 9617
+leas 92  # 9618
+tfr 46  # 961a
+ldab.x e8 11  # 961c
+cmpb.i 02  # 961f
+bne 9628  # 9621
+clrw.x 8c  # 9623
+bra 962f  # 9626
+ldy.x 8e  # 9628
+movw.xx e8 27 8c  # 962a
+gldab ab5b  # 962f
+bne 9669  # 9633
+ldy.x 8e  # 9635
+ldx.x e8 13  # 9637
+negx  # 963a
+stx.x 86  # 963c
+movw.xx 8c 88  # 963e
+clra  # 9642
+gstd ab52  # 9643
+pshd  # 9647
+leax 88  # 9648
+pshx  # 964a
+ldab.x f3 12  # 964b
+call 8e40 e7  # 964f
+leas 84  # 9653
+gldd a030  # 9655
+lsrd  # 9659
+std.x 84  # 965a
+ldd.x 8c  # 965c
+gldy ab56  # 965e
+emul  # 9662
+addd.x 84  # 9663
+gstd abbc  # 9665
+gldab ab5c  # 9669
+bne 96b2  # 966d
+gldd ab46  # 966f
+std.x 84  # 9673
+ldy.x 8e  # 9675
+ldd.x e8 33  # 9677
+addd.x 84  # 967a
+std.x 86  # 967c
+movw.xx e8 35 88  # 967e
+gldd ab46  # 9683
+gstd ab54  # 9687
+clra  # 968b
+clrb  # 968c
+pshd  # 968d
+leax 88  # 968e
+pshx  # 9690
+ldab.x f3 12  # 9691
+call 8ef5 e7  # 9695
+leas 84  # 9699
+gldd a030  # 969b
+lsrd  # 969f
+std.x 84  # 96a0
+ldx.x 8e  # 96a2
+ldd.x e0 35  # 96a4
+gldy ab56  # 96a7
+emul  # 96ab
+addd.x 84  # 96ac
+gstd ac0b  # 96ae
+call 8de0 e7  # 96b2
+gldd ab52  # 96b6
+std.x 84  # 96ba
+gldd ab54  # 96bc
+std.x 82  # 96c0
+ldx.x 8e  # 96c2
+ldd.x e0 13  # 96c4
+addd.x 82  # 96c7
+addd.x 84  # 96c9
+ldx.i 02  # 96cb
+idivs  # 96ce
+stx.x 80  # 96d0
+gldd ab54  # 96d2
+subd.x 80  # 96d6
+gstd ab4e  # 96d8
+gldab ab5b  # 96dc
+beq 96e8  # 96e0
+gldab ab5c  # 96e2
+bne 9721  # 96e6
+gldd a036  # 96e8
+pshd  # 96ec
+gldd a034  # 96ed
+pshd  # 96f1
+gldd ab4a  # 96f2
+pshd  # 96f6
+gldd ab48  # 96f7
+std.x 8a  # 96fb
+gldd ab4c  # 96fd
+std.x 88  # 9701
+gldd a032  # 9703
+subd.x 88  # 9707
+subd.x 8a  # 9709
+pshd  # 970b
+ldd.i 1b05  # 970c
+pshd  # 970f
+ldd.i 1b13  # 9710
+pshd  # 9713
+ldd.x f0 1a  # 9714
+pshd  # 9717
+ldd.i 1a20  # 9718
+call ad79 f8  # 971b
+leas 8e  # 971f
+leas f0 10  # 9721
+rtc  # 9724
+
+@ e7 9725 edge_second
+pshd  # 9725
+leas 92  # 9726
+tfr 46  # 9728
+ldab.x e8 11  # 972a
+cmpb.i 02  # 972d
+bne 9736  # 972f
+clrw.x 8a  # 9731
+bra 973d  # 9734
+ldy.x 8e  # 9736
+movw.xx e8 27 8a  # 9738
+gldab ab5f  # 973d
+decb  # 9741
+lbne 97d8  # 9742
+ldd.x 8a  # 9746
+gldy ab56  # 9748
+emul  # 974c
+std.x 88  # 974d
+clrb  # 974f
+pshb  # 9750
+leax 8d  # 9751
+pshx  # 9753
+tfr 74  # 9754
+addd.i 09  # 9756
+call 91f2 e7  # 9759
+leas 83  # 975d
+ldy.x 86  # 975f
+bge 976f  # 9761
+cpy.i 8000  # 9763
+bne 976d  # 9766
+ldd.i 7fff  # 9768
+bra 9771  # 976b
+negy  # 976d
+tfr 64  # 976f
+cpd 1b21  # 9771
+bgt 977c  # 9774
+ldab.i 01  # 9776
+gstab ab5b  # 9778
+gldab ab5b  # 977c
+dbne.b 97ae  # 9780
+ldy.x 86  # 9783
+negy  # 9785
+gsty ab52  # 9787
+ldd.x 86  # 978b
+ldy.x 8e  # 978d
+subd.x e8 13  # 978f
+std.x 86  # 9792
+movw.xx 8a 88  # 9794
+ldd.x 8c  # 9798
+call a4ad f7  # 979a
+std.x 8a  # 979e
+pshd  # 97a0
+leax 88  # 97a1
+pshx  # 97a3
+ldab.x f3 12  # 97a4
+call 8e40 e7  # 97a8
+leas 84  # 97ac
+call 8de0 e7  # 97ae
+gldd ab52  # 97b2
+std.x 84  # 97b6
+gldd ab54  # 97b8
+std.x 82  # 97bc
+ldx.x 8e  # 97be
+ldd.x e0 13  # 97c0
+addd.x 82  # 97c3
+addd.x 84  # 97c5
+ldx.i 02  # 97c7
+idivs  # 97ca
+stx.x 80  # 97cc
+gldd ab54  # 97ce
+subd.x 80  # 97d2
+gstd ab4e  # 97d4
+leas f0 10  # 97d8
+rtc  # 97db
+
+@ e7 97dc edge_last
+pshd  # 97dc
+leas 92  # 97dd
+gldab ab60  # 97df
+cmpb.i 01  # 97e3
+lbne 9883  # 97e5
+ldx.x 8e  # 97e9
+ldd.x e0 35  # 97eb
+gldy ab56  # 97ee
+emul  # 97f2
+std.x 88  # 97f3
+ldab.i 01  # 97f5
+pshb  # 97f7
+leax 8b  # 97f8
+pshx  # 97fa
+tfr 74  # 97fb
+addd.i 09  # 97fd
+call 91f2 e7  # 9800
+leas 83  # 9804
+ldy.x 86  # 9806
+bge 9816  # 9808
+cpy.i 8000  # 980a
+bne 9814  # 980d
+ldd.i 7fff  # 980f
+bra 9818  # 9812
+negy  # 9814
+tfr 64  # 9816
+cpd 1b21  # 9818
+bgt 9823  # 981b
+ldab.i 01  # 981d
+gstab ab5c  # 981f
+gldab ab5c  # 9823
+dbne.b 9855  # 9827
+ldy.x 8e  # 982a
+movw.xx e8 35 88  # 982c
+ldd.x 8a  # 9831
+call a4ad f7  # 9833
+std.x 8c  # 9837
+ldd.x 86  # 9839
+gstd ab54  # 983b
+clra  # 983f
+clrb  # 9840
+gstd ab46  # 9841
+ldd.x 8c  # 9845
+pshd  # 9847
+leax 88  # 9848
+pshx  # 984a
+ldab.x f3 12  # 984b
+call 8ef5 e7  # 984f
+leas 84  # 9853
+call 8de0 e7  # 9855
+gldd ab52  # 9859
+std.x 84  # 985d
+gldd ab54  # 985f
+std.x 82  # 9863
+ldx.x 8e  # 9865
+ldd.x e0 13  # 9867
+addd.x 82  # 986a
+addd.x 84  # 986c
+ldx.i 02  # 986e
+idivs  # 9871
+stx.x 80  # 9873
+gldd ab54  # 9875
+subd.x 80  # 9879
+gstd ab4e  # 987b
+gldab ab60  # 987f
+dbeq.b 988d  # 9883
+gldab ab5f  # 9886
+dbne.b 98c6  # 988a
+gldd a036  # 988d
+pshd  # 9891
+gldd a034  # 9892
+pshd  # 9896
+gldd ab4a  # 9897
+pshd  # 989b
+gldd ab48  # 989c
+std.x 8a  # 98a0
+gldd ab4c  # 98a2
+std.x 88  # 98a6
+gldd a032  # 98a8
+subd.x 88  # 98ac
+subd.x 8a  # 98ae
+pshd  # 98b0
+ldd.i 1b05  # 98b1
+pshd  # 98b4
+ldd.i 1b13  # 98b5
+pshd  # 98b8
+ldd.x f0 1a  # 98b9
+pshd  # 98bc
+ldd.i 1a20  # 98bd
+call ad79 f8  # 98c0
+leas 8e  # 98c4
+leas f0 10  # 98c6
+rtc  # 98c9
+
+@ e7 98ca approach
+pshd  # 98ca
+leas 9a  # 98cb
+gldd ab48  # 98cd
+lbne 99a2  # 98d1
+ldd 1a23  # 98d5
+ldy.x 86  # 98d8
+subd.x 41  # 98da
+bge 98f4  # 98dc
+ldd 1a23  # 98de
+subd.x 41  # 98e1
+cpd.i 8000  # 98e3
+bne 98ed  # 98e6
+ldd.i 7fff  # 98e8
+bra 98f9  # 98eb
+ldd.x 41  # 98ed
+subd 1a23  # 98ef
+bra 98f9  # 98f2
+ldd 1a23  # 98f4
+subd.x 41  # 98f7
+cpd.i 1f4  # 98f9
+lbge 99a2  # 98fc
+ldd 1a25  # 9900
+subd.x 43  # 9903
+bge 991d  # 9905
+ldd 1a25  # 9907
+subd.x 43  # 990a
+cpd.i 8000  # 990c
+bne 9916  # 990f
+ldd.i 7fff  # 9911
+bra 9922  # 9914
+ldd.x 43  # 9916
+subd 1a25  # 9918
+bra 9922  # 991b
+ldd 1a25  # 991d
+subd.x 43  # 9920
+cpd.i 3e8  # 9922
+bge 99a2  # 9925
+ldd 1a27  # 9927
+ldy.x 86  # 992a
+cpd.x 47  # 992c
+bls 9934  # 992e
+subd.x 47  # 9930
+bra 9939  # 9932
+ldd.x 47  # 9934
+subd 1a27  # 9936
+std.x 84  # 9939
+cpd.i aab  # 993b
+bhs 99a2  # 993e
+ldd 1a2b  # 9940
+tfr 4d  # 9943
+std.x 82  # 9945
+stx.x 80  # 9947
+ldd.x 43  # 9949
+subd 1a25  # 994b
+ldy.i 4000  # 994e
+emuls  # 9951
+tfr 65  # 9953
+leay 80  # 9955
+jsr 4ed4  # 9957
+addd.i c8  # 995a
+gstd ab48  # 995d
+bpl 9969  # 9961
+clra  # 9963
+clrb  # 9964
+gstd ab48  # 9965
+gldd a036  # 9969
+pshd  # 996d
+gldd a034  # 996e
+pshd  # 9972
+gldd ab4a  # 9973
+pshd  # 9977
+gldd ab48  # 9978
+std.x 88  # 997c
+gldd ab4c  # 997e
+std.x 86  # 9982
+gldd a032  # 9984
+subd.x 86  # 9988
+subd.x 88  # 998a
+pshd  # 998c
+ldd.i 1b05  # 998d
+pshd  # 9990
+ldd.i 1b13  # 9991
+pshd  # 9994
+ldd.x f0 12  # 9995
+pshd  # 9998
+ldd.i 1a20  # 9999
+call ad79 f8  # 999c
+leas 8e  # 99a0
+leas 88  # 99a2
+rtc  # 99a4
+
+@ e7 99a5 slot_reset
+pshb  # 99a5
+clrb  # 99a6
+stab 1b25  # 99a7
+stab.x 80  # 99aa
+ldaa.i 1d  # 99ac
+mul  # 99ae
+addd.i ac0d  # 99af
+call 8161 e7  # 99b2
+ldab.x 80  # 99b6
+ldaa.i 4f  # 99b8
+mul  # 99ba
+addd.i ab6f  # 99bb
+call 81a6 e7  # 99be
+ldab.x 80  # 99c2
+clra  # 99c4
+tfr 46  # 99c5
+clrb  # 99c7
+gstab.x ea ab5f  # 99c8
+gstab.x ea ab5d  # 99cd
+gstab.x ea ab5b  # 99d2
+lsly  # 99d7
+gstd.x ea ab67  # 99d9
+gstd.x ea ab6b  # 99de
+gstd.x ea ab63  # 99e3
+ldab.x 80  # 99e8
+tfr 46  # 99ea
+ldab.i 0f  # 99ec
+gstab.x ea ab61  # 99ee
+inc.x 80  # 99f3
+ldab.x 80  # 99f5
+cmpb.i 02  # 99f7
+blo 99ac  # 99f9
+ldd.i 1b13  # 99fb
+call 80fc e7  # 99fe
+ldd.i 1b05  # 9a02
+call 80fc e7  # 9a05
+ldd.i 1a20  # 9a09
+call 8110 e7  # 9a0c
+clra  # 9a10
+clrb  # 9a11
+gstd ab54  # 9a12
+gstd ab52  # 9a16
+gstd ab50  # 9a1a
+gstd ab4e  # 9a1e
+gstd ab48  # 9a22
+gstab ab58  # 9a26
+gstd ab46  # 9a2a
+leas 81  # 9a2e
+rtc  # 9a30
+
+@ e7 9a7e slot_init
+call 99a5 e7  # 9a7e
+ldd.i ffff  # 9a82
+gstd ab59  # 9a85
+rtc  # 9a89
+
+@ e7 9a8a slot_tick
+pshb  # 9a8a
+ldab.x 86  # 9a8b
+cmpb.i 02  # 9a8d
+bne 9a96  # 9a8f
+ldd.i ffff  # 9a91
+bra 9a99  # 9a94
+ldd.i 01  # 9a96
+gstd ab56  # 9a99
+gldd ab59  # 9a9d
+cpd.i ffff  # 9aa1
+beq 9ab1  # 9aa4
+ldy.x 84  # 9aa6
+cpd.x e8 13  # 9aa8
+beq 9ab1  # 9aab
+call 99a5 e7  # 9aad
+ldy.x 84  # 9ab1
+ldd.x e8 13  # 9ab3
+gstd ab59  # 9ab6
+gldab ab58  # 9aba
+dbne.b 9ad0  # 9abe
+ldab.x 87  # 9ac1
+bne 9ad0  # 9ac3
+ldab.x 80  # 9ac5
+dbeq.b 9ad0  # 9ac7
+tfr 64  # 9aca
+call 98ca e7  # 9acc
+ldab.x 87  # 9ad0
+gstab ab58  # 9ad2
+ldd.i 4b0  # 9ad6
+std 1b23  # 9ad9
+ldd.i 3e8  # 9adc
+std 1b21  # 9adf
+ldy.x 84  # 9ae2
+ldab.x e8 11  # 9ae4
+cmpb.i 02  # 9ae7
+beq 9aef  # 9ae9
+cmpb.i 03  # 9aeb
+bne 9b03  # 9aed
+gldd a038  # 9aef
+subd.x e8 13  # 9af3
+std 1b23  # 9af6
+gldd a038  # 9af9
+subd.x e8 13  # 9afd
+std 1b21  # 9b00
+ldab 1b25  # 9b03
+bne 9b0f  # 9b06
+ldab.i 05  # 9b08
+stab 1b25  # 9b0a
+bra 9b15  # 9b0d
+dec 1b25  # 9b0f
+ldab 1b25  # 9b12
+bne 9b20  # 9b15
+ldd.x 84  # 9b17
+call 8faa e7  # 9b19
+ldab 1b25  # 9b1d
+cmpb.i 05  # 9b20
+bne 9b2d  # 9b22
+ldd.x 84  # 9b24
+call 9617 e7  # 9b26
+ldab 1b25  # 9b2a
+cmpb.i 04  # 9b2d
+bne 9b3a  # 9b2f
+ldd.x 84  # 9b31
+call 9725 e7  # 9b33
+ldab 1b25  # 9b37
+cmpb.i 03  # 9b3a
+bne 9b44  # 9b3c
+ldd.x 84  # 9b3e
+call 97dc e7  # 9b40
+leas 81  # 9b44
+rtc  # 9b46
+
+@ e7 9b47 get_left
+gldd ab52  # 9b47
+rtc  # 9b4b
+
+@ e7 9b4c get_right
+gldd ab54  # 9b4c
+rtc  # 9b50
+
+@ e7 9b56 get_yaw
+gldd ab50  # 9b56
+rtc  # 9b5a
+
+@ e7 9b63 copy_pose
+tfr 46  # 9b63
+ldx.i 1a8d  # 9b65
+ldab.i 3c  # 9b68
+movw.xx 71 31  # 9b6a
+dbne.b 9b6a  # 9b6e
+rtc  # 9b71
+
+@ e7 9b72 adjust_pose
+pshd  # 9b72
+ldd.i 1a8d  # 9b73
+pshd  # 9b76
+ldd.x 82  # 9b77
+call ac43 f8  # 9b79
+leas 84  # 9b7d
+rtc  # 9b7f
+
+@ e7 9b8c set_shift
+gstd ab46  # 9b8c
+rtc  # 9b90
+
+@ e7 9b91 get_shift
+gldd ab46  # 9b91
+rtc  # 9b95
+
+@ f8 ab92 clamp_slot
+pshd  # ab92
+pshx  # ab93
+leas 9c  # ab94
+cpd.x 8d  # ab96
+cpcx.x 8b  # ab98
+bge aba5  # ab9b
+movw.xx 8d 82  # ab9d
+ldd.x 8b  # aba1
+bra abbe  # aba3
+ldd.x 86  # aba5
+ldx.x 84  # aba7
+cpd.x f0 11  # aba9
+cpcx.x 8f  # abac
+ble abba  # abaf
+movw.xx f0 11 82  # abb1
+ldd.x 8f  # abb6
+bra abbe  # abb8
+std.x 82  # abba
+tfr 54  # abbc
+std.x 80  # abbe
+ldd.x 82  # abc0
+ldx.x 80  # abc2
+leas 88  # abc4
+rtc  # abc6
+
+@ f8 abc7 mul_slot
+pshd  # abc7
+leas 9c  # abc8
+ldy.x 89  # abca
+emuls  # abcc
+std.x 82  # abce
+sty.x 80  # abd0
+leay 80  # abd2
+jsr 503f  # abd4
+ble abed  # abd7
+ldab.x 8b  # abd9
+tfr 96  # abdb
+ldd.x 82  # abdd
+ldx.x 80  # abdf
+tbeq.y abeb  # abe1
+lsrx  # abe4
+rora  # abe6
+rorb  # abe7
+dbne.y abe4  # abe8
+bra ac0f  # abeb
+ldab.x 8b  # abed
+tfr 96  # abef
+ldd.x 82  # abf1
+ldx.x 80  # abf3
+comx  # abf5
+coma  # abf7
+comb  # abf8
+ibne.d abfd  # abf9
+inx  # abfc
+tbeq.y ac07  # abfd
+lsrx  # ac00
+rora  # ac02
+rorb  # ac03
+dbne.y ac00  # ac04
+comx  # ac07
+coma  # ac09
+comb  # ac0a
+ibne.d ac0f  # ac0b
+inx  # ac0e
+std.x 82  # ac0f
+stx.x 80  # ac11
+ldd.i 7fff  # ac13
+pshd  # ac16
+clra  # ac17
+clrb  # ac18
+pshd  # ac19
+ldaa.i 80  # ac1a
+pshd  # ac1c
+ldd.i ffff  # ac1d
+pshd  # ac20
+ldd.x 8a  # ac21
+call ab92 f8  # ac23
+leas 8e  # ac27
+rtc  # ac29
+
+@ f8 ac2a trig_slot
+pshd  # ac2a
+tfr 46  # ac2b
+ldd.x 44  # ac2d
+call a3d1 f7  # ac2f
+ldy.x 80  # ac33
+std.x 46  # ac35
+ldd.x 44  # ac37
+call a398 f7  # ac39
+ldx.x 80  # ac3d
+std.x 08  # ac3f
+puly  # ac41
+rtc  # ac42
+
+@ f8 ac43 correct_slot
+pshd  # ac43
+leas 96  # ac44
+clra  # ac46
+clrb  # ac47
+std.x 82  # ac48
+std.x 86  # ac4a
+ldab 34ae  # ac4c
+dbeq.b ac5c  # ac4f
+dbeq.b ac6a  # ac52
+dbeq.b ac62  # ac55
+marker a7  # ac58
+bra ac70  # ac5a
+call 9b4c e7  # ac5c
+std.x 82  # ac60
+call 9b47 e7  # ac62
+std.x 86  # ac66
+bra ac70  # ac68
+call 9b4c e7  # ac6a
+std.x 82  # ac6e
+call 9b91 e7  # ac70
+std.x 88  # ac74
+beq ac9a  # ac76
+ldab 34ae  # ac78
+ldy.x 8a  # ac7b
+dbne.b ac8e  # ac7d
+ldd.x e8 13  # ac80
+addd.x 88  # ac83
+std.x 84  # ac85
+ldd.x 41  # ac87
+subd.x 88  # ac89
+jmp ad3e  # ac8b
+movw.xx e8 13 84  # ac8e
+ldd.x 41  # ac93
+subd.x 88  # ac95
+jmp ad3e  # ac97
+ldd.x 82  # ac9a
+beq acc7  # ac9c
+ldd.x 86  # ac9e
+beq acc7  # aca0
+ldd.x 82  # aca2
+ble acb8  # aca4
+ldy.x 8a  # aca6
+ldd.x e8 13  # aca8
+addd.x 82  # acab
+addd.x 86  # acad
+std.x 84  # acaf
+ldd.x 41  # acb1
+subd.x 82  # acb3
+jmp ad3e  # acb5
+ldy.x 8a  # acb8
+ldd.x e8 13  # acba
+addd.x 86  # acbd
+subd.x 82  # acbf
+std.x 84  # acc1
+ldd.x 41  # acc3
+bra ad3e  # acc5
+ldd.x 82  # acc7
+beq acfc  # acc9
+ble ace1  # accb
+ldab 34ae  # accd
+ldy.x 8a  # acd0
+dbne.b acdc  # acd2
+ldd.x e8 13  # acd5
+addd.x 82  # acd8
+bra acaf  # acda
+ldd.x e8 13  # acdc
+bra acaf  # acdf
+ldab 34ae  # ace1
+dbne.b acee  # ace4
+ldy.x 8a  # ace7
+ldd.x e8 13  # ace9
+bra acbf  # acec
+ldd.x 82  # acee
+lsld  # acf0
+std.x 80  # acf1
+ldy.x 8a  # acf3
+ldd.x e8 13  # acf5
+subd.x 80  # acf8
+bra acc1  # acfa
+ldd.x 86  # acfc
+beq ad44  # acfe
+ble ad1b  # ad00
+ldab 34ae  # ad02
+dbne.b ad11  # ad05
+ldy.x 8a  # ad08
+ldd.x e8 13  # ad0a
+addd.x 86  # ad0d
+bra acc1  # ad0f
+ldd.x 86  # ad11
+lsld  # ad13
+ldy.x 8a  # ad14
+addd.x e8 13  # ad16
+bra acc1  # ad19
+ldab 34ae  # ad1b
+ldy.x 8a  # ad1e
+dbne.b ad35  # ad20
+movw.xx e8 13 84  # ad23
+ldd.x 86  # ad28
+ldx.i 02  # ad2a
+idivs  # ad2d
+tfr 54  # ad2f
+addd.x 41  # ad31
+bra ad3e  # ad33
+movw.xx e8 13 84  # ad35
+ldd.x 41  # ad3a
+addd.x 86  # ad3c
+std.x 82  # ad3e
+ldd.x 84  # ad40
+bra ad4f  # ad42
+ldy.x 8a  # ad44
+movw.xx 41 82  # ad46
+ldd.x e8 13  # ad4a
+std.x 84  # ad4d
+cpd.i 7d0  # ad4f
+bge ad6b  # ad52
+ldd.i 7d0  # ad54
+subd.x 84  # ad57
+ldx.i 02  # ad59
+idivs  # ad5c
+stx.x 80  # ad5e
+ldd.x 82  # ad60
+subd.x 80  # ad62
+std.x 82  # ad64
+ldd.i 7d0  # ad66
+std.x 84  # ad69
+std.x 88  # ad6b
+ldy.x 8f  # ad6d
+movw.xx 82 41  # ad6f
+std.x e8 13  # ad73
+leas 8c  # ad76
+rtc  # ad78
+
+@ f8 ad79 make_slot
+pshd  # ad79
+leas f1 ed  # ad7a
+tfr 46  # ad7d
+leay 43  # ad7f
+sty.x 86  # ad81
+clrb  # ad83
+stab.x f0 10  # ad84
+ldy.x f0 13  # ad87
+clra  # ad8a
+leay ed  # ad8b
+staa.x e8 61  # ad8d
+inc.x f0 10  # ad90
+ldab.x f0 10  # ad93
+cmpb.i 06  # ad96
+blo ad87  # ad98
+ldy.x f0 13  # ad9a
+ldx.x f0 18  # ad9d
+movb.xx 00 40  # ada0
+movb.xx e0 10 41  # ada4
+movb.xx e0 12 42  # ada9
+ldd.i 32  # adae
+std.x e8 67  # adb1
+clrb  # adb4
+std.x e8 69  # adb5
+std.x e8 6b  # adb8
+ldab 34ae  # adbb
+cmpb.i 03  # adbe
+beq ae37  # adc0
+leay e8 37  # adc2
+ldx.x f0 1c  # adc5
+ldab.i 07  # adc8
+movw.xx 31 71  # adca
+dbne.b adca  # adce
+ldab.i 01  # add1
+ldx.x f0 13  # add3
+stab.x e0 64  # add6
+ldab.i 0e  # add9
+pshb  # addb
+ldd.x f0 25  # addc
+pshd  # addf
+ldy.x f0 1f  # ade0
+ldd.x 4a  # ade3
+call abc7 f8  # ade5
+leas 83  # ade9
+std.x 88  # adeb
+ldab.i 0e  # aded
+pshb  # adef
+ldd.x f0 25  # adf0
+pshd  # adf3
+ldy.x f0 1f  # adf4
+ldd.x 4c  # adf7
+call abc7 f8  # adf9
+leas 83  # adfd
+std.x 8e  # adff
+ldy.x f0 13  # ae01
+ldd.x 88  # ae04
+addd.x 8e  # ae06
+std.x 84  # ae08
+ldd.x e8 37  # ae0a
+subd.x 84  # ae0d
+std.x e8 37  # ae0f
+ldd.x 8e  # ae12
+subd.x 88  # ae14
+std.x 84  # ae16
+ldd.x e8 39  # ae18
+subd.x 84  # ae1b
+std.x e8 39  # ae1d
+ldd.x 88  # ae20
+subd.x 8e  # ae22
+addd.x e8 3b  # ae24
+std.x e8 3b  # ae27
+ldd.x 8e  # ae2a
+addd.x 88  # ae2c
+addd.x e8 3d  # ae2e
+std.x e8 3d  # ae31
+ldab 34ae  # ae34
+cmpb.i 02  # ae37
+beq aead  # ae39
+leay e8 1b  # ae3b
+ldx.x f0 1a  # ae3e
+ldab.i 07  # ae41
+movw.xx 31 71  # ae43
+dbne.b ae43  # ae47
+ldab.i 01  # ae4a
+ldx.x f0 13  # ae4c
+stab.x e0 62  # ae4f
+ldab.i 0e  # ae52
+pshb  # ae54
+ldd.x f0 25  # ae55
+pshd  # ae58
+ldy.x f0 1d  # ae59
+ldd.x 4a  # ae5c
+call abc7 f8  # ae5e
+leas 83  # ae62
+std.x 88  # ae64
+ldab.i 0e  # ae66
+pshb  # ae68
+ldd.x f0 25  # ae69
+pshd  # ae6c
+ldy.x f0 1d  # ae6d
+ldd.x 4c  # ae70
+call abc7 f8  # ae72
+leas 83  # ae76
+std.x 8e  # ae78
+ldy.x f0 13  # ae7a
+ldd.x 88  # ae7d
+addd.x 8e  # ae7f
+std.x 84  # ae81
+ldd.x e8 1b  # ae83
+subd.x 84  # ae86
+std.x e8 1b  # ae88
+ldd.x 8e  # ae8b
+subd.x 88  # ae8d
+std.x 84  # ae8f
+ldd.x e8 1d  # ae91
+subd.x 84  # ae94
+std.x e8 1d  # ae96
+ldd.x 88  # ae99
+subd.x 8e  # ae9b
+addd.x e8 1f  # ae9d
+std.x e8 1f  # aea0
+ldd.x 8e  # aea3
+addd.x 88  # aea5
+addd.x e8 21  # aea7
+std.x e8 21  # aeaa
+clra  # aead
+clrb  # aeae
+std.x 8a  # aeaf
+std.x 8c  # aeb1
+ldab 34ae  # aeb3
+cmpb.i 01  # aeb6
+lbne afde  # aeb8
+ldab.x f3 18  # aebc
+dbne.b aed0  # aec0
+call 9b56 e7  # aec3
+addd.i 4000  # aec7
+ldy.x 86  # aeca
+std.x 44  # aecc
+bra aeed  # aece
+call 9b56 e7  # aed0
+addd.i c000  # aed4
+ldy.x 86  # aed7
+std.x 44  # aed9
+movw.xx f0 1a f0 11  # aedb
+movw.xx f0 1c f0 1a  # aee1
+movw.xx f0 11 f0 1c  # aee7
+tfr 64  # aeed
+call ac2a f8  # aeef
+ldy.x f0 1c  # aef3
+ldd.x 44  # aef6
+subd.x f3 1a  # aef8
+pshd  # aefc
+ldd.x 46  # aefd
+ldy.x f0 1c  # aeff
+subd.x 42  # af02
+call a525 f7  # af04
+leas 82  # af08
+std.x 88  # af0a
+ldy.x f0 1a  # af0c
+ldd.x 48  # af0f
+subd.x 88  # af11
+std.x f0 11  # af13
+ldy.x f0 1c  # af16
+ldd.x 48  # af19
+subd.x 88  # af1b
+std.x 88  # af1d
+call a398 f7  # af1f
+tsta  # af23
+bpl af44  # af24
+ldd.x 88  # af26
+call a398 f7  # af28
+cpd.i 8000  # af2c
+bne af36  # af2f
+ldd.i 7fff  # af31
+bra af4a  # af34
+ldd.x 88  # af36
+call a398 f7  # af38
+tfr 45  # af3c
+negx  # af3e
+tfr 54  # af40
+bra af4a  # af42
+ldd.x 88  # af44
+call a398 f7  # af46
+ldx.i 02  # af4a
+idivs  # af4d
+stx.x 8e  # af4f
+ldd.x f0 11  # af51
+call a398 f7  # af54
+tsta  # af58
+bpl af7b  # af59
+ldd.x f0 11  # af5b
+call a398 f7  # af5e
+cpd.i 8000  # af62
+bne af6c  # af65
+ldd.i 7fff  # af67
+bra af82  # af6a
+ldd.x f0 11  # af6c
+call a398 f7  # af6f
+tfr 45  # af73
+negx  # af75
+tfr 54  # af77
+bra af82  # af79
+ldd.x f0 11  # af7b
+call a398 f7  # af7e
+ldx.i 02  # af82
+idivs  # af85
+tfr 54  # af87
+addd.x 8e  # af89
+bne af93  # af8b
+ldd.i 01  # af8d
+std.x 8e  # af90
+incb  # af92
+std.x 88  # af93
+tfr 4d  # af95
+std.x 84  # af97
+stx.x 82  # af99
+ldd.x 8e  # af9b
+ldy.x f0 1c  # af9d
+ldy.x 44  # afa0
+suby.x f3 1a  # afa2
+emuls  # afa7
+tfr 65  # afa9
+leay 82  # afab
+jsr 4ed4  # afad
+addd.x f3 1a  # afb0
+std.x 8a  # afb4
+ldd.x 88  # afb6
+tfr 4d  # afb8
+std.x 84  # afba
+stx.x 82  # afbc
+ldd.x 8e  # afbe
+ldy.x f0 1c  # afc0
+ldy.x 46  # afc3
+ldx.x f0 1a  # afc5
+suby.x 02  # afc8
+emuls  # afcb
+tfr 65  # afcd
+leay 82  # afcf
+jsr 4ed4  # afd1
+ldy.x f0 1a  # afd4
+addd.x 42  # afd7
+std.x 8c  # afd9
+ldab 34ae  # afdb
+cmpb.i 03  # afde
+lbne b0e5  # afe0
+ldab.x f3 18  # afe4
+cmpb.i 02  # afe8
+bne b069  # afea
+ldy.x 86  # afec
+ldx.x f0 1a  # afee
+movw.xx 08 44  # aff1
+ldd.x 86  # aff5
+call ac2a f8  # aff7
+leay 8a  # affb
+ldx.x f0 1a  # affd
+leax 04  # b000
+movw.xx 00 40  # b002
+movw.xx 02 42  # b006
+ldy.x 86  # b00a
+ldd.x 44  # b00c
+cpd.i c000  # b00e
+bls b035  # b011
+ldd.x 48  # b013
+tfr 4d  # b015
+std.x 84  # b017
+stx.x 82  # b019
+ldd.x f0 20  # b01b
+lsrd  # b01e
+addd.x f0 22  # b01f
+ldy.i 4000  # b022
+emul  # b025
+tfr 65  # b026
+leay 82  # b028
+jsr 4ed4  # b02a
+std.x 80  # b02d
+ldd.x 8a  # b02f
+subd.x 80  # b031
+bra b0ad  # b033
+ldab.i 0e  # b035
+pshb  # b037
+ldd.x 48  # b038
+pshd  # b03a
+ldd.x f0 23  # b03b
+lsrd  # b03e
+addd.x f0 25  # b03f
+call abc7 f8  # b042
+leas 83  # b046
+std.x 84  # b048
+ldd.x 8a  # b04a
+subd.x 84  # b04c
+std.x 8a  # b04e
+ldab.i 0e  # b050
+pshb  # b052
+ldy.x 87  # b053
+ldd.x 46  # b055
+pshd  # b057
+ldd.x f0 23  # b058
+lsrd  # b05b
+addd.x f0 25  # b05c
+call abc7 f8  # b05f
+leas 83  # b063
+addd.x 8c  # b065
+bra b0e3  # b067
+ldy.x f0 1a  # b069
+ldd.x 48  # b06c
+addd.i 8000  # b06e
+ldy.x 86  # b071
+std.x 44  # b073
+tfr 64  # b075
+call ac2a f8  # b077
+leay 8a  # b07b
+ldx.x f0 1a  # b07d
+movw.xx 00 40  # b080
+movw.xx 02 42  # b084
+ldy.x 86  # b088
+ldd.x 44  # b08a
+cpd.i 4000  # b08c
+bhs b0b1  # b08f
+ldd.x 48  # b091
+tfr 4d  # b093
+std.x 84  # b095
+stx.x 82  # b097
+ldd.x f0 20  # b099
+lsrd  # b09c
+addd.x f0 22  # b09d
+ldy.i 4000  # b0a0
+emul  # b0a3
+tfr 65  # b0a4
+leay 82  # b0a6
+jsr 4ed4  # b0a8
+addd.x 8a  # b0ab
+std.x 8a  # b0ad
+bra b0e5  # b0af
+ldab.i 0e  # b0b1
+pshb  # b0b3
+ldd.x 48  # b0b4
+pshd  # b0b6
+ldd.x f0 23  # b0b7
+lsrd  # b0ba
+addd.x f0 25  # b0bb
+call abc7 f8  # b0be
+leas 83  # b0c2
+addd.x 8a  # b0c4
+std.x 8a  # b0c6
+ldab.i 0e  # b0c8
+pshb  # b0ca
+ldy.x 87  # b0cb
+ldd.x 46  # b0cd
+pshd  # b0cf
+ldd.x f0 23  # b0d0
+lsrd  # b0d3
+addd.x f0 25  # b0d4
+call abc7 f8  # b0d7
+leas 83  # b0db
+std.x 84  # b0dd
+ldd.x 8c  # b0df
+subd.x 84  # b0e1
+std.x 8c  # b0e3
+ldab 34ae  # b0e5
+cmpb.i 02  # b0e8
+lbne b1ef  # b0ea
+ldab.x f3 18  # b0ee
+cmpb.i 02  # b0f2
+bne b170  # b0f4
+ldy.x f0 1c  # b0f6
+ldd.x 48  # b0f9
+addd.i 8000  # b0fb
+ldy.x 86  # b0fe
+std.x 44  # b100
+tfr 64  # b102
+call ac2a f8  # b104
+leay 8a  # b108
+ldx.x f0 1c  # b10a
+movw.xx 00 40  # b10d
+movw.xx 02 42  # b111
+ldy.x 86  # b115
+ldd.x 44  # b117
+cpd.i c000  # b119
+bhs b13c  # b11c
+ldd.x 48  # b11e
+tfr 4d  # b120
+std.x 84  # b122
+stx.x 82  # b124
+ldd.x f0 20  # b126
+lsrd  # b129
+addd.x f0 22  # b12a
+ldy.i 4000  # b12d
+emul  # b130
+tfr 65  # b131
+leay 82  # b133
+jsr 4ed4  # b135
+addd.x 8a  # b138
+bra b1b7  # b13a
+ldab.i 0e  # b13c
+pshb  # b13e
+ldd.x 48  # b13f
+pshd  # b141
+ldd.x f0 23  # b142
+lsrd  # b145
+addd.x f0 25  # b146
+call abc7 f8  # b149
+leas 83  # b14d
+addd.x 8a  # b14f
+std.x 8a  # b151
+ldab.i 0e  # b153
+pshb  # b155
+ldy.x 87  # b156
+ldd.x 46  # b158
+pshd  # b15a
+ldd.x f0 23  # b15b
+lsrd  # b15e
+addd.x f0 25  # b15f
+call abc7 f8  # b162
+leas 83  # b166
+std.x 84  # b168
+ldd.x 8c  # b16a
+subd.x 84  # b16c
+bra b1ed  # b16e
+ldy.x 86  # b170
+ldx.x f0 1c  # b172
+movw.xx 08 44  # b175
+ldd.x 86  # b179
+call ac2a f8  # b17b
+leay 8a  # b17f
+ldx.x f0 1c  # b181
+leax 04  # b184
+movw.xx 00 40  # b186
+movw.xx 02 42  # b18a
+ldy.x 86  # b18e
+ldd.x 44  # b190
+cpd.i 4000  # b192
+bls b1bb  # b195
+ldd.x 48  # b197
+tfr 4d  # b199
+std.x 84  # b19b
+stx.x 82  # b19d
+ldd.x f0 20  # b19f
+lsrd  # b1a2
+addd.x f0 22  # b1a3
+ldy.i 4000  # b1a6
+emul  # b1a9
+tfr 65  # b1aa
+leay 82  # b1ac
+jsr 4ed4  # b1ae
+std.x 80  # b1b1
+ldd.x 8a  # b1b3
+subd.x 80  # b1b5
+std.x 8a  # b1b7
+bra b1ef  # b1b9
+ldab.i 0e  # b1bb
+pshb  # b1bd
+ldd.x 48  # b1be
+pshd  # b1c0
+ldd.x f0 23  # b1c1
+lsrd  # b1c4
+addd.x f0 25  # b1c5
+call abc7 f8  # b1c8
+leas 83  # b1cc
+std.x 84  # b1ce
+ldd.x 8a  # b1d0
+subd.x 84  # b1d2
+std.x 8a  # b1d4
+ldab.i 0e  # b1d6
+pshb  # b1d8
+ldy.x 87  # b1d9
+ldd.x 46  # b1db
+pshd  # b1dd
+ldd.x f0 23  # b1de
+lsrd  # b1e1
+addd.x f0 25  # b1e2
+call abc7 f8  # b1e5
+leas 83  # b1e9
+addd.x 8c  # b1eb
+std.x 8c  # b1ed
+ldab.i 0e  # b1ef
+pshb  # b1f1
+ldy.x 87  # b1f2
+ldd.x 46  # b1f4
+pshd  # b1f6
+ldd.x f0 21  # b1f7
+call abc7 f8  # b1fa
+leas 83  # b1fe
+std.x 84  # b200
+ldd.x 8a  # b202
+subd.x 84  # b204
+std.x f3 06  # b206
+ldab.i 0e  # b20a
+pshb  # b20c
+ldy.x 87  # b20d
+ldd.x 48  # b20f
+pshd  # b211
+ldd.x f0 21  # b212
+call abc7 f8  # b215
+leas 83  # b219
+std.x 84  # b21b
+ldd.x 8c  # b21d
+subd.x 84  # b21f
+ldx.x 86  # b221
+std.x 02  # b223
+leas f0 15  # b225
+rtc  # b228
+
+@ f8 b229 set_kind
+stab 34ae  # b229
+rtc  # b22c
+
+@ f4 80c1 clear_packet
+pshd  # 80c1
+leas 9c  # 80c2
+std.x 82  # 80c4
+ldy.x 84  # 80c6
+bne 80cc  # 80c8
+marker a7  # 80ca
+clry  # 80cc
+clr.x ee  # 80ce
+iny  # 80d0
+cpy.i 78  # 80d1
+blo 80ce  # 80d4
+leas 86  # 80d6
+rtc  # 80d8
+
+@ f4 822d match_key
+pshd  # 822d
+ldd.x 80  # 822e
+bne 8234  # 8230
+marker a7  # 8232
+ldd.x 85  # 8234
+bne 8255  # 8236
+marker a7  # 8238
+bra 8255  # 823a
+decw.x 85  # 823c
+ldy.x 80  # 823f
+ldd.x 85  # 8241
+lsld  # 8243
+lsld  # 8244
+ldx.x ee  # 8245
+andx.x 87  # 8247
+cpx.x 87  # 824a
+bne 8255  # 824c
+incw.x 85  # 824e
+ldd.x 85  # 8251
+puly  # 8253
+rtc  # 8254
+ldd.x 85  # 8255
+bne 823c  # 8257
+bra 8253  # 8259
+
+@ f4 825b offset_x
+pshd  # 825b
+leas 9c  # 825c
+ldd.x 89  # 825e
+ldy.x f3 04  # 8260
+emuls  # 8264
+std.x 82  # 8266
+sty.x 80  # 8268
+ldx.i 00  # 826a
+ldd.i 400  # 826d
+leay 80  # 8270
+jsr 4fb5  # 8272
+ldy.x 84  # 8275
+ldd.x 42  # 8277
+addd.x 82  # 8279
+leas 86  # 827b
+rtc  # 827d
+
+@ f4 827e offset_wide
+pshd  # 827e
+ldd.x 80  # 827f
+bne 8285  # 8281
+marker a7  # 8283
+ldd.x 85  # 8285
+beq 8296  # 8287
+pshd  # 8289
+ldd.x 82  # 828a
+call 825b f4  # 828c
+leas 82  # 8290
+ldx.x 80  # 8292
+std.x 02  # 8294
+ldy.x 80  # 8296
+ldd.x 42  # 8298
+subd.x 87  # 829a
+std.x 42  # 829c
+puly  # 829e
+rtc  # 829f
+
+@ f4 82a0 offset_pair
+pshd  # 82a0
+ldy.x 80  # 82a1
+bne 82a7  # 82a3
+marker a7  # 82a5
+ldd.x 40  # 82a7
+subd.x 85  # 82a9
+std.x 40  # 82ab
+ldd.x 42  # 82ad
+subd.x 87  # 82af
+std.x 42  # 82b1
+puly  # 82b3
+rtc  # 82b4
+
+@ f4 82b5 has_hit
+pshb  # 82b5
+pshb  # 82b6
+clr.x 80  # 82b7
+tbeq.b 82c9  # 82b9
+ldd.x 85  # 82bc
+beq 82c9  # 82be
+ldab.x 87  # 82c0
+dbne.b 82c9  # 82c2
+ldab.i 01  # 82c5
+stab.x 80  # 82c7
+ldab.x 80  # 82c9
+puly  # 82cb
+rtc  # 82cc
+
+@ f4 82cd offset_hit
+pshd  # 82cd
+tfr 46  # 82ce
+ldab.x 47  # 82d0
+pshb  # 82d2
+ldy.x 81  # 82d3
+ldd.x 41  # 82d5
+pshd  # 82d7
+ldab.x f3 03  # 82d8
+call 82b5 f4  # 82dc
+leas 83  # 82e0
+dbne.b 8318  # 82e2
+ldd.x 87  # 82e5
+pshd  # 82e7
+ldd.x 87  # 82e8
+pshd  # 82ea
+ldd.x 84  # 82eb
+addd.i 03  # 82ed
+call 827e f4  # 82f0
+leas 84  # 82f4
+ldd.x 87  # 82f6
+pshd  # 82f8
+ldd.x 87  # 82f9
+pshd  # 82fb
+ldd.x 84  # 82fc
+addd.i 08  # 82fe
+call 82a0 f4  # 8301
+leas 84  # 8305
+ldd.x 87  # 8307
+pshd  # 8309
+ldd.x 87  # 830a
+pshd  # 830c
+ldd.x 84  # 830d
+addd.i 0c  # 830f
+call 82a0 f4  # 8312
+leas 84  # 8316
+puly  # 8318
+rtc  # 8319
+
+@ f4 831a translate
+pshd  # 831a
+ldd.x 80  # 831b
+bne 8321  # 831d
+marker a7  # 831f
+ldd.x 87  # 8321
+pshd  # 8323
+ldd.x 87  # 8324
+pshd  # 8326
+ldd.x 84  # 8327
+addd.i 01  # 8329
+call 82a0 f4  # 832c
+leas 84  # 8330
+ldd.x 87  # 8332
+pshd  # 8334
+ldd.x 87  # 8335
+pshd  # 8337
+ldd.x 84  # 8338
+addd.i 19  # 833a
+call 82cd f4  # 833d
+leas 84  # 8341
+ldd.x 87  # 8343
+pshd  # 8345
+ldd.x 87  # 8346
+pshd  # 8348
+ldd.x 84  # 8349
+addd.i 2b  # 834b
+call 82cd f4  # 834e
+leas 84  # 8352
+ldd.x 87  # 8354
+pshd  # 8356
+ldd.x 87  # 8357
+pshd  # 8359
+ldd.x 84  # 835a
+addd.i 3d  # 835c
+call 82cd f4  # 835f
+leas 84  # 8363
+ldd.x 87  # 8365
+pshd  # 8367
+ldd.x 87  # 8368
+pshd  # 836a
+ldd.x 84  # 836b
+addd.i 4f  # 836d
+call 82cd f4  # 8370
+leas 84  # 8374
+ldd.x 87  # 8376
+pshd  # 8378
+ldd.x 87  # 8379
+pshd  # 837b
+ldd.x 84  # 837c
+addd.i 61  # 837e
+call 82cd f4  # 8381
+leas 84  # 8385
+ldy.x 80  # 8387
+ldab.x e8 77  # 8389
+beq 839f  # 838c
+ldd.x 87  # 838e
+pshd  # 8390
+ldd.x 87  # 8391
+pshd  # 8393
+tfr 64  # 8394
+addd.i 73  # 8396
+call 827e f4  # 8399
+leas 84  # 839d
+puly  # 839f
+rtc  # 83a0
+
+@ f4 87a4 build_packet
+pshd  # 87a4
+leas 96  # 87a5
+clra  # 87a7
+clrb  # 87a8
+std.x 86  # 87a9
+std.x 88  # 87ab
+ldd.x 8a  # 87ad
+bne 87b3  # 87af
+marker a7  # 87b1
+ldd 115c  # 87b3
+addd 1152  # 87b6
+std.x 82  # 87b9
+ldd 1156  # 87bb
+lsld  # 87be
+addd 115c  # 87bf
+std.x 84  # 87c2
+ldy.x 8a  # 87c4
+ldd.x e8 13  # 87c6
+cpd.x 82  # 87c9
+lblo 888c  # 87cb
+ldd.x 8f  # 87cf
+pshd  # 87d1
+ldd.i 03  # 87d2
+pshd  # 87d5
+ldd.i 70b9  # 87d6
+call 822d f4  # 87d9
+leas 84  # 87dd
+std.x 82  # 87df
+stab 1165  # 87e1
+lbeq 888c  # 87e4
+lsld  # 87e8
+lsld  # 87e9
+tfr 46  # 87ea
+ldd.x ea 70b7  # 87ec
+std.x 82  # 87f0
+bitb.i 01  # 87f2
+lbne 888c  # 87f4
+ldaa.x 8f  # 87f8
+bita.i 01  # 87fa
+lbne 888c  # 87fc
+ldy.x 8a  # 8800
+ldab.x e8 4f  # 8802
+cmpb.i 02  # 8805
+lbeq 888c  # 8807
+ldx.i 293c  # 880b
+ldab.i 3c  # 880e
+movw.xx 71 31  # 8810
+dbne.b 8810  # 8814
+ldab.i 02  # 8817
+stab 294e  # 8819
+ldab.x 83  # 881c
+bitb.i 02  # 881e
+beq 8827  # 8820
+movw.xe 84 294f  # 8822
+bitb.i 04  # 8827
+beq 8845  # 8829
+ldy.x 8a  # 882b
+ldd.x e8 13  # 882d
+cpd 1154  # 8830
+blo 8845  # 8833
+movw.xe 84 294f  # 8835
+ldab.i 02  # 883a
+stab 294d  # 883c
+movw.ee 2953 2951  # 883f
+ldab.x 83  # 8845
+bitb.i 08  # 8847
+beq 885c  # 8849
+ldy.x 8a  # 884b
+ldd.x e8 13  # 884d
+subd.x 84  # 8850
+std.x 80  # 8852
+ldd.x 86  # 8854
+subd.x 80  # 8856
+std.x 86  # 8858
+ldab.x 83  # 885a
+bitb.i 10  # 885c
+beq 887d  # 885e
+ldab.x f0 10  # 8860
+andb.i 01  # 8863
+clra  # 8865
+cpd.i 01  # 8866
+bne 886e  # 8869
+clrb  # 886b
+bra 8873  # 886c
+ldy.x 8a  # 886e
+ldd.x e8 27  # 8870
+std.x 84  # 8873
+std.x 88  # 8875
+movw.ee 2951 2953  # 8877
+ldd.x 88  # 887d
+pshd  # 887f
+ldd.x 88  # 8880
+pshd  # 8882
+ldd.i 293c  # 8883
+call 831a f4  # 8886
+leas 84  # 888a
+leas 8c  # 888c
+rtc  # 888e
+
+@ f4 8a08 read_packet
+pshd  # 8a08
+pshb  # 8a09
+clr.x 80  # 8a0a
+ldd.x 81  # 8a0c
+bne 8a12  # 8a0e
+marker a7  # 8a10
+tbeq.d 8a49  # 8a12
+ldd 115a  # 8a15
+beq 8a1f  # 8a18
+ldd 1142  # 8a1a
+bne 8a36  # 8a1d
+ldd.i 293c  # 8a1f
+call 80c1 f4  # 8a22
+ldy.x 81  # 8a26
+ldx.i 293c  # 8a28
+ldab.i 3c  # 8a2b
+movw.xx 31 71  # 8a2d
+dbne.b 8a2d  # 8a31
+bra 8a49  # 8a34
+ldy.x 81  # 8a36
+ldx.i 293c  # 8a38
+ldab.i 3c  # 8a3b
+movw.xx 31 71  # 8a3d
+dbne.b 8a3d  # 8a41
+movb.ex 80 1165  # 8a44
+ldab.x 80  # 8a49
+leas 83  # 8a4b
+rtc  # 8a4d
+
+@ f4 8a4e position_gate
+pshb  # 8a4e
+leas 98  # 8a4f
+call 8f13 e4  # 8a51
+cpd.i 1e  # 8a55
+bhs 8a60  # 8a58
+ldab.i 01  # 8a5a
+stab.x 85  # 8a5c
+bra 8a62  # 8a5e
+clr.x 85  # 8a60
+ldab.x 88  # 8a62
+bne 8a71  # 8a64
+ldy 2a44  # 8a66
+ldd.x 43  # 8a69
+ble 8a7b  # 8a6b
+ldab.i 01  # 8a6d
+bra 8a7c  # 8a6f
+dbne.b 8a80  # 8a71
+ldy 2a44  # 8a74
+ldab.x 43  # 8a77
+blt 8a6d  # 8a79
+clrb  # 8a7b
+stab.x 84  # 8a7c
+bra 8a84  # 8a7e
+clr.x 84  # 8a80
+marker a7  # 8a82
+gldy ae83  # 8a84
+lsry  # 8a88
+negy  # 8a8a
+sty.x 82  # 8a8c
+call 9a26 f4  # 8a8e
+dbne.b 8ae6  # 8a92
+gldab ae87  # 8a95
+bitb.i 10  # 8a99
+beq 8ae6  # 8a9b
+ldab.x 8c  # 8a9d
+bne 8ae6  # 8a9f
+ldy 2a44  # 8aa1
+ldd.x 41  # 8aa4
+cpd.x 82  # 8aa6
+ble 8ae6  # 8aa8
+cpd.i 320  # 8aaa
+bge 8ae6  # 8aad
+ldab.x 84  # 8aaf
+beq 8ae6  # 8ab1
+ldab.x 85  # 8ab3
+beq 8ae6  # 8ab5
+call af8e f7  # 8ab7
+std.x 82  # 8abb
+gldd ae83  # 8abd
+addd.x 82  # 8ac1
+addd.i 190  # 8ac3
+std.x 80  # 8ac6
+ldy 2a44  # 8ac8
+ldd.x e8 13  # 8acb
+cpd.x 80  # 8ace
+bhs 8adf  # 8ad0
+gldd ae83  # 8ad2
+addd.x 82  # 8ad6
+subd.x e8 13  # 8ad8
+std.x 82  # 8adb
+bra 8ae2  # 8add
+ldd.i fe70  # 8adf
+call 9b8c e7  # 8ae2
+leas 89  # 8ae6
+rtc  # 8ae8
+
+@ f4 8b1f choose_slot
+pshb  # 8b1f
+pshd  # 8b20
+ldab.x 86  # 8b21
+lbne 8bd3  # 8b23
+gldab ae87  # 8b27
+andb.i df  # 8b2b
+gstab ae87  # 8b2d
+clr 2a33  # 8b31
+ldab.x 82  # 8b34
+call aeff f7  # 8b36
+stab.x 81  # 8b3a
+ldab.x 82  # 8b3c
+call af1d f7  # 8b3e
+stab.x 80  # 8b42
+pshb  # 8b44
+ldab.x 83  # 8b45
+call ac8a f7  # 8b47
+leas 81  # 8b4b
+std 2a44  # 8b4d
+ldab.x 8c  # 8b50
+pshb  # 8b52
+ldab.x 8c  # 8b53
+pshb  # 8b55
+ldd.x 8b  # 8b56
+pshd  # 8b58
+ldd.x 8b  # 8b59
+pshd  # 8b5b
+ldd 2a44  # 8b5c
+call be3b e7  # 8b5f
+leas 86  # 8b63
+call bcb9 e7  # 8b65
+gstab ae8c  # 8b69
+bne 8ba5  # 8b6d
+ldab.x 81  # 8b6f
+pshb  # 8b71
+ldab.x 83  # 8b72
+call ac8a f7  # 8b74
+leas 81  # 8b78
+std 2a44  # 8b7a
+ldab.x 8c  # 8b7d
+pshb  # 8b7f
+ldab.x 8c  # 8b80
+pshb  # 8b82
+ldd.x 8b  # 8b83
+pshd  # 8b85
+ldd.x 8b  # 8b86
+pshd  # 8b88
+ldd 2a44  # 8b89
+call be3b e7  # 8b8c
+leas 86  # 8b90
+call bcb9 e7  # 8b92
+gstab ae8d  # 8b96
+ldab.x 81  # 8b9a
+pshb  # 8b9c
+ldab.x 83  # 8b9d
+call af5b f7  # 8b9f
+bra 8bb9  # 8ba3
+ldab.x 80  # 8ba5
+pshb  # 8ba7
+ldab.x 83  # 8ba8
+call af5b f7  # 8baa
+leas 81  # 8bae
+ldab.x 81  # 8bb0
+pshb  # 8bb2
+ldab.x 83  # 8bb3
+call abec f7  # 8bb5
+leas 81  # 8bb9
+gldab ae8d  # 8bbb
+bne 8bc9  # 8bbf
+gldab ae8c  # 8bc1
+lbeq 8c8e  # 8bc5
+ldd 2a44  # 8bc9
+call 9b63 e7  # 8bcc
+jmp 8c8e  # 8bd0
+ldab.x 82  # 8bd3
+call af3f f7  # 8bd5
+stab.x 80  # 8bd9
+pshb  # 8bdb
+ldab.x 83  # 8bdc
+call ac8a f7  # 8bde
+leas 81  # 8be2
+tfr 46  # 8be4
+sty 2a44  # 8be6
+ldab.x 41  # 8be9
+bge 8bf7  # 8beb
+gldab ae87  # 8bed
+orab.i 04  # 8bf1
+gstab ae87  # 8bf3
+ldab.x 8b  # 8bf7
+pshb  # 8bf9
+ldab.x 83  # 8bfa
+call 8a4e f4  # 8bfc
+leas 81  # 8c00
+gldab ae85  # 8c02
+bne 8c17  # 8c06
+tst.x 8b  # 8c08
+bne 8c17  # 8c0a
+ldd 2a44  # 8c0c
+call 9b72 e7  # 8c0f
+ldab.i 01  # 8c13
+bra 8c1f  # 8c15
+tbeq.b 8c23  # 8c17
+ldab.x 8b  # 8c1a
+beq 8c23  # 8c1c
+clrb  # 8c1e
+gstab ae85  # 8c1f
+call b371 f9  # 8c23
+tbeq.b 8c30  # 8c27
+call bf19 e6  # 8c2a
+bra 8c34  # 8c2e
+call bcb5 e7  # 8c30
+stab.x 80  # 8c34
+ldab.x 82  # 8c36
+dbne.b 8c3f  # 8c38
+ldab.i 02  # 8c3b
+bra 8c41  # 8c3d
+ldab.i 01  # 8c3f
+stab.x 81  # 8c41
+ldab.x 8b  # 8c43
+pshb  # 8c45
+ldab.x 82  # 8c46
+pshb  # 8c48
+ldd 2a44  # 8c49
+pshd  # 8c4c
+ldab.x 84  # 8c4d
+call 9a8a e7  # 8c4f
+leas 84  # 8c53
+call 9b84 e7  # 8c55
+call 9b80 e7  # 8c59
+std 2a2c  # 8c5d
+ldab.x 8c  # 8c60
+pshb  # 8c62
+ldab.x 8c  # 8c63
+pshb  # 8c65
+ldd.x 8b  # 8c66
+pshd  # 8c68
+ldd.x 8b  # 8c69
+pshd  # 8c6b
+ldd 2a2c  # 8c6c
+call be3b e7  # 8c6f
+leas 86  # 8c73
+call bcb9 e7  # 8c75
+gstab ae8e  # 8c79
+clrb  # 8c7d
+gstab ae8d  # 8c7e
+gstab ae8c  # 8c82
+gstab ae8b  # 8c86
+gstab ae8a  # 8c8a
+leas 83  # 8c8e
+rtc  # 8c90
+
+@ f4 8c91 reset_ptr
+leas f1 5d  # 8c91
+clrb  # 8c94
+pshb  # 8c95
+call ac8a f7  # 8c96
+leas 81  # 8c9a
+std 2a44  # 8c9c
+
+@ f7 a7ac copy_packet
+pshd  # a7ac
+leas 9a  # a7ad
+std.x 82  # a7af
+ldd.x 8b  # a7b1
+std.x 84  # a7b3
+bne a7b9  # a7b5
+marker a7  # a7b7
+ldd.x 86  # a7b9
+bne a7bf  # a7bb
+marker a7  # a7bd
+ldd.x 8d  # a7bf
+bne a7c5  # a7c1
+marker a7  # a7c3
+clrw.x 80  # a7c5
+ldy.x 84  # a7c8
+ldx.x 82  # a7ca
+bra a7d5  # a7cc
+movb.xx e6 ee  # a7ce
+incw.x 80  # a7d2
+ldd.x 80  # a7d5
+cpd.x 8d  # a7d7
+blo a7ce  # a7d9
+leas 88  # a7db
+rtc  # a7dd
+
+@ f7 a7de age_test
+leas 9d  # a7de
+call bc9a f7  # a7e0
+std.x 81  # a7e4
+clr.x 80  # a7e6
+call 9a00 e0  # a7e8
+clra  # a7ec
+addd.i 01  # a7ed
+ldy.i 64  # a7f0
+emul  # a7f3
+cpd.x 81  # a7f4
+bls a7fc  # a7f6
+ldab.i 01  # a7f8
+stab.x 80  # a7fa
+ldab.x 80  # a7fc
+leas 83  # a7fe
+rtc  # a800
+
+@ f7 a88b store_packet
+pshb  # a88b
+leas f1 87  # a88c
+tfr 74  # a88f
+call 8a08 f4  # a891
+stab.x f0 78  # a895
+ldab.x f0 12  # a898
+cmpb.i 02  # a89b
+lbne a92b  # a89d
+ldab.x f0 10  # a8a1
+dbne.b a900  # a8a4
+call a7de f7  # a8a7
+tbeq.b a8dc  # a8ab
+ldab.x f0 79  # a8ae
+bne a8bb  # a8b1
+gldab bb55  # a8b3
+orab.i 08  # a8b7
+bra a8c4  # a8b9
+dbne.b a8ca  # a8bb
+gldab bb55  # a8be
+orab.i 04  # a8c2
+gstab bb55  # a8c4
+bra a8cc  # a8c8
+marker a7  # a8ca
+ldab.x f0 78  # a8cc
+pshb  # a8cf
+leax 81  # a8d0
+pshx  # a8d2
+ldab.x f0 7c  # a8d3
+call a98b f7  # a8d6
+bra a929  # a8da
+ldab.x f0 79  # a8dc
+bne a8ed  # a8df
+gldab bb55  # a8e1
+andb.i f7  # a8e5
+gstab bb55  # a8e7
+bra a92b  # a8eb
+dbne.b a8fc  # a8ed
+gldab bb55  # a8f0
+andb.i fb  # a8f4
+gstab bb55  # a8f6
+bra a92b  # a8fa
+marker a7  # a8fc
+bra a92b  # a8fe
+ldab.x f0 79  # a900
+bne a910  # a903
+gldab bb55  # a905
+bitb.i 08  # a909
+bne a91b  # a90b
+ldab.x f0 79  # a90d
+dbne.b a92b  # a910
+gldab bb55  # a913
+bitb.i 04  # a917
+beq a92b  # a919
+ldab.x f0 78  # a91b
+pshb  # a91e
+leax 81  # a91f
+pshx  # a921
+ldab.x f0 7c  # a922
+call a92f f7  # a925
+leas 83  # a929
+leas f0 7a  # a92b
+rtc  # a92e
+
+@ f7 a92f update_packet
+pshb  # a92f
+tbne.b a95b  # a930
+ldd.i 78  # a933
+pshd  # a936
+gldab bb54  # a937
+ldaa.i 79  # a93b
+mul  # a93d
+addd.i 30af  # a93e
+pshd  # a941
+ldd.x 88  # a942
+call a7ac f7  # a944
+leas 84  # a948
+gldab bb54  # a94a
+ldaa.i 79  # a94e
+mul  # a950
+tfr 46  # a951
+movb.xx 86 ea 30ae  # a953
+bra a988  # a959
+dbne.b a986  # a95b
+ldd.i 78  # a95e
+pshd  # a961
+gldab bb53  # a962
+ldaa.i 79  # a966
+mul  # a968
+addd.i 31a1  # a969
+pshd  # a96c
+ldd.x 88  # a96d
+call a7ac f7  # a96f
+leas 84  # a973
+gldab bb53  # a975
+ldaa.i 79  # a979
+mul  # a97b
+tfr 46  # a97c
+movb.xx 86 ea 31a0  # a97e
+bra a988  # a984
+marker a7  # a986
+leas 81  # a988
+rtc  # a98a
+
+@ f7 a98b swap_packet
+pshb  # a98b
+tbne.b a9de  # a98c
+ldd.i 78  # a98f
+pshd  # a992
+gldab bb52  # a993
+ldaa.i 79  # a997
+mul  # a999
+addd.i 30af  # a99a
+pshd  # a99d
+ldd.x 88  # a99e
+call a7ac f7  # a9a0
+leas 84  # a9a4
+gldab bb52  # a9a6
+ldaa.i 79  # a9aa
+mul  # a9ac
+tfr 46  # a9ad
+movb.xx 86 ea 30ae  # a9af
+gldab bb54  # a9b5
+gstab bb4e  # a9b9
+gldab bb52  # a9bd
+bne a9d0  # a9c1
+ldab.i 01  # a9c3
+gstab bb52  # a9c5
+clrb  # a9c9
+gstab bb54  # a9ca
+bra aa2e  # a9ce
+decb  # a9d0
+bne aa2c  # a9d1
+gstab bb52  # a9d3
+incb  # a9d7
+gstab bb54  # a9d8
+bra aa2e  # a9dc
+dbne.b aa2c  # a9de
+ldd.i 78  # a9e1
+pshd  # a9e4
+gldab bb51  # a9e5
+ldaa.i 79  # a9e9
+mul  # a9eb
+addd.i 31a1  # a9ec
+pshd  # a9ef
+ldd.x 88  # a9f0
+call a7ac f7  # a9f2
+leas 84  # a9f6
+gldab bb51  # a9f8
+ldaa.i 79  # a9fc
+mul  # a9fe
+tfr 46  # a9ff
+movb.xx 86 ea 31a0  # aa01
+gldab bb53  # aa07
+gstab bb4d  # aa0b
+gldab bb51  # aa0f
+bne aa22  # aa13
+ldab.i 01  # aa15
+gstab bb51  # aa17
+clrb  # aa1b
+gstab bb53  # aa1c
+bra aa2e  # aa20
+dbne.b aa2c  # aa22
+gstab bb51  # aa25
+incb  # aa29
+bra aa1c  # aa2a
+marker a7  # aa2c
+leas 81  # aa2e
+rtc  # aa30
+
+@ f7 abec invalidate_packet
+pshb  # abec
+ldab.x 84  # abed
+cmpb.i 02  # abef
+bhs ac30  # abf1
+ldaa.x 80  # abf3
+bne ac0e  # abf5
+ldaa.i 79  # abf7
+mul  # abf9
+addd.i 30ae  # abfa
+tfr 45  # abfd
+ldd.i 3c  # abff
+tfr 46  # ac02
+clrb  # ac04
+tba  # ac05
+std.x 31  # ac07
+dbne.y ac07  # ac09
+bra ac2a  # ac0c
+tfr 01  # ac0e
+dbne.b ac2e  # ac10
+ldab.x 84  # ac13
+ldaa.i 79  # ac15
+mul  # ac17
+addd.i 31a0  # ac18
+tfr 45  # ac1b
+ldd.i 3c  # ac1d
+tfr 46  # ac20
+clrb  # ac22
+tba  # ac23
+std.x 31  # ac25
+dbne.y ac25  # ac27
+stab.x 00  # ac2a
+bra ac30  # ac2c
+marker a7  # ac2e
+leas 81  # ac30
+rtc  # ac32
+
+@ f7 aeff get_old
+pshb  # aeff
+pshb  # af00
+clr.x 80  # af01
+tbne.b af0c  # af03
+gldab bb4e  # af06
+bra af13  # af0a
+dbne.b af17  # af0c
+gldab bb4d  # af0f
+stab.x 80  # af13
+bra af1b  # af15
+marker a7  # af17
+ldab.x 80  # af19
+puly  # af1b
+rtc  # af1c
+
+@ f7 af1d get_new
+pshb  # af1d
+pshb  # af1e
+clr.x 80  # af1f
+tbne.b af2a  # af21
+gldab bb4e  # af24
+bra af31  # af28
+dbne.b af39  # af2a
+gldab bb4d  # af2d
+bne af3b  # af31
+ldab.i 01  # af33
+stab.x 80  # af35
+bra af3b  # af37
+marker a7  # af39
+ldab.x 80  # af3b
+puly  # af3d
+rtc  # af3e
+
+@ f7 af5b set_choice
+pshb  # af5b
+ldab.x 84  # af5c
+cmpb.i 02  # af5e
+bhs af7b  # af60
+ldaa.x 80  # af62
+bne af6c  # af64
+gstab bb50  # af66
+bra af7b  # af6a
+tfr 01  # af6c
+dbne.b af79  # af6e
+ldab.x 84  # af71
+gstab bb4f  # af73
+bra af7b  # af77
+marker a7  # af79
+leas 81  # af7b
+rtc  # af7d
+
+@ f6 898c retire
+pshb  # 898c
+ldab 2e56  # 898d
+ldaa.i 06  # 8990
+mul  # 8992
+tfr 46  # 8993
+ldd.i ffff  # 8995
+gstd.x ea b1bf  # 8998
+ldab.i 01  # 899d
+pshb  # 899f
+ldab 2e56  # 89a0
+call bed7 f8  # 89a3
+leas 81  # 89a7
+stab.x 80  # 89a9
+beq 89bd  # 89ab
+ldab 2e56  # 89ad
+ldaa.i 06  # 89b0
+mul  # 89b2
+tfr 46  # 89b3
+ldd.i 5002  # 89b5
+gstd.x ea b1bf  # 89b8
+ldab 2e56  # 89bd
+call 8a09 f6  # 89c0
+stab 2e56  # 89c4
+ldab.x 80  # 89c7
+leas 81  # 89c9
+rtc  # 89cb
+
+@ f6 8a16 previous
+pshb  # 8a16
+tbne.b 8a20  # 8a17
+ldab.i 23  # 8a1a
+stab.x 80  # 8a1c
+bra 8a24  # 8a1e
+dec.x 80  # 8a20
+ldab.x 80  # 8a22
+leas 81  # 8a24
+rtc  # 8a26
+
+@ f6 8a27 lookup_global
+pshd  # 8a27
+leas 96  # 8a28
+ldab.i 0d  # 8a2a
+stab.x 86  # 8a2c
+ldd.x 8a  # 8a2e
+cpd.i 17b  # 8a30
+blo 8a3a  # 8a33
+ldab.i 0e  # 8a35
+leas 8c  # 8a37
+rtc  # 8a39
+lsld  # 8a3a
+tfr 46  # 8a3b
+gldab.x ea aec9  # 8a3d
+stab.x 81  # 8a42
+gldab.x ea aeca  # 8a44
+stab.x 80  # 8a49
+ldab.x 81  # 8a4b
+cmpb.i 24  # 8a4d
+bhs 8a68  # 8a4f
+ldab.x 80  # 8a51
+cmpb.i 19  # 8a53
+bhs 8a68  # 8a55
+pshb  # 8a57
+ldab.x 82  # 8a58
+call 89cc f6  # 8a5a
+leas 81  # 8a5e
+std.x 84  # 8a60
+stx.x 82  # 8a62
+clr.x 86  # 8a64
+bra 8a71  # 8a66
+ldab.x 81  # 8a68
+ibne.b 8a89  # 8a6a
+ldab.x 80  # 8a6d
+bne 8a89  # 8a6f
+ldab.x 86  # 8a71
+lbne 8b31  # 8a73
+ldy.x f0 11  # 8a77
+lbeq 8b11  # 8a7a
+movb.xx 81 42  # 8a7e
+movb.xx 80 43  # 8a82
+jmp 8b11  # 8a86
+movb.ex 81 2e54  # 8a89
+ldab 2e53  # 8a8e
+incb  # 8a91
+stab.x 80  # 8a92
+ldab 2e54  # 8a94
+cmpb 2e56  # 8a97
+blo 8aa4  # 8a9a
+subb 2e56  # 8a9c
+incb  # 8a9f
+stab.x 89  # 8aa0
+bra 8b0a  # 8aa2
+addb.i 24  # 8aa4
+subb 2e56  # 8aa6
+incb  # 8aa9
+stab.x 89  # 8aaa
+bra 8b0a  # 8aac
+dec.x 80  # 8aae
+ldab.x 80  # 8ab0
+pshb  # 8ab2
+ldab.x 82  # 8ab3
+call 89cc f6  # 8ab5
+leas 81  # 8ab9
+std.x 84  # 8abb
+stx.x 82  # 8abd
+ldab.i 02  # 8abf
+stab 107  # 8ac1
+staa 10  # 8ac4
+gldd.x 00  # 8ac7
+movb.ie 0f 10  # 8aca
+std.x 87  # 8acf
+brset 107 02 8b04  # 8ad1
+cpd.x 8a  # 8ad6
+bne 8b04  # 8ad8
+ldab.x 81  # 8ada
+ldy.x 8a  # 8adc
+lsly  # 8ade
+gstab.x ea aec9  # 8ae0
+ldab.x 80  # 8ae5
+gstab.x ea aeca  # 8ae7
+clr.x 86  # 8aec
+ldab.x 86  # 8aee
+lbeq 8a71  # 8af0
+ldab.x 81  # 8af4
+call 8a16 f6  # 8af6
+stab.x 81  # 8afa
+ldab.i 19  # 8afc
+stab.x 80  # 8afe
+dec.x 89  # 8b00
+bra 8b0a  # 8b02
+ldab.x 80  # 8b04
+bne 8aae  # 8b06
+bra 8aee  # 8b08
+ldab.x 89  # 8b0a
+bne 8b04  # 8b0c
+jmp 8a71  # 8b0e
+ldab.i 03  # 8b11
+stab 107  # 8b13
+ldd.i 04  # 8b16
+pshd  # 8b19
+ldd.x 86  # 8b1a
+ldx.x 84  # 8b1c
+addx.i 02  # 8b1e
+adca.i 00  # 8b22
+pshd  # 8b24
+pshx  # 8b25
+ldd.x f0 15  # 8b26
+call 8968 f5  # 8b29
+leas 86  # 8b2d
+bra 8b42  # 8b2f
+ldab.i ff  # 8b31
+ldy.x 8a  # 8b33
+lsly  # 8b35
+gstab.x ea aec9  # 8b37
+clrb  # 8b3c
+gstab.x ea aeca  # 8b3d
+ldab.x 86  # 8b42
+leas 8c  # 8b44
+rtc  # 8b46
+
+@ f8 bed7 page_header
+pshb  # bed7
+leas 9b  # bed8
+clr.x 84  # beda
+ldaa.i 06  # bedc
+mul  # bede
+tfr 46  # bedf
+gldd.x ea b1bf  # bee1
+cpd.i f93f  # bee6
+bne bf62  # bee9
+ldd 34f8  # beeb
+cpd.i 3ffe  # beee
+bhs bef7  # bef1
+incw 34f8  # bef3
+ldab.x 85  # bef7
+ldaa.i 06  # bef9
+mul  # befb
+tfr 46  # befc
+ldd 34f8  # befe
+gstd.x ea b1c3  # bf01
+ldd.i 01  # bf06
+pshd  # bf09
+ldab.x 87  # bf0a
+ldaa.i 06  # bf0c
+mul  # bf0e
+addd.i b1bf  # bf0f
+pshd  # bf12
+ldaa.x 89  # bf13
+clrb  # bf15
+addd.i 600  # bf16
+call 810a e2  # bf19
+leas 84  # bf1d
+call 8056 e2  # bf1f
+stab.x 84  # bf23
+bne bfa0  # bf25
+ldab.x 85  # bf27
+ldaa.i 06  # bf29
+mul  # bf2b
+tfr 46  # bf2c
+gldd.x ea b1c1  # bf2e
+std.x 80  # bf33
+gldd.x ea b1c3  # bf35
+std.x 82  # bf3a
+ldab.x 89  # bf3c
+beq bf4f  # bf3e
+ldd.i 02  # bf40
+pshd  # bf43
+leax 82  # bf44
+pshx  # bf46
+ldaa.x 89  # bf47
+clrb  # bf49
+addd.i 602  # bf4a
+bra bf5c  # bf4d
+ldd.i 01  # bf4f
+pshd  # bf52
+leax 84  # bf53
+pshx  # bf55
+ldaa.x 89  # bf56
+clrb  # bf58
+addd.i 604  # bf59
+call 81cd e2  # bf5c
+bra bf90  # bf60
+ldab.x 85  # bf62
+ldaa.i 06  # bf64
+mul  # bf66
+tfr 46  # bf67
+gldd.x ea b1bf  # bf69
+ibne.d bf96  # bf6e
+ldd.i ffff  # bf71
+gstd.x ea b1c3  # bf74
+ldd.i 01  # bf79
+pshd  # bf7c
+ldab.x 87  # bf7d
+ldaa.i 06  # bf7f
+mul  # bf81
+addd.i b1c1  # bf82
+pshd  # bf85
+ldaa.x 89  # bf86
+clrb  # bf88
+addd.i 602  # bf89
+call 810a e2  # bf8c
+leas 84  # bf90
+ldab.x 84  # bf92
+bra bf9a  # bf94
+ldab.i 0f  # bf96
+stab.x 84  # bf98
+bne bfa0  # bf9a
+call 8056 e2  # bf9c
+leas 86  # bfa0
+rtc  # bfa2
+
+@ f4 a6b7 rx43f
+ldab 36ac  # a6b7
+andb.i 0f  # a6ba
+cmpb.i 09  # a6bc
+beq a6f5  # a6be
+ldab 36ac  # a6c0
+andb.i 0f  # a6c3
+cmpb.i 0a  # a6c5
+beq a6f5  # a6c7
+ldab 36ac  # a6c9
+andb.i 0f  # a6cc
+cmpb.i 0b  # a6ce
+beq a6f5  # a6d0
+ldab 36ac  # a6d2
+andb.i 0f  # a6d5
+cmpb.i 0c  # a6d7
+beq a6f5  # a6d9
+ldab 36ac  # a6db
+andb.i 0f  # a6de
+cmpb.i 0d  # a6e0
+beq a6f5  # a6e2
+ldab 36ac  # a6e4
+andb.i 0f  # a6e7
+cmpb.i 0e  # a6e9
+beq a6f5  # a6eb
+ldab 36ac  # a6ed
+andb.i 0f  # a6f0
+stab 2a60  # a6f2
+call 92d4 e0  # a6f5
+dbne.b a716  # a6f9
+call 9775 e0  # a6fc
+dbne.b a716  # a700
+ldab 36ac  # a703
+andb.i 0f  # a706
+cmpb.i 07  # a708
+bne a713  # a70a
+ldab.i 01  # a70c
+stab 2a7f  # a70e
+bra a716  # a711
+clr 2a7f  # a713
+brset 36ac 0f a71d  # a716
+bra a721  # a71b
+ldab.i 01  # a71d
+bra a722  # a71f
+clrb  # a721
+pshb  # a722
+ldab.i 53  # a723
+call bc28 f0  # a725
+leas 81  # a729
+ldab.i 01  # a72b
+stab 2a62  # a72d
+rtc  # a730
+
+@ f4 a863 rx220
+pshd  # a863
+leas 9d  # a864
+clra  # a866
+staa.x 82  # a867
+brset 36c7 40 a8bb  # a869
+ldab 36c7  # a86e
+andb.i 07  # a871
+tfr 10  # a873
+clrb  # a875
+std.x 80  # a876
+ldab 36c6  # a878
+clra  # a87b
+tfr 46  # a87c
+ory.x 80  # a87e
+cpy.i 7ff  # a881
+blo a88f  # a884
+ldab.i 01  # a886
+stab 2a5f  # a888
+stab.x 82  # a88b
+bra a8bb  # a88d
+ldab 36c7  # a88f
+andb.i 07  # a892
+tfr 10  # a894
+clrb  # a896
+std.x 80  # a897
+ldab 36c6  # a899
+tfr 96  # a89c
+ory.x 80  # a89e
+leay ea fc01  # a8a1
+tfr 64  # a8a5
+lsld  # a8a7
+lsld  # a8a8
+lsld  # a8a9
+lsld  # a8aa
+lsld  # a8ab
+ldx.i 64  # a8ac
+idivs  # a8af
+stx 2a74  # a8b1
+ldab.i 01  # a8b4
+stab 2a73  # a8b6
+bra a8be  # a8b9
+clr 2a73  # a8bb
+brset 36cb 40 a916  # a8be
+ldab 36cb  # a8c3
+andb.i 1f  # a8c6
+tfr 10  # a8c8
+clrb  # a8ca
+std.x 80  # a8cb
+ldab 36ca  # a8cd
+clra  # a8d0
+tfr 46  # a8d1
+ory.x 80  # a8d3
+cpy.i 1fff  # a8d6
+blo a8e4  # a8d9
+ldab.i 01  # a8db
+stab 2a5f  # a8dd
+stab.x 82  # a8e0
+bra a916  # a8e2
+ldab 36cb  # a8e4
+andb.i 1f  # a8e7
+tfr 10  # a8e9
+clrb  # a8eb
+std.x 80  # a8ec
+ldab 36ca  # a8ee
+tfr 96  # a8f1
+ory.x 80  # a8f3
+sty 2a8e  # a8f6
+tfr 64  # a8f9
+cpd.i fff  # a8fb
+blo a908  # a8fe
+clr 2a90  # a900
+addd.i f001  # a903
+bra a913  # a906
+ldab.i 01  # a908
+stab 2a90  # a90a
+ldd.i fff  # a90d
+subd 2a8e  # a910
+std 2a8e  # a913
+ldab.x 82  # a916
+dbne.b a91f  # a918
+ldab.i 01  # a91b
+bra a920  # a91d
+clrb  # a91f
+pshb  # a920
+ldab.i 5b  # a921
+call bc28 f0  # a923
+leas 86  # a927
+rtc  # a929
+
+@ f4 a92a rx153
+pshd  # a92a
+leas 9b  # a92b
+clr.x 83  # a92d
+ldab 3694  # a92f
+rolb  # a932
+rolb  # a933
+rolb  # a934
+andb.i 01  # a935
+stab.x 82  # a937
+ldab 3694  # a939
+andb.i 02  # a93c
+lsrb  # a93e
+stab.x 81  # a93f
+ldab 3693  # a941
+rolb  # a944
+rolb  # a945
+andb.i 01  # a946
+stab.x 80  # a948
+ldab 3694  # a94a
+andb.i 04  # a94d
+lsrb  # a94f
+lsrb  # a950
+orab.x 80  # a951
+orab.x 81  # a953
+orab.x 82  # a955
+stab 2a7c  # a957
+ldab.i 08  # a95a
+pshb  # a95c
+ldd.i 3693  # a95d
+call aada f4  # a960
+leas 81  # a964
+ldab 3699  # a966
+lsrb  # a969
+lsrb  # a96a
+lsrb  # a96b
+lsrb  # a96c
+clra  # a96d
+std.x 81  # a96e
+ldab 2a93  # a970
+addd.i 01  # a973
+ldx.i 10  # a976
+idivs  # a979
+cpd.x 81  # a97b
+ldab 3699  # a97d
+lsrb  # a980
+lsrb  # a981
+lsrb  # a982
+lsrb  # a983
+stab 2a93  # a984
+brclr 3693 80 a990  # a987
+ldab.i 01  # a98c
+stab.x 83  # a98e
+ldab.x 83  # a990
+dbne.b a99c  # a992
+ldab.i 01  # a995
+pshb  # a997
+ldab.i 5d  # a998
+bra a9aa  # a99a
+clrb  # a99c
+pshb  # a99d
+ldab.i 5d  # a99e
+call bc28 f0  # a9a0
+leas 81  # a9a4
+clrb  # a9a6
+pshb  # a9a7
+ldab.i 4d  # a9a8
+call bc28 f0  # a9aa
+leas 88  # a9ae
+rtc  # a9b0
+
+@ e7 8248 echo_copy
+pshd  # 8248
+tfr 46  # 8249
+gldab.x e8 3c  # 824b
+cmpb.i 0e  # 824f
+beq 825b  # 8251
+ldy.x 80  # 8253
+gldab.x e8 3d  # 8255
+bne 8271  # 8259
+clrb  # 825b
+ldy.x 80  # 825c
+gstab.x e8 3c  # 825e
+gldab.x e8 3d  # 8262
+cmpb.i 0f  # 8266
+bhs 8278  # 8268
+incb  # 826a
+gstab.x e8 3d  # 826b
+bra 8278  # 826f
+gldab.x e8 3c  # 8271
+incb  # 8275
+bra 825e  # 8276
+tfr 65  # 8278
+gldab.x e0 3c  # 827a
+clra  # 827e
+leay ed  # 827f
+clrb  # 8281
+gstab.x e8 3e  # 8282
+ldy.x 80  # 8286
+gldab.x e0 3c  # 8288
+lsld  # 828c
+lsld  # 828d
+ldx.i 00  # 828e
+gstx.x ee  # 8291
+tfr 65  # 8294
+gldab.x e0 3c  # 8296
+clra  # 829a
+lsld  # 829b
+lsld  # 829c
+leay ee  # 829d
+clra  # 829f
+clrb  # 82a0
+gstd.x 42  # 82a1
+puly  # 82a4
+rtc  # 82a5
+
+@ e7 82a6 echo_filter
+pshd  # 82a6
+leas 9d  # 82a7
+tfr 46  # 82a9
+gldab.x e8 3d  # 82ab
+stab.x 80  # 82af
+bra 8305  # 82b1
+pshb  # 82b3
+ldd.x 84  # 82b4
+call 8370 e7  # 82b6
+leas 81  # 82ba
+stab.x 81  # 82bc
+ldab.x 80  # 82be
+decb  # 82c0
+pshb  # 82c1
+ldd.x 84  # 82c2
+call 8370 e7  # 82c4
+leas 81  # 82c8
+stab.x 82  # 82ca
+ldy.x 83  # 82cc
+ldab.x 81  # 82ce
+clra  # 82d0
+leay ed  # 82d1
+ldx.x 83  # 82d3
+ldab.x 82  # 82d5
+leax e5  # 82d7
+gldab.x e0 3e  # 82d9
+gstab.x e8 3e  # 82dd
+ldab.x 81  # 82e1
+tfr 46  # 82e3
+lsly  # 82e5
+lsly  # 82e7
+addy.x 83  # 82e9
+ldab.x 82  # 82ec
+lsld  # 82ee
+lsld  # 82ef
+tfr 45  # 82f0
+addx.x 83  # 82f2
+gldd.x 00  # 82f5
+gstd.x 40  # 82f8
+gldd.x 02  # 82fb
+gstd.x 42  # 82fe
+dec.x 80  # 8301
+ldab.x 80  # 8303
+cmpb.x f3 08  # 8305
+bhi 82b3  # 8309
+ldy.x 83  # 830b
+gldab.x e8 3c  # 830d
+incb  # 8311
+gstab.x e8 3c  # 8312
+cmpb.i 0f  # 8316
+blo 831f  # 8318
+clrb  # 831a
+gstab.x e8 3c  # 831b
+gldab.x e8 3d  # 831f
+cmpb.i 0f  # 8323
+bhs 8330  # 8325
+incb  # 8327
+gstab.x e8 3d  # 8328
+ldy.x 88  # 832c
+bra 833e  # 832e
+ldy.x 88  # 8330
+ldab.x 40  # 8332
+bne 833c  # 8334
+ldab.i 0e  # 8336
+stab.x 40  # 8338
+bra 833e  # 833a
+dec.x 40  # 833c
+ldab.x 40  # 833e
+pshb  # 8340
+ldd.x 84  # 8341
+call 8370 e7  # 8343
+leas 81  # 8347
+stab.x 81  # 8349
+ldy.x 83  # 834b
+clra  # 834d
+leay ed  # 834e
+clrb  # 8350
+gstab.x e8 3e  # 8351
+ldy.x 83  # 8355
+ldab.x 81  # 8357
+lsld  # 8359
+lsld  # 835a
+ldx.i 00  # 835b
+gstx.x ee  # 835e
+ldab.x 81  # 8361
+clra  # 8363
+lsld  # 8364
+lsld  # 8365
+leay ee  # 8366
+clra  # 8368
+clrb  # 8369
+gstd.x 42  # 836a
+leas 85  # 836d
+rtc  # 836f
+
+@ e7 8370 echo_add
+pshd  # 8370
+leas 9c  # 8371
+tfr 45  # 8373
+movb.ie 0f 10  # 8375
+gldab.x e0 3d  # 837a
+stab.x 82  # 837e
+ldd.i 0f  # 8380
+subb.x 82  # 8383
+sbca.i 00  # 8385
+std.x 80  # 8387
+ldx.x 84  # 8389
+gldab.x e0 3c  # 838b
+movb.ie 0f 10  # 838f
+clra  # 8394
+addb.x 89  # 8395
+rola  # 8397
+addd.x 80  # 8398
+addd.i 01  # 839a
+ldx.i 0f  # 839d
+idivs  # 83a0
+leas 86  # 83a2
+rtc  # 83a4
+
+@ e7 83a5 echo_convert
+pshd  # 83a5
+leas 9a  # 83a6
+tfr 46  # 83a8
+ldx.x 8b  # 83aa
+movw.xx 00 40  # 83ac
+movw.xx 02 42  # 83b0
+ldy.x 8d  # 83b4
+movb.ie 0f 10  # 83b6
+gldd.x 40  # 83bb
+std.x 80  # 83be
+ldy.x 8b  # 83c0
+ldd.x 46  # 83c2
+addd.x 80  # 83c4
+std.x 82  # 83c6
+ldy.x 8d  # 83c8
+gldd.x 42  # 83ca
+movb.ie 0f 10  # 83cd
+std.x 84  # 83d2
+leax 82  # 83d4
+pshx  # 83d6
+ldd.x 88  # 83d7
+call 83e0 e7  # 83d9
+leas 8a  # 83dd
+rtc  # 83df
+
+@ e7 83e0 echo_polar
+pshd  # 83e0
+leas 9c  # 83e1
+clra  # 83e3
+clrb  # 83e4
+std.x 80  # 83e5
+std.x 82  # 83e7
+ldd.x f3 09  # 83e9
+call a3d1 f7  # 83ed
+std.x 80  # 83f1
+ldd.x f3 09  # 83f3
+call a398 f7  # 83f7
+std.x 82  # 83fb
+ldx.x 89  # 83fd
+ldd.x 02  # 83ff
+ldy.x 80  # 8401
+jsr 4c4d  # 8403
+tfr 65  # 8406
+ldy.i 0e  # 8408
+lsrx  # 840b
+rora  # 840d
+rorb  # 840e
+dbne.y 840b  # 840f
+std.x 80  # 8412
+ldx.x 89  # 8414
+ldd.x 02  # 8416
+ldy.x 82  # 8418
+jsr 4c4d  # 841a
+tfr 65  # 841d
+ldy.i 0e  # 841f
+lsrx  # 8422
+rora  # 8424
+rorb  # 8425
+dbne.y 8422  # 8426
+std.x 82  # 8429
+ldy.x 84  # 842b
+ldd.x 40  # 842d
+addd.x 80  # 842f
+std.x 40  # 8431
+ldd.x 42  # 8433
+addd.x 82  # 8435
+std.x 42  # 8437
+leas 86  # 8439
+rtc  # 843b
+
+@ e7 843c echo_rotate
+pshd  # 843c
+leas 93  # 843d
+clr.x 88  # 843f
+ldx.x f0 14  # 8441
+ldd.x 02  # 8444
+gldy ab56  # 8446
+emul  # 844a
+std.x 82  # 844b
+ldx.x f0 12  # 844d
+ldd.x 02  # 8450
+gldy ab56  # 8452
+emul  # 8456
+cpd.x 82  # 8457
+ble 84ce  # 8459
+tfr 56  # 845b
+ldd.x 42  # 845d
+ldy.x f0 14  # 845f
+subd.x 42  # 8462
+gldy ab56  # 8464
+emul  # 8468
+std.x 82  # 8469
+ldd.x 00  # 846b
+subd.x f3 14  # 846d
+ldy.x f0 18  # 8471
+emul  # 8474
+cpd.x 82  # 8475
+ble 84e7  # 8477
+ldy.x f0 14  # 8479
+ldd.x 42  # 847c
+tfr 4d  # 847e
+std.x 82  # 8480
+stx.x 80  # 8482
+ldy.x f0 12  # 8484
+ldd.x 42  # 8487
+tfr 4d  # 8489
+subd.x 82  # 848b
+sbcx.x 80  # 848d
+std.x 86  # 8490
+stx.x 84  # 8492
+leay 84  # 8494
+jsr 4fd1  # 8496
+ldd.x f0 16  # 8499
+tfr 46  # 849c
+emul  # 849e
+std.x 8b  # 849f
+sty.x 89  # 84a1
+cpd.x 86  # 84a3
+cpcy.x 84  # 84a5
+tfr 65  # 84a8
+bls 84e7  # 84aa
+subd.x 86  # 84ac
+sbcx.x 84  # 84ae
+std.x 86  # 84b1
+stx.x 84  # 84b3
+call a247 f7  # 84b5
+ldy.x f0 18  # 84b9
+emul  # 84bc
+std.x 82  # 84bd
+ldd.x f3 12  # 84bf
+subd.x 82  # 84c3
+ldy.x 8d  # 84c5
+std.x 40  # 84c7
+ldx.x f0 14  # 84c9
+bra 84df  # 84cc
+ldd.x f0 16  # 84ce
+ldy.x f0 18  # 84d1
+emul  # 84d4
+std.x 82  # 84d5
+ldd.x 00  # 84d7
+subd.x 82  # 84d9
+ldy.x 8d  # 84db
+std.x 40  # 84dd
+movw.xx 02 42  # 84df
+ldab.i 01  # 84e3
+stab.x 88  # 84e5
+ldab.x 88  # 84e7
+bne 84f2  # 84e9
+ldy.x 8d  # 84eb
+clra  # 84ed
+std.x 40  # 84ee
+std.x 42  # 84f0
+leas 8f  # 84f2
+rtc  # 84f4
+
+@ e7 84f5 echo_geometry
+pshd  # 84f5
+leas 93  # 84f6
+ldy.x f0 18  # 84f8
+ldab.x e8 11  # 84fb
+cmpb.i 02  # 84fe
+bne 8507  # 8500
+clrw.x 8b  # 8502
+bra 850c  # 8505
+movw.xx e8 27 8b  # 8507
+clr.x 88  # 850c
+clr.x f3 12  # 850e
+ldd.x f0 16  # 8512
+pshd  # 8515
+ldd.x f0 16  # 8516
+pshd  # 8519
+tfr 74  # 851a
+addd.i 06  # 851c
+call 83a5 e7  # 851f
+leas 84  # 8523
+ldy.x f0 16  # 8525
+movb.ie 0f 10  # 8528
+gldd.x 44  # 852d
+movb.ie 0f 10  # 8530
+ldy.x f0 14  # 8535
+addd.x 46  # 8538
+std.x 86  # 853a
+ldab.x f3 18  # 853c
+cmpb.i 02  # 8540
+bne 8552  # 8542
+ldd.x 86  # 8544
+addd.i 71c  # 8546
+std.x 89  # 8549
+ldd.x 86  # 854b
+addd.i f8e4  # 854d
+bra 855e  # 8550
+ldd.x 86  # 8552
+addd.i f8e4  # 8554
+std.x 89  # 8557
+ldd.x 86  # 8559
+addd.i 71c  # 855b
+std.x 86  # 855e
+ldy.x f0 16  # 8560
+movb.ie 0f 10  # 8563
+gldab.x 46  # 8568
+movb.ie 0f 10  # 856b
+ldaa.i 5b  # 8570
+mul  # 8572
+addd.i 8000  # 8573
+cpd.x 89  # 8576
+blo 85eb  # 8578
+movb.ie 0f 10  # 857a
+gldab.x 46  # 857f
+movb.ie 0f 10  # 8582
+ldaa.i 5b  # 8587
+mul  # 8589
+std.x 80  # 858a
+ldd.i 8000  # 858c
+subd.x 80  # 858f
+cpd.x 89  # 8591
+bhi 85eb  # 8593
+ldd.x 84  # 8595
+subd.x 8b  # 8597
+gldy ab56  # 8599
+emul  # 859d
+cpd.i fc18  # 859e
+blt 85eb  # 85a1
+ldy.x f0 18  # 85a3
+ldab.x e8 2a  # 85a6
+dbne.b 85bb  # 85a9
+gldd ab56  # 85ac
+ldy.x 84  # 85b0
+emul  # 85b2
+cpd.i fa24  # 85b3
+bgt 85eb  # 85b6
+ldy.x f0 18  # 85b8
+ldab.x e8 11  # 85bb
+cmpb.i 02  # 85be
+bne 85ce  # 85c0
+gldd ab56  # 85c2
+ldy.x 84  # 85c6
+emul  # 85c8
+cpd.i fa24  # 85c9
+bgt 85eb  # 85cc
+ldd.i 01  # 85ce
+pshd  # 85d1
+ldd.x f0 1c  # 85d2
+pshd  # 85d5
+ldd.x f0 1c  # 85d6
+addd.i 25  # 85d9
+pshd  # 85dc
+leax 88  # 85dd
+pshx  # 85df
+ldd.x f0 15  # 85e0
+call 843c e7  # 85e3
+leas 88  # 85e7
+stab.x 88  # 85e9
+ldy.x f0 16  # 85eb
+movb.ie 0f 10  # 85ee
+gldab.x 46  # 85f3
+movb.ie 0f 10  # 85f6
+ldaa.i 5b  # 85fb
+mul  # 85fd
+cpd.x 86  # 85fe
+bhs 861d  # 8600
+movb.ie 0f 10  # 8602
+gldab.x 46  # 8607
+movb.ie 0f 10  # 860a
+ldaa.i 5b  # 860f
+mul  # 8611
+std.x 80  # 8612
+ldd.i ffff  # 8614
+subd.x 80  # 8617
+cpd.x 86  # 8619
+bhi 8680  # 861b
+ldd.x 84  # 861d
+ldy.x f0 18  # 861f
+subd.x e8 35  # 8622
+gldy ab56  # 8625
+emul  # 8629
+cpd.i fc18  # 862a
+blt 8680  # 862d
+ldy.x f0 18  # 862f
+ldab.x e8 3c  # 8632
+dbne.b 8647  # 8635
+gldd ab56  # 8638
+ldy.x 84  # 863c
+emul  # 863e
+cpd.i fa24  # 863f
+bgt 8680  # 8642
+ldy.x f0 18  # 8644
+ldab.x e8 11  # 8647
+cmpb.i 03  # 864a
+bne 865a  # 864c
+gldd ab56  # 864e
+ldy.x 84  # 8652
+emul  # 8654
+cpd.i fa24  # 8655
+bgt 8680  # 8658
+ldd.i ffff  # 865a
+pshd  # 865d
+ldd.x f0 1c  # 865e
+pshd  # 8661
+ldd.x f0 1c  # 8662
+addd.i 33  # 8665
+pshd  # 8668
+leax 88  # 8669
+pshx  # 866b
+ldd.x f0 15  # 866c
+call 843c e7  # 866f
+leas 88  # 8673
+stab.x 88  # 8675
+dbne.b 8680  # 8677
+ldab.i 01  # 867a
+stab.x f3 12  # 867c
+ldab.x 88  # 8680
+leas 8f  # 8682
+rtc  # 8684
+
+@ e7 8685 echo_commit
+pshd  # 8685
+leas 95  # 8686
+clr.x 8a  # 8688
+ldy.x f0 10  # 868a
+gldd.x e8 4d  # 868d
+std.x 84  # 8691
+clr.x f3 12  # 8693
+bra 86a5  # 8697
+gldd a030  # 8699
+std.x 82  # 869d
+ldd.x 84  # 869f
+subd.x 82  # 86a1
+std.x 84  # 86a3
+gldd a030  # 86a5
+std.x 82  # 86a9
+ldd.x 84  # 86ab
+subd.x 82  # 86ad
+std.x 80  # 86af
+ldy.x 8b  # 86b1
+ldd.x 42  # 86b3
+cpd.x 80  # 86b5
+blt 8699  # 86b7
+ldd.i 7fff  # 86b9
+std.x 88  # 86bc
+bra 86d5  # 86be
+ldab.x f3 12  # 86c0
+pshb  # 86c4
+pshy  # 86c5
+tfr 74  # 86c6
+addd.i 09  # 86c8
+call 81ea e7  # 86cb
+leas 83  # 86cf
+inc.x f3 12  # 86d1
+ldy.x f0 10  # 86d5
+gldab.x e8 3d  # 86d8
+stab.x 83  # 86dc
+ldab.x f3 12  # 86de
+cmpb.x 83  # 86e2
+bhs 86f4  # 86e4
+gldd a030  # 86e6
+std.x 82  # 86ea
+ldd.x 84  # 86ec
+subd.x 82  # 86ee
+cpd.x 88  # 86f0
+ble 86c0  # 86f2
+gldab.x e8 3d  # 86f4
+beq 871b  # 86f8
+ldab.x f3 12  # 86fa
+dbne.b 871b  # 86fe
+gldab.x e8 3d  # 8701
+cmpb.i 0f  # 8705
+bne 871b  # 8707
+gldd a030  # 8709
+std.x 82  # 870d
+ldd.x 84  # 870f
+subd.x 82  # 8711
+cpd.x 88  # 8713
+ble 871b  # 8715
+ldab.i 01  # 8717
+stab.x 8a  # 8719
+ldab.x 8a  # 871b
+bne 874a  # 871d
+gldab.x e8 3d  # 871f
+stab.x 83  # 8723
+ldab.x f3 12  # 8725
+cmpb.x 83  # 8729
+bne 874a  # 872b
+ldd.x 88  # 872d
+cpd.x 84  # 872f
+ble 874a  # 8731
+ldab.i 04  # 8733
+stab.x 8a  # 8735
+tfr 64  # 8737
+call 8248 e7  # 8739
+ldy.x f0 12  # 873d
+ldab.x 40  # 8740
+cmpb.i 0e  # 8742
+bls 874a  # 8744
+ldab.i 0e  # 8746
+stab.x 40  # 8748
+ldab.x 8a  # 874a
+bne 87a3  # 874c
+gldd a030  # 874e
+std.x 82  # 8752
+ldd.x 84  # 8754
+subd.x 82  # 8756
+cpd.x 88  # 8758
+ble 87a3  # 875a
+ldy.x f0 12  # 875c
+ldab.x 40  # 875f
+cmpb.i 01  # 8761
+bls 8790  # 8763
+subb.i 02  # 8765
+pshb  # 8767
+ldd.x f0 11  # 8768
+pshd  # 876b
+tfr 74  # 876c
+addd.i 09  # 876e
+call 81ea e7  # 8771
+leas 83  # 8775
+ldd.x 88  # 8777
+cpd.x 84  # 8779
+ble 8783  # 877b
+dec.x f3 12  # 877d
+bra 8792  # 8781
+ldy.x f0 12  # 8783
+ldab.x 40  # 8786
+subb.i 02  # 8788
+stab.x 40  # 878a
+ldab.i 02  # 878c
+bra 87a1  # 878e
+clr.x 40  # 8790
+ldd.x f0 12  # 8792
+pshd  # 8795
+ldd.x f0 12  # 8796
+call 82a6 e7  # 8799
+leas 82  # 879d
+ldab.i 03  # 879f
+stab.x 8a  # 87a1
+ldab.x 8a  # 87a3
+bne 87cc  # 87a5
+ldy.x f0 10  # 87a7
+gldab.x e8 3d  # 87aa
+stab.x 83  # 87ae
+ldy.x f0 12  # 87b0
+ldab.x 40  # 87b3
+cmpb.x 83  # 87b5
+bne 87c0  # 87b7
+tbeq.b 87cc  # 87b9
+dec.x 40  # 87bc
+bra 87c8  # 87be
+cmpb.i 01  # 87c0
+bls 87cc  # 87c2
+subb.i 02  # 87c4
+stab.x 40  # 87c6
+ldab.i 02  # 87c8
+stab.x 8a  # 87ca
+ldab.x 8a  # 87cc
+leas 8d  # 87ce
+rtc  # 87d0
+
+@ e7 87d1 echo_class
+pshd  # 87d1
+leas 93  # 87d2
+ldab.x f0 12  # 87d4
+ldaa.i 1d  # 87d7
+mul  # 87d9
+addd.i ac0d  # 87da
+tfr 46  # 87dd
+sty.x 82  # 87df
+tfr 45  # 87e1
+gldab.x e0 15  # 87e3
+clra  # 87e7
+lsld  # 87e8
+lsld  # 87e9
+leay ee  # 87ea
+gldd.x 42  # 87ec
+std.x 80  # 87ef
+ldy.x 8d  # 87f1
+ldd.x 42  # 87f3
+subd.x 80  # 87f5
+std.x 86  # 87f7
+ldy.x 82  # 87f9
+gldab.x e0 14  # 87fb
+clra  # 87ff
+lsld  # 8800
+lsld  # 8801
+leay ee  # 8802
+gldd.x 42  # 8804
+std.x 80  # 8807
+ldy.x 8d  # 8809
+ldd.x 42  # 880b
+subd.x 80  # 880d
+std.x 8b  # 880f
+gldab ab58  # 8811
+bne 8822  # 8815
+ldd.x 8b  # 8817
+cpd.i 0a  # 8819
+bgt 8838  # 881c
+gldab ab58  # 881e
+dbne.b 882c  # 8822
+ldd.x 86  # 8825
+cpd.i fff6  # 8827
+blt 8838  # 882a
+ldy.x 82  # 882c
+gldab.x e8 16  # 882e
+cmpb.i 05  # 8832
+lbeq 89d7  # 8834
+ldy.x 82  # 8838
+gldab.x e8 16  # 883a
+cmpb.i 05  # 883e
+bne 8882  # 8840
+gldab ab58  # 8842
+bne 884e  # 8846
+gldab.x e8 15  # 8848
+bra 8852  # 884c
+gldab.x e8 14  # 884e
+stab.x 85  # 8852
+clra  # 8854
+lsld  # 8855
+lsld  # 8856
+gldd.x ee  # 8857
+std.x 8b  # 885a
+ldab.x 85  # 885c
+clra  # 885e
+lsld  # 885f
+lsld  # 8860
+tfr 46  # 8861
+addy.x 82  # 8863
+ldx.x 8d  # 8866
+ldd.x 00  # 8868
+gstd.x 40  # 886a
+ldd.x 02  # 886d
+gstd.x 42  # 886f
+ldy.x 82  # 8872
+ldab.x 85  # 8874
+clra  # 8876
+leay ed  # 8877
+clrb  # 8879
+gstab.x e8 17  # 887a
+ldy.x 82  # 887e
+bra 88b5  # 8880
+stab.x 85  # 8882
+ldd.i 7fff  # 8884
+std.x 8b  # 8887
+ldab.x 85  # 8889
+clra  # 888b
+lsld  # 888c
+lsld  # 888d
+tfr 46  # 888e
+addy.x 82  # 8890
+ldx.x 8d  # 8893
+ldd.x 00  # 8895
+gstd.x 40  # 8897
+ldd.x 02  # 889a
+gstd.x 42  # 889c
+ldy.x 82  # 889f
+ldab.x 85  # 88a1
+leay ed  # 88a3
+clrb  # 88a5
+gstab.x e8 17  # 88a6
+ldy.x 82  # 88aa
+gldab.x e8 16  # 88ac
+incb  # 88b0
+gstab.x e8 16  # 88b1
+clrb  # 88b5
+gstab.x e8 14  # 88b6
+gstab.x e8 15  # 88ba
+ldaa.i 80  # 88be
+std.x 86  # 88c0
+ldd.i 7fff  # 88c2
+std.x 89  # 88c5
+clr.x 88  # 88c7
+clr.x 84  # 88c9
+jmp 8995  # 88cb
+clra  # 88ce
+lsld  # 88cf
+lsld  # 88d0
+leay ee  # 88d1
+gldd.x 42  # 88d3
+cpd.x 86  # 88d6
+ble 88e4  # 88d8
+std.x 86  # 88da
+ldab.x 84  # 88dc
+ldx.x 82  # 88de
+gstab.x e0 14  # 88e0
+ldy.x 82  # 88e4
+ldab.x 84  # 88e6
+clra  # 88e8
+lsld  # 88e9
+lsld  # 88ea
+leay ee  # 88eb
+gldd.x 42  # 88ed
+cpd.x 89  # 88f0
+bge 88fe  # 88f2
+std.x 89  # 88f4
+ldab.x 84  # 88f6
+ldx.x 82  # 88f8
+gstab.x e0 15  # 88fa
+ldab.x 84  # 88fe
+cmpb.x 85  # 8900
+lbeq 8991  # 8902
+ldy.x 82  # 8906
+clra  # 8908
+lsld  # 8909
+lsld  # 890a
+gldd.x ee  # 890b
+cpd.x 8b  # 890e
+ble 8921  # 8910
+ldab.x 84  # 8912
+leay ed  # 8914
+gldab.x e8 17  # 8916
+decb  # 891a
+gstab.x e8 17  # 891b
+ldy.x 82  # 891f
+ldab.x 84  # 8921
+clra  # 8923
+lsld  # 8924
+lsld  # 8925
+gldd.x ee  # 8926
+cpd.x f3 0d  # 8929
+ble 893e  # 892d
+ldab.x 84  # 892f
+leay ed  # 8931
+gldab.x e8 17  # 8933
+incb  # 8937
+gstab.x e8 17  # 8938
+ldy.x 82  # 893c
+ldab.x 84  # 893e
+clra  # 8940
+lsld  # 8941
+lsld  # 8942
+gldd.x ee  # 8943
+cpd.x f3 0d  # 8946
+bge 895b  # 894a
+ldab.x 85  # 894c
+leay ed  # 894e
+gldab.x e8 17  # 8950
+incb  # 8954
+gstab.x e8 17  # 8955
+ldy.x 82  # 8959
+ldab.x 84  # 895b
+clra  # 895d
+leay ed  # 895e
+gldab.x e8 17  # 8960
+cmpb.x 88  # 8964
+blo 8991  # 8966
+ldx.x 82  # 8968
+gldab.x e0 16  # 896a
+addd.i 01  # 896e
+ldx.i 02  # 8971
+idivs  # 8974
+stx.x 80  # 8976
+ldy.x 82  # 8978
+ldab.x 84  # 897a
+clra  # 897c
+leay ed  # 897d
+gldab.x e8 17  # 897f
+cpd.x 80  # 8983
+bge 8991  # 8985
+stab.x 88  # 8987
+ldab.x 84  # 8989
+ldx.x 82  # 898b
+gstab.x e0 1c  # 898d
+inc.x 84  # 8991
+ldy.x 82  # 8993
+gldab.x e8 16  # 8995
+stab.x 81  # 8999
+ldab.x 84  # 899b
+cmpb.x 81  # 899d
+lblo 88ce  # 899f
+ldab.x 85  # 89a3
+clra  # 89a5
+leay ed  # 89a6
+gldab.x e8 17  # 89a8
+cmpb.x 88  # 89ac
+blo 89d7  # 89ae
+ldx.x 82  # 89b0
+gldab.x e0 16  # 89b2
+addd.i 01  # 89b6
+ldx.i 02  # 89b9
+idivs  # 89bc
+stx.x 80  # 89be
+ldy.x 82  # 89c0
+ldab.x 85  # 89c2
+clra  # 89c4
+leay ed  # 89c5
+gldab.x e8 17  # 89c7
+cpd.x 80  # 89cb
+bge 89d7  # 89cd
+ldab.x 85  # 89cf
+ldx.x 82  # 89d1
+gstab.x e0 1c  # 89d3
+leas 8f  # 89d7
+rtc  # 89d9
+
+@ e7 89da echo_push
+pshd  # 89da
+leas 9a  # 89db
+ldab.x 8b  # 89dd
+ldaa.i 1d  # 89df
+mul  # 89e1
+tfr 46  # 89e2
+gldab.x ea ac29  # 89e4
+clra  # 89e9
+lsld  # 89ea
+lsld  # 89eb
+tfr 45  # 89ec
+ldab.x 8b  # 89ee
+ldaa.i 1d  # 89f0
+mul  # 89f2
+leax e6  # 89f3
+gldd.x e2 ac0d  # 89f5
+subd.x f3 06  # 89fa
+bge 8a3a  # 89fe
+gldd.x e2 ac0d  # 8a00
+subd.x f3 06  # 8a05
+cpd.i 8000  # 8a09
+bne 8a13  # 8a0c
+ldd.i 7fff  # 8a0e
+bra 8a5b  # 8a11
+ldab.x 8b  # 8a13
+ldaa.i 1d  # 8a15
+mul  # 8a17
+tfr 46  # 8a18
+gldab.x ea ac29  # 8a1a
+clra  # 8a1f
+lsld  # 8a20
+lsld  # 8a21
+tfr 45  # 8a22
+ldab.x 8b  # 8a24
+ldaa.i 1d  # 8a26
+mul  # 8a28
+leax e6  # 8a29
+gldd.x e2 ac0d  # 8a2b
+std.x 80  # 8a30
+ldd.x f3 06  # 8a32
+subd.x 80  # 8a36
+bra 8a5b  # 8a38
+ldab.x 8b  # 8a3a
+ldaa.i 1d  # 8a3c
+mul  # 8a3e
+tfr 46  # 8a3f
+gldab.x ea ac29  # 8a41
+clra  # 8a46
+lsld  # 8a47
+lsld  # 8a48
+tfr 45  # 8a49
+ldab.x 8b  # 8a4b
+ldaa.i 1d  # 8a4d
+mul  # 8a4f
+leax e6  # 8a50
+gldd.x e2 ac0d  # 8a52
+subd.x f3 06  # 8a57
+cpd.i 4b  # 8a5b
+lbge 8c93  # 8a5e
+leax 82  # 8a62
+pshx  # 8a64
+ldab.x 8d  # 8a65
+ldaa.i 4f  # 8a67
+mul  # 8a69
+addd.i ab6f  # 8a6a
+pshd  # 8a6d
+ldd.x 8a  # 8a6e
+call 8685 e7  # 8a70
+leas 84  # 8a74
+stab.x 83  # 8a76
+bne 8a7c  # 8a78
+marker a7  # 8a7a
+cmpb.i 01  # 8a7c
+lbeq 8c93  # 8a7e
+tstb  # 8a82
+lbeq 8c93  # 8a83
+ldab.x 82  # 8a87
+pshb  # 8a89
+ldab.x 8c  # 8a8a
+ldaa.i 4f  # 8a8c
+mul  # 8a8e
+addd.i ab6f  # 8a8f
+call 8370 e7  # 8a92
+leas 81  # 8a96
+stab.x 82  # 8a98
+ldab.x 8b  # 8a9a
+tfr 96  # 8a9c
+gldab.x ea ab61  # 8a9e
+cmpb.x 82  # 8aa3
+bne 8aad  # 8aa5
+ldab.x 83  # 8aa7
+cmpb.i 02  # 8aa9
+beq 8b11  # 8aab
+lsly  # 8aad
+ldab.x 82  # 8aaf
+clra  # 8ab1
+lsld  # 8ab2
+lsld  # 8ab3
+tfr 45  # 8ab4
+ldab.x 8b  # 8ab6
+ldaa.i 4f  # 8ab8
+mul  # 8aba
+leax e6  # 8abb
+gldd.x e2 ab6f  # 8abd
+pshd  # 8ac2
+ldab.x 8d  # 8ac3
+ldaa.i 4f  # 8ac5
+mul  # 8ac7
+tfr 45  # 8ac8
+ldab.x 84  # 8aca
+clra  # 8acc
+leax e5  # 8acd
+gldab.x e2 abad  # 8acf
+tfr 45  # 8ad4
+puld  # 8ad6
+tfr d6  # 8ad7
+emul  # 8ad9
+tfr 56  # 8ada
+gstd.x ea ab67  # 8adc
+ldab.x 8b  # 8ae1
+clra  # 8ae3
+tfr 46  # 8ae4
+lsly  # 8ae6
+ldab.x 82  # 8ae8
+lsld  # 8aea
+lsld  # 8aeb
+tfr 45  # 8aec
+ldab.x 8b  # 8aee
+ldaa.i 4f  # 8af0
+mul  # 8af2
+leax e6  # 8af3
+gldd.x e2 ab71  # 8af5
+gstd.x ea ab63  # 8afa
+clra  # 8aff
+clrb  # 8b00
+gstd.x ea ab6b  # 8b01
+ldab.x 8b  # 8b06
+tfr 46  # 8b08
+ldab.x 82  # 8b0a
+gstab.x ea ab61  # 8b0c
+ldab.x 8b  # 8b11
+clra  # 8b13
+lsld  # 8b14
+tfr 46  # 8b15
+gldd.x ea ab63  # 8b17
+std.x 80  # 8b1c
+ldy.x 86  # 8b1e
+ldd.x 42  # 8b20
+subd.x 80  # 8b22
+std.x 84  # 8b24
+ldd.x 40  # 8b26
+bgt 8b44  # 8b28
+ldd.i 8000  # 8b2a
+subd.x 40  # 8b2d
+std.x 80  # 8b2f
+ldab.x 8b  # 8b31
+clra  # 8b33
+lsld  # 8b34
+tfr 46  # 8b35
+gldd.x ea ab67  # 8b37
+cpd.x 80  # 8b3c
+bge 8b60  # 8b3e
+ldy.x 86  # 8b40
+ldab.x 40  # 8b42
+lblt 8c93  # 8b44
+ldd.i 7fff  # 8b48
+subd.x 40  # 8b4b
+std.x 80  # 8b4d
+ldab.x 8b  # 8b4f
+clra  # 8b51
+lsld  # 8b52
+tfr 46  # 8b53
+gldd.x ea ab67  # 8b55
+cpd.x 80  # 8b5a
+lbgt 8c93  # 8b5c
+ldd.x 84  # 8b60
+bgt 8b7c  # 8b62
+ldd.i 8000  # 8b64
+subd.x 84  # 8b67
+std.x 80  # 8b69
+ldab.x 8b  # 8b6b
+clra  # 8b6d
+lsld  # 8b6e
+tfr 46  # 8b6f
+gldd.x ea ab6b  # 8b71
+cpd.x 80  # 8b76
+bge 8b98  # 8b78
+ldab.x 84  # 8b7a
+lblt 8c93  # 8b7c
+ldd.i 7fff  # 8b80
+subd.x 84  # 8b83
+std.x 80  # 8b85
+ldab.x 8b  # 8b87
+clra  # 8b89
+lsld  # 8b8a
+tfr 46  # 8b8b
+gldd.x ea ab6b  # 8b8d
+cpd.x 80  # 8b92
+lbgt 8c93  # 8b94
+ldab.x 8b  # 8b98
+ldaa.i 4f  # 8b9a
+mul  # 8b9c
+tfr 46  # 8b9d
+ldab.x 82  # 8b9f
+clra  # 8ba1
+leay ed  # 8ba2
+gldab.x ea abad  # 8ba4
+cmpb.i ff  # 8ba9
+lbhs 8c93  # 8bab
+ldab.x 8b  # 8baf
+lsld  # 8bb1
+tfr 46  # 8bb2
+gldd.x ea ab67  # 8bb4
+ldx.x 86  # 8bb9
+addd.x 00  # 8bbb
+gstd.x ea ab67  # 8bbd
+ldab.x 8b  # 8bc2
+ldaa.i 4f  # 8bc4
+mul  # 8bc6
+tfr 46  # 8bc7
+ldab.x 82  # 8bc9
+clra  # 8bcb
+leay ed  # 8bcc
+gldab.x ea abad  # 8bce
+bne 8bea  # 8bd3
+ldab.x 8b  # 8bd5
+tfr 46  # 8bd7
+lsly  # 8bd9
+clrb  # 8bdb
+gstd.x ea ab6b  # 8bdc
+ldd.x 02  # 8be1
+gstd.x ea ab63  # 8be3
+bra 8bfb  # 8be8
+ldab.x 8b  # 8bea
+lsld  # 8bec
+tfr 46  # 8bed
+gldd.x ea ab6b  # 8bef
+addd.x 84  # 8bf4
+gstd.x ea ab6b  # 8bf6
+ldab.x 8b  # 8bfb
+ldaa.i 4f  # 8bfd
+mul  # 8bff
+tfr 46  # 8c00
+ldab.x 82  # 8c02
+clra  # 8c04
+leay ed  # 8c05
+gldab.x ea abad  # 8c07
+incb  # 8c0c
+gstab.x ea abad  # 8c0d
+ldab.x 82  # 8c12
+lsld  # 8c14
+lsld  # 8c15
+tfr 46  # 8c16
+ldab.x 8b  # 8c18
+ldaa.i 4f  # 8c1a
+mul  # 8c1c
+leay ee  # 8c1d
+ldab.x 8b  # 8c1f
+clra  # 8c21
+lsld  # 8c22
+tfr 45  # 8c23
+gldd.x e2 ab67  # 8c25
+pshd  # 8c2a
+ldab.x 8d  # 8c2b
+ldaa.i 4f  # 8c2d
+mul  # 8c2f
+tfr 45  # 8c30
+ldab.x 84  # 8c32
+clra  # 8c34
+leax e5  # 8c35
+gldab.x e2 abad  # 8c37
+tfr 45  # 8c3c
+puld  # 8c3e
+idivs  # 8c3f
+tfr 54  # 8c41
+gstd.x ea ab6f  # 8c43
+ldab.x 82  # 8c48
+clra  # 8c4a
+lsld  # 8c4b
+lsld  # 8c4c
+tfr 46  # 8c4d
+ldab.x 8b  # 8c4f
+ldaa.i 4f  # 8c51
+mul  # 8c53
+leay ee  # 8c54
+ldab.x 8b  # 8c56
+clra  # 8c58
+lsld  # 8c59
+tfr 45  # 8c5a
+gldd.x e2 ab63  # 8c5c
+std.x 80  # 8c61
+gldd.x e2 ab6b  # 8c63
+pshd  # 8c68
+ldab.x 8d  # 8c69
+ldaa.i 4f  # 8c6b
+mul  # 8c6d
+tfr 45  # 8c6e
+ldab.x 84  # 8c70
+clra  # 8c72
+leax e5  # 8c73
+gldab.x e2 abad  # 8c75
+tfr 45  # 8c7a
+puld  # 8c7c
+idivs  # 8c7d
+tfr 54  # 8c7f
+addd.x 80  # 8c81
+gstd.x ea ab71  # 8c83
+ldab.x 8b  # 8c88
+tfr 96  # 8c8a
+ldab.i 01  # 8c8c
+gstab.x ea ab5f  # 8c8e
+ldab.x 8b  # 8c93
+ldaa.i 4f  # 8c95
+mul  # 8c97
+tfr 46  # 8c98
+gldab.x ea abac  # 8c9a
+dbne.b 8cb5  # 8c9f
+gldab.x ea abad  # 8ca2
+cmpb.i 03  # 8ca7
+bhs 8cb5  # 8ca9
+ldab.x 8b  # 8cab
+tfr 96  # 8cad
+clrb  # 8caf
+gstab.x ea ab5f  # 8cb0
+leas 88  # 8cb5
+rtc  # 8cb7
+
+@ f4 9b3c echo_get
+pshb  # 9b3c
+pshd  # 9b3d
+call 9108 e4  # 9b3e
+cpd.i ffff  # 9b42
+bhs 9b4b  # 9b45
+ldy.i 0a  # 9b47
+emul  # 9b4a
+leas 83  # 9b4b
+rtc  # 9b4d
+
+@ e4 9108 raw_echo
+pshb  # 9108
+pshd  # 9109
+clra  # 910a
+lsld  # 910b
+tfr 46  # 910c
+movw.xx ea 208e 80  # 910e
+ldab 15aa  # 9114
+cmpb.i 04  # 9117
+bne 9130  # 9119
+ldab.x 82  # 911b
+beq 9130  # 911d
+cmpb.i 0f  # 911f
+beq 9130  # 9121
+cmpb.i 10  # 9123
+beq 9130  # 9125
+cmpb.i 1f  # 9127
+beq 9130  # 9129
+ldd.i ffff  # 912b
+std.x 80  # 912e
+ldd.x 80  # 9130
+leas 83  # 9132
+rtc  # 9134
+
+@ e0 9972 age_calibration
+pshb  # 9972
+call 92d4 e0  # 9973
+tbeq.b 9985  # 9977
+ldy 11f6  # 997a
+ldab.x ea 33c  # 997d
+stab.x 80  # 9981
+bra 9987  # 9983
+ldab.i 11  # 9985
+leas 81  # 9987
+rtc  # 9989
+
+@ e0 9a00 age_margin
+pshb  # 9a00
+call 9972 e0  # 9a01
+stab.x 80  # 9a05
+cmpb.i fc  # 9a07
+bhs 9a11  # 9a09
+addb.i 03  # 9a0b
+stab.x 80  # 9a0d
+bra 9a13  # 9a0f
+ldab.i ff  # 9a11
+leas 81  # 9a13
+rtc  # 9a15
+
+@ e7 bcb5 route_flag
+ldab 1be8  # bcb5
+rtc  # bcb8
+
+@ e7 bcb9 candidate_flag
+ldab 1b84  # bcb9
+rtc  # bcbc
+
+@ e7 9b80 get_backup
+ldd.i 1a8d  # 9b80
+rtc  # 9b83
+
+@ e7 9b84 advance_backup
+ldd.i 1a8e  # 9b84
+call 9d80 f3  # 9b87
+rtc  # 9b8b
+
+@ f3 9d80 replay
+pshd  # 9d80
+pshb  # 9d81
+ldd.x 81  # 9d82
+bne 9d88  # 9d84
+marker a7  # 9d86
+tbeq.d 9db0  # 9d88
+gldab ac84  # 9d8b
+bne 9d93  # 9d8f
+marker a7  # 9d91
+ldab 26f6  # 9d93
+stab.x 80  # 9d96
+bra 9dab  # 9d98
+pshb  # 9d9a
+ldd.x 82  # 9d9b
+call 97d8 f3  # 9d9d
+leas 81  # 9da1
+tfr 74  # 9da3
+call 8fea f3  # 9da5
+ldab.x 80  # 9da9
+cmpb 26f7  # 9dab
+bne 9d9a  # 9dae
+leas 83  # 9db0
+rtc  # 9db2
+
+@ f3 8fea next_motion
+pshd  # 8fea
+tfr 46  # 8feb
+inc.x 40  # 8fed
+ldab.x 40  # 8fef
+cmpb.i 10  # 8ff1
+blo 8ff9  # 8ff3
+clr.x f3 00  # 8ff5
+puly  # 8ff9
+rtc  # 8ffa

@@ -1,0 +1,26 @@
+**********************************************************************
+** Visual Studio 2022 Developer PowerShell v17.14.25
+** Copyright (c) 2025 Microsoft Corporation
+**********************************************************************
+can_core.c
+network.c
+choices.c
+flow.c
+capture.c
+ultrasound.c
+spas_gear.c
+spas_more.c
+search.c
+odometry.c
+diagnostic.c
+코드를 생성하고 있습니다...
+   can_core.lib 라이브러리 및 can_core.exp 개체를 생성하고 있습니다.
+ROM mnemonic reassembly 92 blocks 7183 bytes
+PASS 14086 C vs ROM snapshot comparisons, counts by PC {'41F9': 8, '422C': 8, '4445': 9, '4227': 256, '4207': 1792, '4711': 2048, '4514': 357, '44B3': 352, '4872': 2048, '420E': 36, 'CFC3': 2, 'CFD5': 2, 'C000': 2048, '4A47': 512, '4A13': 256, '4A2B': 256, '4A43': 256, '49FB': 256, '49E7': 256, '9333': 256, '9E88': 2048, 'A623': 1024}
+PASS 672 E5:89C2 echo router snapshots; calls and arguments {'83b6': 960, '85ef': 345, '8cb2': 214, '8d03': 212, '8d55': 215, '8da7': 212}
+PASS 912/914 12032 additional comparisons {'FD:4207': 640, 'F9:969A': 1536, 'F9:A99A': 9344, 'F7:82E8': 128, 'F7:82F9': 128, 'F4:9E88': 128, 'FD:420E': 128}
+PASS 33F4/A610 5557 comparisons {'F9:A610': 4096, 'F9:A99A': 300, 'F7:81B6': 297, 'FD:4207': 288, 'F4:9E88': 288, 'FD:420E': 288}
+PASS isolated 3988 vectors on 2349 previously unseen bytes
+PASS baseline 643 of 2349 reached from entries, 1706 isolated only
+PASS network 406 blocks 19759 bytes reassembled 16007 executed opcode+operand bytes 3752 other incl. tables
+PASS network comparisons 6816 rx 528 fast 206 slow 626 done 592 slot 54

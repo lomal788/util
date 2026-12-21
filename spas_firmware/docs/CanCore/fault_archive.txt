@@ -1,0 +1,15 @@
+PASS archive and working P-Flash.bin 393216 bytes 2f1b8495e553e00842da4bec71815c429a72836fcaf79820afb3b848c071ab1b
+PASS reassembled regions 758 distinct bytes 45633
+F5:BBD5  037BD5..037CA3  207 bytes  PASS
+F5:B6E8  0376E8..037730  73 bytes  PASS
+F5:B8C0  0378C0..037A12  339 bytes  PASS
+F5:B690  037690..0376CC  61 bytes  PASS
+F5:B7DD  0377DD..037888  172 bytes  PASS
+PASS all 103 secondary ROM targets point to distinct translated entries
+PASS extra 70 bytes for row 66 incl. separate 12-byte switch
+PASS frozen 634 bytes compared directly with archive
+PASS 282 distinct bytes in reassembled archive regions, including 205 static access bytes
+PASS 711 baseline regions, 3523 instruction bytes and 318 distinct jump bytes
+PASS table 021E81 rows 98 x 12 bytes eafa767940e69c44fb7b09edd4e8cccfc4c15804c78cc46065bb75bff594434d
+PASS table 0572E5 rows 44 x 8 bytes e57bcc39a79c4c0f5ea99ce482d437249d85954e0d8908bb3017229864ad752f
+PASS all 25 descriptor targets and completion addresses fall in translated regions

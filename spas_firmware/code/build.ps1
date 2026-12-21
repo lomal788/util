@@ -14,7 +14,7 @@ try {
     Enter-VsDevShell -VsInstallPath $vs -SkipAutomaticLocation -DevCmdArguments '-arch=x64 -host_arch=x64'
     New-Item -ItemType Directory -Force -Path $build | Out-Null
     Set-Location -LiteralPath $build
-    $files=@('Gear/spas_gear','StockStudy/stock_model','StockStudy2/spas_more','StockStudy3/search','StockStudy4/odometry','DiagnosticStudy/diagnostic','SensorMap/sensor_display','DFlashView/spas_dflash','Boot/boot','Boot/capture','CanCore/can_core','CanCore/ultrasound')
+    $files=@('Gear/spas_gear','StockStudy/stock_model','StockStudy2/spas_more','StockStudy2/flow','StockStudy2/choices','StockStudy3/search','StockStudy4/odometry','DiagnosticStudy/diagnostic','SensorMap/sensor_display','DFlashView/spas_dflash','Boot/boot','Boot/capture','CanCore/can_core','CanCore/ultrasound','CanCore/network','CanCore/records','CanCore/faults')
     $sources=$files | ForEach-Object { Join-Path $base "$_.c" }
     $objects=$files | ForEach-Object { (Split-Path $_ -Leaf)+'.obj' }
     cl.exe /nologo /c /std:c11 /utf-8 /fp:strict /W4 /WX /D_CRT_SECURE_NO_WARNINGS @sources "$base/check_model.c"

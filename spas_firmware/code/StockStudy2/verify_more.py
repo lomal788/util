@@ -39,7 +39,7 @@ for i,mid,buf in [(9,0x505,0x368b),(10,0x390,0x36d4)]:
 for i,mid,buf,fn in [(9,0x392,0x36cc,0xab20),(10,0x350,0x36bc,0xa760),(12,0x1f1,0x367b,0xa7a9)]:
     assert (word(p,0x57dd8+2*i)>>5,p[0x57df4+i],word(p,0x57e02+2*i),word(p,0x57e56+4*i),p[0x57e58+4*i])==(mid,8,buf,fn,244)
     report.append(f'RX {mid:03X} DLC 8 RAM {buf:04X} handler F4:{fn:04X}')
-for pg,lo,hi in [(248,0x84e5,0x85fe),(248,0x8640,0x8730),(244,0xab20,0xac92),(244,0xa760,0xa863),(244,0x9e88,0x9eed),(247,0x809a,0x82fe),(248,0x8780,0x893c),(248,0x8ea9,0x934f),(248,0x935e,0x941b)]:
+for pg,lo,hi in [(249,0xa610,0xa68f),(247,0xa07f,0xa0f1),(247,0x9faf,0xa017),(247,0xa1a9,0xa1ed),(248,0x84e5,0x85fe),(248,0x8640,0x8730),(244,0xab20,0xac92),(244,0xa760,0xa863),(244,0x9e88,0x9eed),(247,0x809a,0x82fe),(248,0x8780,0x893c),(248,0x8ea9,0x934f),(248,0x935e,0x941b)]:
     assert seen.issuperset(range(off(pg,lo),off(pg,hi)))
     report.append(f'Contiguous {pg:02X}:{lo:04X}..{hi-1:04X} {hi-lo} bytes')
 dll=c.CDLL(sys.argv[1]);u=c.c_ubyte;w=c.c_uint16;ptr=c.c_void_p
@@ -265,6 +265,60 @@ for i in range(288):
     dll.tx_fields(R(0x36d4),R(0x2a8d),status,mode,word(state,0xbb48),tick)
     delta=[(hex(k),state[k],m[k]) for a,b in [(0x2a82,0x2a8e),(0x3396,0x33fc),(0xbb48,0xbb4c),(0x36d4,0x36dc)] for k in range(a,b) if state[k]!=m[k]]
     check('rx392_control_tx390',delta,[],i)
+# F7:81B6 full entry, including initialization and real getter bodies.
+# Compare every projected state byte except the interpreter's scratch stack.
+bind('control_from_ram','pp')
+def ram_cycle(m,label):
+    state=array(m)
+    tag=dll.control_from_ram(state,p)
+    run(p,247,0x81b6,m)
+    actual=bytes(state)
+    if m[:0x3d00]!=actual[:0x3d00] or m[SP:]!=actual[SP:]:
+        raise ValueError((label,tag,[(hex(k),m[k],actual[k]) for k in range(65536)
+                         if not 0x3d00<=k<SP and m[k]!=actual[k]][:12]))
+    count['ram_control_path_'+str(tag)]+=1
+    return tag
+for rid in range(9):
+    m=fixture(p)
+    m[0x1000:0x3c00]=rng.randbytes(0x2c00)
+    m[0xbb47]=0;m[0x136a]=0
+    put(m,0x11f6,0x1800-0x234)
+    start=0xd24f+rid*0x40a
+    m[0x1800:0x1c0a]=p[start:start+0x40a]
+    assert ram_cycle(m,(rid,'empty'))==6
+    m[0x136a]=1
+    assert ram_cycle(m,(rid,'init'))==5
+    for n in range(192):
+        group=rng.choice((0,2,3,4,5))
+        m[0xbb58]=group;m[0xbb43]=rng.choice((0,1,2,3,4,255))
+        m[0xbb4f]=rng.randrange(2);m[0xbb50]=rng.randrange(2)
+        for k in (0x3404,0x1364,0x242e,0x18ca,0xae8e,0xbb60,0x2a87,0xbb72):
+            m[k]=rng.randrange(2)
+        m[0x2a7f]=rng.randrange(4);m[0x3400]=rng.choice([1,1,1,0,2])
+        m[0xbb38]=rng.choice([0,1,255]);m[0x33bb]=rng.choice([0,1,255])
+        m[0x2a61]=int(n%7==0)
+        for k in (0x2c14,0x1bdc,0xaec7):m[k]=int(rng.randrange(4)==0)
+        for k in (0x2c0c,0x1be0,0xaec4,0x359d,0x2a88):put(m,k,W())
+        for k in (0x330d,0x3294,0x30b0,0x3129,0x31a2,0x321b,0x2ca8,0x2a35):
+            m[k:k+8]=rng.randbytes(8)
+        put(m,0xbb59,rng.choice([0,1,99,100,101,500,32767,32768,65535,W()]))
+        old=m[0x33f4:0x33f8]
+        tag=ram_cycle(m,(rid,n,group,m[0xbb43]))
+        assert 1<=tag<=4 and word(m,0x33f4)==word(m,0xbb48)
+        if tag==2:assert old==m[0x33f4:0x33f8]
+for i in range(1,7):assert count['ram_control_path_'+str(i)]>0
+from verify_flow import verify_flow
+verify_flow(dll,p,count)
+from verify_choices import verify_choices
+verify_choices(dll,p,d,count)
+from verify_source import verify_source
+verify_source(dll,p,d,count)
+from verify_origin import verify_origin
+verify_origin(dll,p,d,count)
+from verify_decision import verify_decision
+verify_decision(dll,p,d,count)
+from verify_peripheral import verify_peripheral
+verify_peripheral(dll,p,d,count)
 report+=['C11 vs P-based subset interpreter (synthetic state, library models and stubs)']
 report+=[f'PASS {name} {n}' for name,n in count.items()]
 report+=[f'Total cases {sum(count.values())}. Not a C-to-HCS12X rebuild or system-level equivalence.']
