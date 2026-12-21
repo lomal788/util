@@ -1,5 +1,6 @@
 /* 디지털 포트: 데이터 레지스터 읽기 = (출력 래치 & DDR) | (핀 입력 & ~DDR).
  * 핀 입력은 emu_port_input() 으로 데이터 레지스터 주소 단위로 준다(port_t.value). 기본은 0, PE0/PE1(XIRQ/IRQ)만 1.
+ * 초음파 모델이 켜져 있으면 PTT·PORTB 핀은 us_line_pins() 가 송신 출력에 맞춰 바꾼다(센서 선 되읽기).
  * 출력은 마지막으로 쓴 래치 값을 emu_port_output() 으로 본다.
  * 이 파일이 맡는 주소: 0000–000F, 001E(IRQCR), 0030–0033, 0240–027F, 0368–037F.
  * 데이터 레지스터가 아닌 주소(DDR, 풀업, PIM 설정 등)는 저장만 한다.
@@ -44,7 +45,7 @@ bool port_read(emu_t *e, uint16_t a, uint8_t *v)
 	const port_def *p = find(a, &is_in);
 	if (!p) { *v = e->regs[a]; return true; }
 	uint8_t ddr = e->regs[p->ddr];
-	uint8_t pins = e->port.value[p->data];
+	uint8_t pins = us_line_pins(e, p->data, e->port.value[p->data]);
 	(void)is_in; /* PTIx 와 데이터 레지스터는 출력 핀도 래치 값으로 읽힌다(핀 부하는 보지 않는다) */
 	*v = (uint8_t)((e->regs[p->data] & ddr) | (pins & ~ddr));
 	return true;

@@ -6,6 +6,10 @@
  * 2. 에코: 채널 n(ECT IOC n = PTT 핀 n)의 TIE 비트가 0 → 1 이 되는 순간을 측정 시작 t0 로 본다. emu_us_set_echo 로 정한
  *    시각에 PTT 핀을 내리고(에코 시작) 올린다(에코 끝). 채널의 TCTL 에지 설정이 맞으면 그 시각의 TCNT 를 TCn 에 넣고
  *    TFLG1 비트를 세운다(인터럽트는 int.c 가 TIE 와 함께 본다).
+ * 3. 센서 선 되읽기(단선·단락 검사): 센서마다 송신 출력 1개와 수신 선 1개가 1:1 로 이어져 있다고 본다. 송신 출력이 켜지면 수신 선이
+ *    Low 로 읽힌다. isr_xirq 는 단계 5(FF:C3BC)에서 송신 전 선이 High 인지(아니면 상태 0x02), 단계 6(FF:C3F1)에서 송신 중 선이
+ *    Low 인지(아니면 0x01) 본다. 대응: PORTA 비트 0–5 → PTT 비트 0–5, PORTA 비트 6·7 → PORTB 비트 5·6, PTS 비트 6·7 → PORTB 비트 4·7.
+ *    PORTB 비트 4–7 은 평소 High(풀업). notes/emu.md §8.7.
  * 시간 변환: 사이클 = µs × 버스 클럭 / 10^6. 에뮬레이터는 버스 접근 1 회를 1 사이클로 세므로, 이 값은 TCNT 와 같은 척도다.
  */
 #include <string.h>
@@ -27,6 +31,26 @@
 #define TFLG1    0x4E
 #define TC0      0x50
 #define PTT      0x240
+
+#define PORTA    0x000
+#define PORTB    0x001
+#define DDRA     0x002
+#define PTS      0x248
+#define DDRS     0x24A
+
+/* port_read 가 부른다: 초음파 모델이 켜져 있으면 센서 수신 선(PTT 0–5, PORTB 4–7)의 핀 값을 송신 출력에 맞춰 바꾼다 */
+uint8_t us_line_pins(const emu_t *e, uint16_t data, uint8_t pins)
+{
+	if (!e->us.on) return pins;
+	uint8_t a = (uint8_t)(e->regs[PORTA] & e->regs[DDRA]);
+	uint8_t s = (uint8_t)(e->regs[PTS] & e->regs[DDRS]);
+	if (data == PTT) return (uint8_t)(pins & ~(a & 0x3F));
+	if (data == PORTB) {
+		uint8_t low = (uint8_t)((a & 0x40 ? 0x20 : 0) | (a & 0x80 ? 0x40 : 0) | (s & 0x40 ? 0x10 : 0) | (s & 0x80 ? 0x80 : 0));
+		return (uint8_t)((pins & 0x0F) | (0xF0 & ~low));
+	}
+	return pins;
+}
 
 uint32_t emu_bus_hz(const emu_t *e)
 {

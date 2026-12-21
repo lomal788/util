@@ -3,3 +3,4 @@ build/
 *.pyc
 .pio/
 .vscode/
+car_logs/
