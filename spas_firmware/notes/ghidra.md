@@ -1,0 +1,127 @@
+# Ghidra 프로젝트
+
+Ghidra 12.0.4, 언어 `HCS-12X:BE:24:default`. 프로젝트는 `ghidra/SPAS.gpr` 이고 git 에 넣지 않는다(`.gitignore`).
+언제든 다시 만들 수 있게 설정은 모두 `tools/ghidra/` 의 스크립트에 둔다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/ghidra/make_project.ps1
+```
+
+`-Ghidra <설치 폴더>` 나 환경 변수 `GHIDRA_INSTALL_DIR` 로 다른 Ghidra 를 지정할 수 있다. 실행에 15~20분 걸린다.
+같은 이름의 프로그램은 덮어쓴다. 이름은 `config/symbols.csv`, 타입은 `include/*.h` 에서 복원되므로
+다시 만들기 전에 `sync.ps1 -Export` 로 Ghidra 의 이름을 내보내 둔다.
+
+| 파일 | 역할 |
+|---|---|
+| `make_project.ps1` | analyzeHeadless 로 가져오기, 설정, 분석, 후처리를 한 번에 실행 |
+| `SpasSetup.java` | (분석 전) 메모리 맵, 페이지 레지스터 문맥값, 호출 규약 등록, 벡터 |
+| `cosmic_s12x.xml` | Cosmic CXS12X 호출 규약 `__cosmic`, `__cosmic_far` |
+| `SpasDiscover.java` | (분석 후) 함수 탐색 |
+| `SpasImportSymbols.java` | (분석 후) `config/symbols.csv` 의 이름 복원 |
+| `SpasCallConv.java` | (분석 후) 함수마다 호출 규약 지정, 파라미터 식별 |
+| `SpasImportHeaders.java` | (분석 후) `include/*.h` 의 타입·프로토타입·전역 변수 타입 적용 |
+| `SpasExportSymbols.java` | Ghidra 의 이름 → `config/symbols.csv` |
+| `SpasPaths.java` | 스크립트 공용 도우미(저장소 경로, 페이지:주소 표기) |
+| `sync.ps1` | 동기화 스크립트를 headless 로 실행 |
+| `SpasDecompile.java` | 검증용: 지정 주소의 함수를 디컴파일해 파일로 저장 |
+
+## 동기화
+
+정보마다 고치는 곳을 하나로 정한다.
+
+| 정보 | 고치는 곳 | 반대쪽으로 보내기 |
+|---|---|---|
+| 함수·전역 변수·라벨 이름 | Ghidra | `SpasExportSymbols` → `config/symbols.csv` |
+| 타입, 함수 프로토타입, 전역 변수 타입 | `include/*.h` | `SpasImportHeaders` → Ghidra |
+| 함수 본문 | `src/*.c` | 보내지 않음 |
+
+```powershell
+# 헤더를 Ghidra 에 반영하고 이름을 내보낸다 (인자를 안 주면 이 둘)
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/ghidra/sync.ps1 -Headers -Export
+# csv 의 이름을 Ghidra 에 다시 넣는다
+powershell -NoProfile -ExecutionPolicy Bypass -File tools/ghidra/sync.ps1 -Import
+```
+
+여러 개를 주면 Import, Headers, Export 순서로 실행한다. Ghidra GUI 에서 프로젝트를 열어 두면 잠금 때문에 headless 로는
+실행할 수 없다. 그때는 Script Manager 에서 `tools/ghidra` 를 스크립트 폴더로 추가하고 `SpasImportHeaders`,
+`SpasExportSymbols` 를 직접 실행한다(SPAS 카테고리).
+
+### config/symbols.csv
+
+```
+address,local,kind,name
+7DBE47,F6:BE47,func,flash_copy
+0FD1F6,,data,g_buf_ptr
+```
+
+- `address`: 글로벌 주소(16진수). 가져오기는 이 열만 쓴다.
+- `local`: 읽기용 `페이지:CPU 주소`. P-Flash 만 채운다.
+- `kind`: `func` 는 함수가 없으면 만들고 이름을 붙인다. `data`, `label` 은 그 주소의 기본 라벨이 된다.
+- 출처가 USER_DEFINED 인 이름만 내보낸다. `FUN_`, `DAT_`, 설정 스크립트가 만든 벡터 라벨(`vec_`, `isr_`, `_stext`)은 빠진다. 벡터 라벨도 이름을 바꾸면 내보내진다.
+- 가져오기는 csv 에 없는 이름을 지우지 않는다.
+
+### include/*.h
+
+- 헤더 파일 이름으로 된 루트 카테고리(`/spas_types.h` 등)는 헤더가 주인이다. 가져올 때마다 지우고 다시 파싱하므로 Ghidra 에서 그 안의 타입을 직접 고치면 사라진다.
+- 함수 프로토타입은 같은 이름의 함수가 프로그램에 하나 있을 때 적용되고, 호출 규약(`__cosmic`/`__cosmic_far`)은 유지된다. 따라서 이름을 먼저 붙이고(symbols.csv) 그다음 프로토타입을 쓴다.
+- 전역 변수는 `extern 타입 이름[...];` 형태만 인식한다. 같은 이름의 심볼이 있어야 적용된다.
+- 파싱은 `-D__GHIDRA__ -Dint=short` 로 한다. Cosmic 의 int 는 2바이트인데 Ghidra HCS12X 데이터 구성은 4바이트라서다. `short int`, `long int` 는 쓰지 말고 `short`, `long` 이나 `spas_types.h` 의 `u16` 등을 쓴다.
+- Cosmic 전용 키워드는 `spas_types.h` 의 `FAR`, `NEAR`, `INTERRUPT`, `DIRECT` 매크로로 쓴다. Ghidra 파싱 때는 빈 매크로가 된다.
+
+## 메모리 맵
+
+주소는 모두 S12X 24비트 글로벌 주소다. Ghidra HCS12X 언어가 로컬 주소(CPU 16비트)를 글로벌로 바꿔 준다.
+
+| 블록 | 글로벌 주소 | 내용 |
+|---|---|---|
+| `REGS_*` | 0x000000–0x0007FF | I/O 레지스터, volatile |
+| `MMC`, `PPAGE_GHIDRA` | 0x000010–0x000017, 0x000030 | 페이지 레지스터. volatile 이 아니다(아래 참고) |
+| `LOCAL_0C00` | 0x000C00–0x000FFF | EEE RAM EPAGE FF 미러 |
+| `LOCAL_1000` | 0x001000–0x001FFF | RAM RPAGE 창 미러 (RPAGE=FD) |
+| `LOCAL_2000` | 0x002000–0x003FFF | RAM RPAGE FE·FF 미러 |
+| `LOCAL_4000` | 0x004000–0x007FFF | P-Flash 페이지 FD 미러 |
+| `LOCAL_C000` | 0x00C000–0x00FFFF | P-Flash 페이지 FF 미러 (벡터 포함) |
+| `RAM` | 0x0FA000–0x0FFFFF | RAM 24KB |
+| `DFLASH` | 0x100000–0x107FFF | `org/D-Flash.bin` |
+| `EEE_RAM` | 0x13F000–0x13FFFF | EEE 버퍼 RAM 4KB |
+| `PF_E0`–`PF_E7` | 0x780000–0x79FFFF | `org/P-Flash.bin` +0x00000 |
+| `PF_F0`–`PF_FF` | 0x7C0000–0x7FFFFF | `org/P-Flash.bin` +0x20000 |
+
+- 페이지 레지스터를 volatile 로 두면 Ghidra 언어 정의가 스택·인덱스 접근마다 EPAGE/RPAGE/PPAGE 를 읽는 동작이 디컴파일 결과에 그대로 남는다. 그래서 이 범위만 volatile 에서 뺐다.
+- `LOCAL_*` 미러: Ghidra 포인터가 16비트라 포인터 계산 결과가 로컬 주소로 남는다. 페이지가 고정된 창만 글로벌 원본에 바이트 매핑했다. 이 글로벌 범위는 이 칩에서 쓰지 않는 영역이다. PPAGE 창(0x8000–0xBFFF)과 EPAGE 창(0x0800–0x0BFF)은 페이지에 따라 달라서 미러를 만들 수 없다.
+- Ghidra HCS12X 언어는 PPAGE 를 0x0030 으로 모델링한다. S12XE 실제 PPAGE 는 0x0015 다. CALL/RTC 해석에는 영향이 없다.
+
+## 페이지 레지스터 문맥값
+
+| 레지스터 | 값 | 근거 |
+|---|---|---|
+| PPAGE | 각 페이지 블록의 페이지 번호 (FD, FF 제외) | 페이지 창 코드는 자기 페이지가 선택된 상태에서만 실행된다 |
+| RPAGE | FD | 시작 코드 `movb #$FD, $0016` |
+| EPAGE | FE | 시작 코드가 설정하지 않으므로 리셋값 |
+| GPAGE | 7F | 시작 코드가 main 직전에 `movb #$7F, $0010` |
+
+## 호출 규약
+
+`notes/compiler.md` 의 분석 결과를 `cosmic_s12x.xml` 로 옮겼다.
+
+- 첫 번째 인자만 레지스터: 1바이트 B, 2바이트 D, 4바이트 X:D (X가 상위). cspec 규칙 `<position index="0"/>` 로 표현한다.
+- 나머지 인자는 스택. char 는 1바이트 그대로 들어간다.
+- 반환은 B / D / X:D.
+- `__cosmic` 는 JSR/RTS (복귀 주소 2바이트), `__cosmic_far` 는 CALL/RTC (3바이트).
+
+`SpasCallConv.java` 가 함수 본문의 복귀 명령으로 규약을 고른다. RTC 는 `__cosmic_far`, RTS 는 `__cosmic`, RTI 는 인터럽트(`void(void)`)다. 판단할 수 없으면 호출 명령(CALL 또는 JSR/BSR)으로 고른다.
+그다음 Decompiler Parameter ID 를 두 번 돌려 파라미터와 반환 타입을 시그니처로 확정한다. 확정하지 않으면 호출부 디컴파일에서 스택 인자가 빠진다.
+고정 페이지 FD 의 런타임 함수(`c_lmul` 등)는 C 규약이 아니라 X, Y, D 레지스터를 직접 쓰므로 나중에 저장소를 직접 지정해야 한다.
+규약을 정하지 못한 함수는 디컴파일러 옵션 `Prototype Evaluation = __cosmic_far` 를 따른다.
+Ghidra 12.0.4 에서 `<resolveprototype>` 스펙 확장은 프로젝트를 다시 열 때 파싱에 실패해서 쓰지 않는다.
+
+## 함수 탐색
+
+자동 분석만 돌리면 함수가 193개만 잡힌다. HCS12X 언어에서 CALL 은 COMPUTED_CALL 참조로만 남아 대상을 따라가지 않고, 대부분의 함수는 스케줄러 표나 함수 포인터로 호출되기 때문이다.
+`SpasDiscover.java` 는 다음 순서로 반복한다.
+
+1. 원본 바이트의 CALL 패턴(`4A hh ll pp`)이 같은 대상을 두 번 이상 가리키면 진입점 후보로 넣는다.
+2. 디스어셈블된 코드의 호출 참조 대상을 함수로 만든다.
+3. 함수 끝 바로 다음이 비어 있으면 그 자리에서 이어지는 함수를 만든다.
+
+1번과 3번으로 만든 함수는 복귀 명령이나 꼬리 분기로 끝나고 디스어셈블 오류가 없을 때만 남긴다. 아니면 되돌린다.

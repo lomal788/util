@@ -1,0 +1,102 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Cosmic CXS12X 호출 규약 (펌웨어 분석으로 확인한 범위, notes/compiler.md 참고)
+  - 첫 번째 인자: 1바이트는 B, 2바이트(int, near 포인터)는 D, 4바이트(long)는 X:D (X가 상위 워드)
+  - 두 번째 이후 인자: 오른쪽부터 스택에 push, char 는 1바이트 그대로, 호출자가 정리
+  - 반환: 1바이트 B, 2바이트 D, 4바이트 X:D
+  - JSR/RTS (고정 페이지 near 함수) 는 복귀 주소 2바이트, CALL/RTC (banked far 함수) 는 3바이트
+  SpasSetup.java 가 최상위 <prototype> 을 하나씩 스펙 확장으로 등록한다.
+  (<resolveprototype> 확장은 Ghidra 12.0.4 에서 프로젝트를 다시 열 때 파싱에 실패해서 쓰지 않는다.)
+-->
+<cosmic_s12x>
+
+<prototype name="__cosmic" extrapop="2" stackshift="2">
+  <input>
+    <pentry minsize="1" maxsize="1">
+      <register name="B"/>
+    </pentry>
+    <pentry minsize="2" maxsize="2">
+      <register name="D"/>
+    </pentry>
+    <pentry minsize="3" maxsize="4">
+      <addr space="join" piece1="IX" piece2="D"/>
+    </pentry>
+    <pentry minsize="1" maxsize="500" align="1">
+      <addr offset="2" space="stack"/>
+    </pentry>
+    <rule>
+      <datatype name="any" maxsize="4"/>
+      <position index="0"/>
+      <consume storage="general"/>
+    </rule>
+    <rule>
+      <datatype name="any"/>
+      <goto_stack/>
+    </rule>
+  </input>
+  <output>
+    <pentry minsize="1" maxsize="1">
+      <register name="B"/>
+    </pentry>
+    <pentry minsize="2" maxsize="2">
+      <register name="D"/>
+    </pentry>
+    <pentry minsize="3" maxsize="4">
+      <addr space="join" piece1="IX" piece2="D"/>
+    </pentry>
+  </output>
+  <unaffected>
+    <register name="SP"/>
+    <register name="EPAGE"/>
+    <register name="PPAGE"/>
+    <register name="RPAGE"/>
+    <register name="GPAGE"/>
+  </unaffected>
+</prototype>
+
+<prototype name="__cosmic_far" extrapop="3" stackshift="3">
+  <input>
+    <pentry minsize="1" maxsize="1">
+      <register name="B"/>
+    </pentry>
+    <pentry minsize="2" maxsize="2">
+      <register name="D"/>
+    </pentry>
+    <pentry minsize="3" maxsize="4">
+      <addr space="join" piece1="IX" piece2="D"/>
+    </pentry>
+    <pentry minsize="1" maxsize="500" align="1">
+      <addr offset="3" space="stack"/>
+    </pentry>
+    <rule>
+      <datatype name="any" maxsize="4"/>
+      <position index="0"/>
+      <consume storage="general"/>
+    </rule>
+    <rule>
+      <datatype name="any"/>
+      <goto_stack/>
+    </rule>
+  </input>
+  <output>
+    <pentry minsize="1" maxsize="1">
+      <register name="B"/>
+    </pentry>
+    <pentry minsize="2" maxsize="2">
+      <register name="D"/>
+    </pentry>
+    <pentry minsize="3" maxsize="4">
+      <addr space="join" piece1="IX" piece2="D"/>
+    </pentry>
+  </output>
+  <unaffected>
+    <register name="SP"/>
+    <register name="EPAGE"/>
+    <register name="PPAGE"/>
+    <register name="RPAGE"/>
+    <register name="GPAGE"/>
+  </unaffected>
+</prototype>
+
+
+</cosmic_s12x>
