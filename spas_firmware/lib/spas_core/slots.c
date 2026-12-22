@@ -11,6 +11,7 @@
 #include "sched.h"
 #include "slots.h"
 #include "spas_ext.h"
+#include "us.h"
 
 uint8_t slot_pe2;
 
@@ -45,13 +46,13 @@ static const sched_call s0[] = {                           /* 8FFA  4틱마다, 
 	{ nv_main, F(0xF6, 0xBDC9) }, { can_net_supervise, F(0xF4, 0x9D9D) }, { diag_periodic, F(0xF6, 0xA38D) },
 	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, END };
 static const sched_call s1[] = {                           /* 900F  4틱 */
-	{ f9_82a8, F(0xF9, 0x82A8) }, { e4_89bc, F(0xE4, 0x89BC) }, { f7_b90d, F(0xF7, 0xB90D) }, { f8_8389, F(0xF8, 0x8389) },
+	{ f9_82a8, F(0xF9, 0x82A8) }, { us_main, F(0xE4, 0x89BC) }, { f7_b90d, F(0xF7, 0xB90D) }, { f8_8389, F(0xF8, 0x8389) },
 	{ f9_8001, F(0xF9, 0x8001) }, { f9_a996, F(0xF9, 0xA996) }, END };
 static const sched_call s2[] = {                           /* 9028  4틱 */
 	{ nv_main, F(0xF6, 0xBDC9) }, { can_net_supervise, F(0xF4, 0x9D9D) }, { diag_periodic, F(0xF6, 0xA38D) },
 	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, { f9_8012, F(0xF9, 0x8012) }, END };
 static const sched_call s3[] = {                           /* 9041  4틱 */
-	{ e4_89bc, F(0xE4, 0x89BC) }, { f9_8023, F(0xF9, 0x8023) }, { f4_b866, F(0xF4, 0xB866) }, { f3_8b24, F(0xF3, 0x8B24) },
+	{ us_main, F(0xE4, 0x89BC) }, { f9_8023, F(0xF9, 0x8023) }, { f4_b866, F(0xF4, 0xB866) }, { f3_8b24, F(0xF3, 0x8B24) },
 	{ f9_95f0, F(0xF9, 0x95F0) }, { f2_8042, F(0xF2, 0x8042) }, END };
 static const sched_call s4[] = {                           /* 905A  4틱 */
 	{ f8_b516, F(0xF8, 0xB516) }, { e2_844b, F(0xE2, 0x844B) }, { f5_a9b5, F(0xF5, 0xA9B5) }, { f9_83ad, F(0xF9, 0x83AD) },
@@ -65,7 +66,7 @@ static const sched_call s7[] = { { f7_81b6, F(0xF7, 0x81B6) }, { can_net_slot7, 
 static const sched_call s8[] = { { can_net_slot8, F(0xF4, 0xA5B5) }, END };                                 /* 909E  10틱 */
 static const sched_call none[] = { END };                  /* 90A3–90A6 90BC 90BD 90CB 90CC: RTC 뿐 */
 static const sched_call s13[] = {                          /* 90A7  20틱 */
-	{ e4_8bb6, F(0xE4, 0x8BB6) }, { f7_b949, F(0xF7, 0xB949) }, { f8_838e, F(0xF8, 0x838E) }, { f5_aa26, F(0xF5, 0xAA26) },
+	{ us_temp, F(0xE4, 0x8BB6) }, { f7_b949, F(0xF7, 0xB949) }, { f8_838e, F(0xF8, 0x838E) }, { f5_aa26, F(0xF5, 0xAA26) },
 	{ f4_a604, F(0xF4, 0xA604) }, END };
 static const sched_call s16[] = {                          /* 90BE  쉴 때 */
 	{ cfg_defaults_step, F(0xE0, 0x90D7) }, { nop, F(0xF5, 0xAB19) }, { cfg_idle, F(0xE0, 0x90C7) }, END };

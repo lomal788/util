@@ -1,6 +1,7 @@
 /* 스케줄러(F9:8D04 8D28)와 슬롯 비교 (test_main.c 가 포함한다) */
 #include "sched.h"
 #include "slots.h"
+#include "us.h"
 
 #define SCH_LOOP 0x7E4D28u                    /* F9:8D28: 고리 머리. D = [3557] */
 static uint32_t slot_g(int s) { return 0x7E4000u | (sched_addr[s] & 0x3FFFu); }
@@ -30,6 +31,7 @@ static void sch_from_emu(void)
 static const struct { void (*fn)(void); uint32_t g; } sch_real[] = {
 	{ nv_main, 0x7DBDC9 }, { can_net_supervise, 0x7D1D9D }, { diag_periodic, 0x7DA38D }, { cyc_periodic, 0x7C402C }, { cfg_periodic, 0x7810C2 },
 	{ cfg_format_step, 0x79C0B9 }, { dem_periodic, 0x7C3B92 }, { can_net_slot7, 0x7D1DAA }, { can_net_slot8, 0x7D25B5 },
+	{ us_main, 0x7909BC }, { us_temp, 0x790BB6 },
 	{ cfg_defaults_step, 0x7810D7 }, { cfg_idle, 0x7810C7 },
 #define X(n, g) { n, g },
 	SPAS_EXT_SLOTS(X)

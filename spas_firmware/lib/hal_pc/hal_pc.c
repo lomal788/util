@@ -16,9 +16,11 @@ static tx_rec txq[HAL_PC_CAN_QUEUE];
 static size_t tx_head, tx_n;
 static uint32_t rx_overrun, tx_overrun;
 static hal_can_state can_state;
-static hal_us_echo us_next[HAL_US_SENSORS];
-static bool us_ready[HAL_US_SENSORS];
-static uint32_t us_count[HAL_US_SENSORS];
+static void (*us_timer)(void);
+static void (*us_cap)(uint8_t ch, uint16_t tcnt);
+static uint16_t us_lines;
+static hal_pc_us_op us_log[HAL_PC_US_LOG];
+static uint32_t us_log_n;
 static uint8_t ain[HAL_AIN_COUNT];
 static bool din[HAL_IN_COUNT];
 static bool dout[HAL_OUT_COUNT];
@@ -62,9 +64,10 @@ void hal_pc_reset(void)
 	rx_head = rx_n = tx_head = tx_n = 0;
 	rx_overrun = tx_overrun = 0;
 	can_state = HAL_CAN_ACTIVE;
-	memset(us_next, 0, sizeof us_next);
-	memset(us_ready, 0, sizeof us_ready);
-	memset(us_count, 0, sizeof us_count);
+	us_timer = NULL;
+	us_cap = NULL;
+	us_lines = 0xFFFF;
+	us_log_n = 0;
 	memset(ain, 0x7D, sizeof ain);
 	memset(din, 0, sizeof din);
 	memset(dout, 0, sizeof dout);
@@ -144,28 +147,30 @@ void hal_can_recover(void)
 
 /* ---------------------------------------------------------------- 초음파 */
 
-void hal_pc_us_set(uint8_t sensor, const hal_us_echo *echo)
+static void us_rec(hal_pc_us_kind k, uint16_t a, uint16_t b)
 {
-	if (sensor >= HAL_US_SENSORS) return;
-	us_next[sensor] = *echo;
+	if (us_log_n < HAL_PC_US_LOG) us_log[us_log_n] = (hal_pc_us_op){ k, a, b };
+	us_log_n++;
 }
 
-uint32_t hal_pc_us_trigger_count(uint8_t sensor) { return sensor < HAL_US_SENSORS ? us_count[sensor] : 0; }
-
-void hal_us_trigger(uint8_t sensor)
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt))
 {
-	if (sensor >= HAL_US_SENSORS) return;
-	us_count[sensor]++;
-	us_ready[sensor] = true;
+	us_timer = timer;
+	us_cap = capture;
+	us_rec(HAL_PC_US_START, 0, 0);
 }
+void hal_us_period(uint16_t n) { us_rec(HAL_PC_US_PERIOD, n, 0); }
+void hal_us_drive(uint16_t out) { us_rec(HAL_PC_US_DRIVE, out, 0); }
+void hal_us_sense(uint8_t v) { us_rec(HAL_PC_US_SENSE, v, 0); }
+uint16_t hal_us_lines(void) { return us_lines; }
+void hal_us_capture(bool on) { us_rec(HAL_PC_US_CAPTURE, on, 0); }
+void hal_us_edge(uint8_t ch, hal_us_edge_t m) { us_rec(HAL_PC_US_EDGE, ch, (uint16_t)m); }
 
-bool hal_us_result(uint8_t sensor, hal_us_echo *out)
-{
-	if (sensor >= HAL_US_SENSORS || !us_ready[sensor]) return false;
-	us_ready[sensor] = false;
-	*out = us_next[sensor];
-	return true;
-}
+void hal_pc_us_lines_set(uint16_t v) { us_lines = v; }
+void hal_pc_us_timer(void) { if (us_timer) us_timer(); }
+void hal_pc_us_edge(uint8_t ch, uint16_t tcnt) { if (us_cap) us_cap(ch, tcnt); }
+const hal_pc_us_op *hal_pc_us_log(uint32_t *n) { *n = us_log_n; return us_log; }
+void hal_pc_us_log_clear(void) { us_log_n = 0; }
 
 /* ---------------------------------------------------------------- 아날로그 입력 */
 

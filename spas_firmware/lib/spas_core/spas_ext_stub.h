@@ -11,6 +11,7 @@
 #define EXT_F3_8CD1 0x7CCCD1u   /* a = B */
 #define EXT_F3_8CF5 0x7CCCF5u
 #define EXT_F3_8D5E 0x7CCD5Eu
+#define EXT_E2_8E99 0x788E99u   /* + 1F × n */
 #define EXT_E1_82DE 0x7842DEu   /* a = B */
 #define EXT_E1_82FA 0x7842FAu   /* a = B */
 #define EXT_F4_AC9B 0x7D2C9Bu   /* spas_hang: a = 멈춘 주소, b = info */

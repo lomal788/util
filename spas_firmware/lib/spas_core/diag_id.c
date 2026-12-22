@@ -7,6 +7,7 @@
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "mod_ram.h"
+#include "us_mem.h"
 #include "nv.h"
 #include "nv_mem.h"
 #include "spas_ext.h"
@@ -25,9 +26,9 @@ enum {
 	Z_,        /* 0 하나 */
 	K_,        /* n 바이트 건너뜀 (응답 자리에 남아 있던 값) */
 };
-typedef struct { uint8_t op, n; uint16_t a; } item;   /* a: 1000 미만은 NV 영상 오프셋, 아니면 mod_ram 주소 */
+typedef struct { uint8_t op, n; uint16_t a; } item;   /* a: 1000 미만은 NV 영상 오프셋, 아니면 us_ram·mod_ram 주소 */
 
-static uint8_t rd(uint16_t a) { return a < 0x1000u ? n8(NVA(a)) : *mod_mem(a); }
+static uint8_t rd(uint16_t a) { return a < 0x1000u ? n8(NVA(a)) : us_has(a) ? ub(a) : *mod_mem(a); }
 static uint16_t rdw(uint16_t a) { return (uint16_t)(rd(a) << 8 | rd((uint16_t)(a + 1u))); }
 
 static uint8_t emit(const item *t, uint8_t *o)
@@ -207,7 +208,7 @@ static uint8_t r_20(const row *r, uint8_t *o, uint16_t at, uint8_t *err)
 	if (ff_src.v338a == 1) o[4] |= 0x02;
 	if (ff_src.v2cd1 == 3) o[4] |= 0x04;                       /* F5:B1E5 = 1 */
 	if (ff_src.v2abb == 1) o[4] |= 0x08;
-	if ((mod_ram.r2005[0] | mod_ram.r2015[0]) & 2) o[4] |= 0x10;   /* E4:8EA0 */
+	if ((ub(0x2005) | ub(0x2015)) & 2) o[4] |= 0x10;   /* E4:8EA0 */
 	return 5;
 }
 
@@ -224,7 +225,7 @@ static uint8_t r_a0(const row *r, uint8_t *o, uint16_t at, uint8_t *err)
 static uint8_t dist16(uint8_t *o, uint16_t tab, uint16_t six)
 {
 	for (uint8_t i = 0; i < 16; i++)
-		o[i] = mod_ram.r15AA[0] == 4 && i != 0 && i != 15 ? 0xFF : (uint8_t)rdw((uint16_t)(tab + 2u * i));
+		o[i] = ub(M_RANGE) == 4 && i != 0 && i != 15 ? 0xFF : (uint8_t)rdw((uint16_t)(tab + 2u * i));
 	for (uint8_t i = 0; i < 6; i++) o[16 + i] = rd((uint16_t)(six + i));
 	return 0x16;
 }

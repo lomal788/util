@@ -12,6 +12,7 @@
 #include "nv.h"
 #include "sched.h"
 #include "spas_ext.h"
+#include "us.h"
 
 /* F9:8F0F 앱 초기화 (원본 순서) */
 void spas_init(void)
@@ -43,7 +44,7 @@ void spas_init(void)
 		cyc_start();             /* 새 운전 주기 */
 	}
 	cfg_set_init();          /* E3:BA85 */
-	e4_895f();
+	us_init();               /* E4:895F */
 	f9_8120();
 	can_net_init();          /* F4:9CA6 */
 	can_comm_start_req();    /* F9:883F */

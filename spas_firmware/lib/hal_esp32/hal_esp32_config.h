@@ -24,6 +24,15 @@
 #define HAL_ESP32_IN_SPAS_SWITCH    GPIO_NUM_7      /* 원본 PM7 */
 #define HAL_ESP32_IN_PJ7         GPIO_NUM_15     /* 원본 PJ7 */
 
+/* 초음파 센서 핀 — 모두 임시. 센서 구동 회로와 핀 배정이 정해지면 고친다. GPIO_NUM_NC = 붙이지 않음
+ * 구동 출력 b0–7 = 원본 PORTA 0–7, b8–15 = 원본 PTS 0–7 (쓰는 것은 6·7 뿐). 센서 선은 원본 ECT IC0–7(PTT) 순서,
+ * 보조 선은 원본 PORTB 0–7 순서 (쓰는 것은 4–7: 앞 옆·가운데 센서의 선 읽기) */
+#define HAL_ESP32_US_OUT_PINS { GPIO_NUM_17, GPIO_NUM_18, GPIO_NUM_21, GPIO_NUM_38, GPIO_NUM_39, GPIO_NUM_40, GPIO_NUM_41, GPIO_NUM_42, \
+                                GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_47, GPIO_NUM_48 }
+#define HAL_ESP32_US_IN_PINS  { GPIO_NUM_8, GPIO_NUM_9, GPIO_NUM_10, GPIO_NUM_11, GPIO_NUM_12, GPIO_NUM_13, GPIO_NUM_14, GPIO_NUM_16 }
+#define HAL_ESP32_US_AUX_PINS { GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_NC, GPIO_NUM_35, GPIO_NUM_36, GPIO_NUM_37, GPIO_NUM_3 }
+#define HAL_ESP32_US_RMT_RX   4      /* 임시: RMT 수신으로 바꿀 때 쓸 첫 채널(S3 는 4–7 넷뿐). 지금은 GPIO 에지 인터럽트를 쓴다 */
+
 /* 비휘발 저장 파티션 (partitions.csv): 원본 D-Flash 섹터 128개 × 4 KiB = 512 KiB */
 #define HAL_ESP32_NV_PART    "spas_nv"
 #define HAL_ESP32_NV_STRIDE  0x1000u

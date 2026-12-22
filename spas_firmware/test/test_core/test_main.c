@@ -79,20 +79,31 @@ static void test_inputs(void)
 	TEST_ASSERT_FALSE(hal_din(HAL_IN_SPAS_SWITCH));
 }
 
+static unsigned us_t, us_c;
+static void us_on_timer(void) { us_t++; hal_us_period(0x1400); }
+static void us_on_edge(uint8_t ch, uint16_t tc) { us_c = (unsigned)ch << 16 | tc; hal_us_edge(ch, HAL_US_EDGE_BOTH); }
 static void test_us_multi_echo(void)
 {
-	hal_us_echo in = { .count = 3, .p = { { 1000, 200 }, { 2500, 120 }, { 9000, 0 } } }, out;
-	hal_pc_us_set(7, &in);
-	TEST_ASSERT_FALSE(hal_us_result(7, &out));              /* trigger 전에는 결과 없음 */
-	hal_us_trigger(7);
-	TEST_ASSERT_TRUE(hal_us_result(7, &out));
-	TEST_ASSERT_EQUAL_UINT8(3, out.count);
-	TEST_ASSERT_EQUAL_UINT16(2500, out.p[1].start_us);
-	TEST_ASSERT_EQUAL_UINT16(120, out.p[1].width_us);
-	TEST_ASSERT_EQUAL_UINT16(0, out.p[2].width_us);
-	TEST_ASSERT_FALSE(hal_us_result(7, &out));              /* 한 번 읽으면 다음 trigger 까지 없음 */
-	TEST_ASSERT_FALSE(hal_us_result(HAL_US_SENSORS, &out)); /* 범위 밖 */
-	TEST_ASSERT_EQUAL_UINT32(1, hal_pc_us_trigger_count(7));
+	uint32_t n;
+	hal_pc_us_timer();                                      /* hal_us_start 전에는 아무 일도 없다 */
+	hal_pc_us_log(&n);
+	TEST_ASSERT_EQUAL_UINT32(0, n);
+	hal_us_start(us_on_timer, us_on_edge);
+	hal_us_drive(0x8001);
+	hal_pc_us_timer();
+	hal_pc_us_edge(7, 0x1234);
+	TEST_ASSERT_EQUAL_UINT(1, us_t);
+	TEST_ASSERT_EQUAL_HEX32(0x71234, us_c);
+	const hal_pc_us_op *o = hal_pc_us_log(&n);
+	TEST_ASSERT_EQUAL_UINT32(4, n);
+	TEST_ASSERT_EQUAL_INT(HAL_PC_US_START, o[0].kind);
+	TEST_ASSERT_EQUAL_HEX16(0x8001, o[1].a);
+	TEST_ASSERT_EQUAL_HEX16(0x1400, o[2].a);
+	TEST_ASSERT_EQUAL_INT(HAL_PC_US_EDGE, o[3].kind);
+	TEST_ASSERT_EQUAL_UINT16(HAL_US_EDGE_BOTH, o[3].b);
+	TEST_ASSERT_EQUAL_HEX16(0xFFFF, hal_us_lines());
+	hal_pc_us_lines_set(0xFFFE);
+	TEST_ASSERT_EQUAL_HEX16(0xFFFE, hal_us_lines());
 }
 
 /* ESP32 앱 이미지 + 꼬리표를 원본 형식의 표로 바꿔 검사 (hal_rom_img.h, scripts/rom_sum.py) */

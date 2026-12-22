@@ -1,7 +1,7 @@
 /* HAL 인터페이스 (notes/design.md 6장)
  *
  * spas_core 는 이 헤더와 표준 C 만 포함한다. MCU 고유 개념(TWAI, RMT, NVS 등)은 구현(hal_esp32, hal_pc) 안에만 둔다.
- * 초음파·디지털 입출력의 종류와 형식은 원본 입출력 분석 뒤 확정한다. 지금은 자리만 잡아 둔다.
+ * 디지털 출력의 종류는 원본 입출력 분석 뒤 확정한다. 지금은 자리만 잡아 둔다.
  */
 #ifndef HAL_H
 #define HAL_H
@@ -59,29 +59,29 @@ bool hal_can_recv(hal_can_frame *f);        /* 받은 프레임이 없으면 fal
 hal_can_state hal_can_status(hal_can_status_t *st); /* st 는 NULL 가능 */
 void hal_can_recover(void);                 /* 버스 오프 복구 시작 (원본의 복구 정책은 spas_core 가 정한다) */
 
-/* ------------------------------------------------------------ 초음파 센서
+/* ------------------------------------------------------------ 초음파 센서 (notes/us_map.md 2절)
  *
- * 원본: ECT 입력 캡처 8채널이 센서 8개를 하나씩 맡는다. 측정 시작(t0) 뒤 첫 하강 에지를 잡고,
- * 이어서 하강(에코 시작)과 상승(에코 끝)을 번갈아 최대 7번 캡처한다 → 에코 최대 4개 (notes/emu.md 8절).
- * HAL 은 t0 기준 µs 로 돌려주고, 거리·폭 환산(원본 TCNT 1 = 2 µs)은 spas_core 가 원본 공식대로 한다.
- * 에뮬레이터 emu_us_echo 와 같은 모양이다.
+ * 원본은 센서를 직접 구동한다: PWM 주기 인터럽트(XIRQ, FF:C000)가 한 단계씩 진행하며 구동 출력을 켜고 끄고, 측정 창을 열면
+ * ECT 입력 캡처 8채널이 센서 선의 에지 시각(TCNT, 1 = 2 µs)을 잡는다. 그 단계와 에코 판정은 모두 spas_core(us_drv.c)가 하고,
+ * HAL 은 타이머 하나·구동 출력 16비트·선 읽기 16비트·에지 캡처 8채널만 맡는다. 캡처 시각은 spas_tcnt() 와 같은 시계여야 한다.
  */
 
-#define HAL_US_SENSORS 8        /* 원본: ECT 입력 캡처 8채널 */
-#define HAL_US_ECHOES  4        /* 원본: 캡처 최대 7번 = 에코 4개(마지막은 끝 에지 없음 가능) */
+#define HAL_US_CAPTURES 8       /* 원본 ECT IC0–7 = PTT 핀 0–7 */
 
-typedef struct {
-	uint16_t start_us;          /* t0 부터 에코 시작(선 Low)까지 */
-	uint16_t width_us;          /* 에코 폭(선 Low 유지). 0 이면 측정 창 안에서 끝 에지를 못 잡음 */
-} hal_us_pulse;
+typedef enum {
+	HAL_US_EDGE_NONE = 0,
+	HAL_US_EDGE_FALL,           /* 선이 Low 로 = 에코 시작 */
+	HAL_US_EDGE_BOTH,
+} hal_us_edge_t;
 
-typedef struct {
-	uint8_t count;              /* 0 이면 에코 없음 */
-	hal_us_pulse p[HAL_US_ECHOES];   /* start_us 오름차순 */
-} hal_us_echo;
-
-void hal_us_trigger(uint8_t sensor);
-bool hal_us_result(uint8_t sensor, hal_us_echo *out);
+/* 콜백을 정하고 구동 출력을 모두 끈다. 도는 중에 다시 부를 수 있고(DTC 지우기 뒤 다시 초기화), 그때 켜져 있던 캡처는 원본처럼 그대로 둔다. 콜백은 서로, 또 자기 자신과 겹쳐 불리지 않는다 (원본: 인터럽트 우선순위) */
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt));
+void hal_us_period(uint16_t n); /* 지금부터 n × 4 µs 뒤에 timer 를 한 번 부른다 (원본 PWM 3 주기 + 계수기 0) */
+void hal_us_drive(uint16_t out);/* 구동 출력: b0–7 원본 PORTA, b8–15 원본 PTS. 1 = 켬 */
+void hal_us_sense(uint8_t v);   /* 원본 PORTB·DDRB 에 쓰는 값: 0 인 비트가 듣는 선 (6F = 측면 두 선까지 듣기) */
+uint16_t hal_us_lines(void);    /* 센서 선: b0–7 원본 PTT, b8–15 원본 PORTB. 1 = High(쉼) */
+void hal_us_capture(bool on);   /* 켬: 여덟 채널을 하강 에지로 하고 잡아 둔 에지를 지운다. 끔: capture 를 부르지 않는다 */
+void hal_us_edge(uint8_t ch, hal_us_edge_t m);   /* 채널의 에지 종류 바꾸기 (capture 안에서도 부른다) */
 
 /* ------------------------------------------------------------ 아날로그 입력 (원본 ATD0)
  *

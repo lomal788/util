@@ -108,6 +108,7 @@ static int ram_diff(const char *ctx)
 
 #define DIAG_ASSERT 0x7D9C1Fu   /* F6:9C1F 확인 실패: B = 코드, 스택 = 줄. C 는 spas_hang_info(F6:9C23, 코드 << 16 | 줄) */
 
+static int is_park(uint32_t fn) { return fn >= EXT_E2_8E99 && fn <= 0x788EF6u && (fn - EXT_E2_8E99) % 0x1Fu == 0; }
 static int is_b_arg(uint32_t fn) { return fn == EXT_E1_82DE || fn == EXT_E1_82FA || fn == EXT_F3_8CD1; }
 
 static const uint32_t stub_fns[] = {
@@ -116,6 +117,7 @@ static const uint32_t stub_fns[] = {
 	 EXT_E1_82DE, EXT_E1_82FA,
 	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_9B4E, EXT_F8_8236,
 	EXT_F9_911E, EXT_F8_84AB,
+	0x788E99, 0x788EB8, 0x788ED7, 0x788EF6,   /* 주차 공간 판정이 받는 에코 */
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
 };
 #define NSTUB (sizeof stub_fns / sizeof stub_fns[0])
@@ -152,6 +154,11 @@ static void collect_o_append(void)
 		call c = { o[i].gaddr, 0, 0 };
 		if (c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
 		else if (is_b_arg(c.fn)) c.a = o[i].d & 0xFF;
+		else if (is_park(c.fn)) {       /* D = 164E, 스택: 1656 1657, 1644(주소), 164C 164D, 넘침 수, (t0 는 8바이트 밖: 15F3 + 4n) */
+			const uint8_t *g = o[i].args;
+			c.a = (uint32_t)g[0] << 24 | (uint32_t)g[1] << 16 | (uint32_t)g[4] << 8 | g[5];
+			c.b = (uint32_t)g[6] << 24 | (uint32_t)g[7] << 16;
+		}
 		else if (c.fn == EXT_F4_AC9B) c.a = 0x7D2C9B;
 		else if (c.fn == DIAG_ASSERT) {
 			c.fn = EXT_F4_AC9B;
@@ -177,6 +184,7 @@ static void collect_c(void)
 		call c = { x[i].fn, 0, 0 };
 		if (c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E ||
 		    is_b_arg(c.fn) || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
+		if (is_park(c.fn)) { c.a = x[i].a; c.b = x[i].b & 0xFFFF0000u; }
 		ccalls[cn++] = c;
 	}
 }
@@ -2087,7 +2095,9 @@ static uint8_t *load(const char *path, size_t n)
 #include "id_cases.inc"
 #include "sec_cases.inc"
 #include "io_cases.inc"
+#include "us_cases.inc"
 #include "sched_cases.inc"
+#include "us_run.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2158,6 +2168,20 @@ int main(void)
 	RUN_IF(test_io_scan90);
 	RUN_IF(test_io_scanFA);
 	RUN_IF(test_io_flow);
+	RUN_IF(test_us_tables);
+	RUN_IF(test_us_isr);
+	RUN_IF(test_us_fn_drive);
+	RUN_IF(test_us_fn_echo);
+	RUN_IF(test_us_fn_zone);
+	RUN_IF(test_us_fn_mid);
+	RUN_IF(test_us_fn_fault);
+	RUN_IF(test_us_fn_main);
+	RUN_IF(test_us_run_mix);
+	RUN_IF(test_us_run_move);
+	RUN_IF(test_us_run_park);
+	RUN_IF(test_us_run_fault);
+	RUN_IF(test_us_run_spec);
+	RUN_IF(test_us_run_own);
 	RUN_IF(test_cold_ram);
 	RUN_IF(test_sched_tables);
 	RUN_IF(test_sched_random);

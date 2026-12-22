@@ -18,9 +18,15 @@ bool hal_pc_can_take_tx(hal_can_frame *f, uint32_t *tick_ms); /* 송신된 프�
 size_t hal_pc_can_tx_count(void);
 void hal_pc_can_set_state(hal_can_state s);
 
-/* 초음파 */
-void hal_pc_us_set(uint8_t sensor, const hal_us_echo *echo); /* 다음 trigger 뒤 결과로 줄 값 */
-uint32_t hal_pc_us_trigger_count(uint8_t sensor);
+/* 초음파: 출력은 부른 순서대로 기록하고, 인터럽트와 선 값은 시험이 넣는다 */
+typedef enum { HAL_PC_US_START = 1, HAL_PC_US_PERIOD, HAL_PC_US_DRIVE, HAL_PC_US_SENSE, HAL_PC_US_CAPTURE, HAL_PC_US_EDGE } hal_pc_us_kind;
+typedef struct { hal_pc_us_kind kind; uint16_t a, b; } hal_pc_us_op;
+#define HAL_PC_US_LOG 1024
+void hal_pc_us_lines_set(uint16_t v);                        /* hal_us_lines 가 돌려줄 값. 리셋 FFFF */
+void hal_pc_us_timer(void);                                  /* 타이머 콜백 한 번 */
+void hal_pc_us_edge(uint8_t ch, uint16_t tcnt);              /* 캡처 콜백 한 번 */
+const hal_pc_us_op *hal_pc_us_log(uint32_t *n);              /* n 은 전체 건수(기록은 처음 HAL_PC_US_LOG 건) */
+void hal_pc_us_log_clear(void);
 
 /* 아날로그 입력: 원본 8비트 ATD 코드. 리셋 값은 측정이 도는 정상 상태(0x7D ≈ 원본 시험의 12비트 2000) */
 void hal_pc_ain_set(hal_ain_ch ch, uint8_t code);

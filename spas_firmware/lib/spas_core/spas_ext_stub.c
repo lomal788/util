@@ -105,6 +105,8 @@ void up_hmi(void) { rec(EXT_F4_9F70, 0, 0); }
 void up_9b4e(void) { rec(EXT_F4_9B4E, 0, 0); }
 void up_8236(void) { rec(EXT_F8_8236, 0, 0); }
 
+void up_park_echo(uint8_t n, uint32_t widths, uint16_t wraps, uint16_t t0) { rec(EXT_E2_8E99 + 0x1Fu * n, widths, (uint32_t)wraps << 16 | t0); }
+
 void spas_bgnd(uint32_t gaddr) { rec(EXT_BGND, gaddr, 0); }
 static jmp_buf *hang_jb;
 void ext_stub_hang_escape(jmp_buf *jb) { hang_jb = jb; }

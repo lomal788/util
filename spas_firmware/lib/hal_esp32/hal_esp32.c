@@ -2,11 +2,13 @@
  *
  * TWAI 설정은 E:/programming/python/TWAI_S3_LISEN-master 의 twai_base.cpp 를 참고했다
  * (500 kbit/s, ESP_INTR_FLAG_IRAM, 모두 받는 필터).
- * 초음파와 디지털 출력은 원본 입출력 분석 뒤 구현한다. 지금은 아무 일도 하지 않는다.
+ * 초음파는 gptimer(단계 인터럽트)와 GPIO 에지 인터럽트로 둔다. 핀은 임시이고 보드에서 확인하지 않았다.
+ * 디지털 출력은 원본 입출력 분석 뒤 구현한다. 지금은 아무 일도 하지 않는다.
  */
 #include <string.h>
 
 #include "driver/gpio.h"
+#include "driver/gptimer.h"
 #include "driver/twai.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
@@ -223,10 +225,97 @@ void hal_can_recover(void)
 	}
 }
 
-/* ---------------------------------------------------------------- 초음파 (미구현) */
+/* ---------------------------------------------------------------- 초음파 (빌드만 확인, 핀은 임시)
+ *
+ * 단계 인터럽트는 gptimer 1 MHz 한 번 알람, 에코 에지는 GPIO 인터럽트다. 둘은 같은 코어·같은 등급이라 겹치지 않는다.
+ * 원본처럼 에지마다 바로 판정해야 하고(최대 4번째 에코까지 에지 종류를 바꾼다) S3 의 RMT 수신은 4채널뿐이라 RMT 는 쓰지 않는다. */
 
-void hal_us_trigger(uint8_t sensor) { (void)sensor; }
-bool hal_us_result(uint8_t sensor, hal_us_echo *out) { (void)sensor; (void)out; return false; }
+static const gpio_num_t us_out_pin[16] = HAL_ESP32_US_OUT_PINS;
+static const gpio_num_t us_in_pin[HAL_US_CAPTURES] = HAL_ESP32_US_IN_PINS;
+static const gpio_num_t us_aux_pin[8] = HAL_ESP32_US_AUX_PINS;
+static gptimer_handle_t us_tmr;
+static void (*us_timer_cb)(void);
+static void (*us_edge_cb)(uint8_t ch, uint16_t tcnt);
+static volatile bool us_on;
+
+static bool us_alarm(gptimer_handle_t t, const gptimer_alarm_event_data_t *d, void *ctx)
+{
+	(void)t; (void)d; (void)ctx;
+	if (us_timer_cb) us_timer_cb();
+	return false;
+}
+
+static void us_gpio_isr(void *arg)
+{
+	uint16_t t = (uint16_t)(hal_time_us() / 2u);    /* spas_tcnt 와 같은 시계 */
+	if (us_on && us_edge_cb) us_edge_cb((uint8_t)(uintptr_t)arg, t);
+}
+
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt))
+{
+	us_timer_cb = timer;
+	us_edge_cb = capture;
+	hal_us_drive(0);
+	if (us_tmr) return;
+	for (int i = 0; i < 16; i++)
+		if (us_out_pin[i] != GPIO_NUM_NC) gpio_set_direction(us_out_pin[i], GPIO_MODE_OUTPUT);
+	hal_us_drive(0);
+	esp_err_t err = gpio_install_isr_service(0);
+	if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) ESP_LOGE(TAG, "gpio isr: %s", esp_err_to_name(err));
+	for (int i = 0; i < 8; i++)
+		if (us_aux_pin[i] != GPIO_NUM_NC) gpio_set_direction(us_aux_pin[i], GPIO_MODE_INPUT);
+	for (int i = 0; i < HAL_US_CAPTURES; i++) {
+		if (us_in_pin[i] == GPIO_NUM_NC) continue;
+		gpio_set_direction(us_in_pin[i], GPIO_MODE_INPUT);
+		gpio_set_intr_type(us_in_pin[i], GPIO_INTR_DISABLE);
+		gpio_isr_handler_add(us_in_pin[i], us_gpio_isr, (void *)(uintptr_t)i);
+	}
+	gptimer_config_t c = { .clk_src = GPTIMER_CLK_SRC_DEFAULT, .direction = GPTIMER_COUNT_UP, .resolution_hz = 1000000 };
+	gptimer_event_callbacks_t cb = { .on_alarm = us_alarm };
+	err = gptimer_new_timer(&c, &us_tmr);
+	if (err == ESP_OK) err = gptimer_register_event_callbacks(us_tmr, &cb, NULL);
+	if (err == ESP_OK) err = gptimer_enable(us_tmr);
+	if (err == ESP_OK) err = gptimer_start(us_tmr);
+	if (err != ESP_OK) { ESP_LOGE(TAG, "us timer: %s", esp_err_to_name(err)); us_tmr = NULL; }
+}
+
+void hal_us_period(uint16_t n)
+{
+	if (!us_tmr) return;
+	gptimer_alarm_config_t a = { .alarm_count = n * 4u };
+	gptimer_set_raw_count(us_tmr, 0);
+	gptimer_set_alarm_action(us_tmr, &a);
+}
+
+void hal_us_drive(uint16_t out)
+{
+	for (int i = 0; i < 16; i++)
+		if (us_out_pin[i] != GPIO_NUM_NC) gpio_set_level(us_out_pin[i], out >> i & 1);
+}
+
+void hal_us_sense(uint8_t v) { (void)v; }   /* 보조 선은 늘 입력으로 둔다 */
+
+uint16_t hal_us_lines(void)
+{
+	uint16_t v = 0xFFFF;                    /* 붙이지 않은 선은 High(쉼) */
+	for (int i = 0; i < 8; i++) {
+		if (us_in_pin[i] != GPIO_NUM_NC && !gpio_get_level(us_in_pin[i])) v &= (uint16_t)~(1u << i);
+		if (us_aux_pin[i] != GPIO_NUM_NC && !gpio_get_level(us_aux_pin[i])) v &= (uint16_t)~(0x100u << i);
+	}
+	return v;
+}
+
+void hal_us_edge(uint8_t ch, hal_us_edge_t m)
+{
+	if (ch >= HAL_US_CAPTURES || us_in_pin[ch] == GPIO_NUM_NC) return;
+	gpio_set_intr_type(us_in_pin[ch], m == HAL_US_EDGE_FALL ? GPIO_INTR_NEGEDGE : m == HAL_US_EDGE_BOTH ? GPIO_INTR_ANYEDGE : GPIO_INTR_DISABLE);
+}
+
+void hal_us_capture(bool on)
+{
+	us_on = on;
+	for (uint8_t i = 0; i < HAL_US_CAPTURES; i++) hal_us_edge(i, on ? HAL_US_EDGE_FALL : HAL_US_EDGE_NONE);
+}
 
 /* ---------------------------------------------------------------- 아날로그 입력 */
 

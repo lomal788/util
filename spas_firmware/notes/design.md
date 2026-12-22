@@ -159,7 +159,8 @@ test_framework = unity
 | `spas` | 시작 순서, 주기 작업 연결 | 진행 중 |
 | (예정) nv | NV 관리자 F6:BDC9, D-Flash 레코드 | 다음 |
 | (예정) 진단 서비스 안쪽 | 14 17 18, 1A 21 3B, 27 보안, 30 출력 시험 | |
-| (예정) 초음파·PAS 경고·SPAS 상태 기계·주차 탐지·조향 | | |
+| `us_drv`, `us_seq`, `us_mode`, `us_echo`, `us_zone`, `us_fault`, `us_mem` | E4·E5·F0·F2·F8·F9·FF: 초음파 구동 인터럽트, 측정 차례, 센서·구역 거리, 고장 판정 ([us_map.md](us_map.md)) | 완료, 원본 비교. 주차 공간 판정에 넘기는 것은 대역 |
+| (예정) PAS 경고·SPAS 상태 기계·주차 탐지·조향 | | |
 
 지도 문서: CAN 은 [can_map.md](can_map.md), 진단·DEM 은 [diag_map.md](diag_map.md) (맨 아래 "인계" 절이 다음 작업의 시작점).
 원본 RAM 주소와 C 변수 대응은 `config/ram_map.csv`.
@@ -197,8 +198,13 @@ bool hal_can_recv(hal_can_frame *f);      /* 없으면 false */
 hal_can_state hal_can_status(void);       /* 버스 오프 등 */
 
 /* 초음파 센서 */
-void hal_us_trigger(uint8_t sensor);
-bool hal_us_result(uint8_t sensor, hal_us_echo *out);
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt));
+void hal_us_period(uint16_t n);           /* n × 4 µs 뒤에 timer 한 번 */
+void hal_us_drive(uint16_t out);          /* 구동 출력 16비트 */
+void hal_us_sense(uint8_t v);
+uint16_t hal_us_lines(void);              /* 센서 선 16비트 */
+void hal_us_capture(bool on);
+void hal_us_edge(uint8_t ch, hal_us_edge_t m);
 
 /* 디지털 입출력 (버튼, 표시등, 전원 유지 등) */
 bool hal_din(hal_input in);
@@ -392,12 +398,12 @@ void emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
 | 1 | CAN 바깥쪽 (표·수신 처리기·송신 주기) | 완료 | 4df977c |
 | 2 | CAN 통신 감시, RTR, 버스 오프 자동 복구 | 완료 | 0125d69, 4653a83 |
 | 3 | 진단 ISO-TP, 분배기, 세션 | 완료 | 949e108 |
-| 4 | DEM 핵심 | 완료 | (커밋 예정) |
-| 5 | DTC 서비스 14 17 18 + NV 저장 | 다음 | |
-| 6 | 진단 식별자 1A 21 3B, 보안 27(시드·키), 출력 시험 30, 28/29 | | |
-| 7 | 스케줄러 (F9:8D28 슬롯 20개) | | |
-| 8 | 초음파 구동·측정·고장 판정 | | |
-| 9 | PAS 경고 (거리 → 경고 단계 → 0x505) | | |
+| 4 | DEM 핵심 | 완료 | e0a4764 |
+| 5 | DTC 서비스 14 17 18 + NV 저장 | 완료 | 6e1dd0b |
+| 6 | 진단 식별자 1A 21 3B, 보안 27(시드·키), 출력 시험 30 | 완료 | 6f9e5e6, 877b5ff, b59823f |
+| 7 | 스케줄러 (F9:8D28 슬롯 20개), ROM 자기 검사 | 완료 | c00da0b |
+| 8 | 초음파 구동·측정·고장 판정 | 완료 ([us_map.md](us_map.md)) | (커밋 예정) |
+| 9 | PAS 경고 (거리 → 경고 단계 → 0x505) | 다음. 시작점은 us_map.md 인계 | |
 | 10 | SPAS 상태 기계 (시스템 모드 0~11, MDPS 연동) | | |
 | 11 | 주차 공간 탐지 | | |
 | 12 | 조향 경로·조향각 (0x390 값) | | |
@@ -430,7 +436,7 @@ void emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
 - 워치독: 원본 COP CR=7(2^24 / 8 MHz = 2.097 s) → ESP32 태스크 워치독 2 s + PANIC 리셋.
 
 남은 것:
-- 초음파 센서 수(약 10개)와 채널 대응, 측정 종류(진단·거리·측면)를 HAL 에 어떻게 나타낼지. ESP32 쪽은 RMT 수신 4채널 + MCPWM 캡처 후보.
+- 초음파의 ESP32 핀과 캡처 방식. HAL 모양은 정했다(us_map.md 2.4: 센서 10개, 캡처 8채널, 타이머 하나, 구동 출력·선 읽기). 지금은 GPIO 인터럽트이고 시각 오차를 보드에서 재야 한다. 대안은 MCPWM 캡처(S3 는 6채널)와 RMT 수신(4채널)을 섞는 것.
 - 센서 쪽 회로 (원본 기판 사진, 커넥터 핀 배치 필요).
 - 비휘발 데이터 이전 방식 (원본 D-Flash 의 보정·이력 레코드를 새 저장소 형식으로).
 - 차종 코딩: 펌웨어에 다른 차종 품번(96880-2S000·3W000·3U000·2T000·2T100)과 `NOT_CODED` 가 있다. 사양 바이트(1370·1371·1377 등)와 3B 코딩이 어떻게 이어지는지.
