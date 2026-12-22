@@ -7,6 +7,7 @@
 #include <stdint.h>
 
 #define EXT_F5_BF3C 0x7D7F3Cu   /* a = 채널, b = 대상 << 8 | 길이 */
+#define EXT_F3_8A8B 0x7CCA8Bu   /* a = B, b = 스택 */
 #define EXT_F3_8CD1 0x7CCCD1u   /* a = B */
 #define EXT_F3_8CF5 0x7CCCF5u
 #define EXT_F3_8D5E 0x7CCD5Eu

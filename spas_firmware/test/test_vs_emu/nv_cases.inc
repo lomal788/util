@@ -865,10 +865,12 @@ static const uint32_t boot_stubs[] = {
 };
 #define NBOOT (sizeof boot_stubs / sizeof boot_stubs[0])
 
+static int boot_calls;         /* 순서를 견준 초기화 호출 수 */
 static int boot_pair(const char *ctx)
 {
 	emu_regs r, out;
 	int bad = 0;
+	for (uint16_t a = 0x3559; a <= 0x355B; a++) ew8(a, (uint8_t)(rnd() | 1));   /* 초기화가 지우는지 보이게 */
 	dprep();
 	emu_get_regs(e, &r);
 	r.ccr |= 0x50;
@@ -889,6 +891,19 @@ static int boot_pair(const char *ctx)
 	const ext_call *x = ext_stub_log(&m);
 	for (size_t i = 0; i < m; i++) { c1 += x[i].fn == EXT_F5_B231; c2 += x[i].fn == EXT_F5_B290; }
 	if (o1 != c1 || o2 != c2) { printf("  [%s] 다시 켜짐 갈래: 원본 %d/%d, C %d/%d\n", ctx, o1, o2, c1, c2); bad++; }
+	/* 아직 옮기지 않은 초기화 함수를 부른 순서와 인자 (F9:8000 과 E6:8000 은 RTC 뿐이라 C 에 없다) */
+	size_t ci = 0;
+	for (size_t i = 0; i < n; i++) {
+		int mine = 0;
+		for (unsigned k = 0; k < NBOOT; k++) mine |= o[i].gaddr == boot_stubs[k];
+		if (!mine || o[i].gaddr == 0x7E4000 || o[i].gaddr == 0x798000) continue;
+		for (; ci < m; ci++) { int c = 0; for (unsigned k = 0; k < NBOOT; k++) c |= x[ci].fn == boot_stubs[k]; if (c) break; }
+		int arg = ci < m && o[i].gaddr == EXT_F3_8A8B && (x[ci].a != (o[i].d & 0xFFu) || x[ci].b != o[i].args[0]);
+		if (ci >= m || x[ci].fn != o[i].gaddr || arg) { printf("  [%s] 초기화 순서: 원본 %06X, C %06X%s\n", ctx, o[i].gaddr, ci < m ? x[ci].fn : 0, arg ? " 인자" : ""); bad++; break; }
+		ci++;
+		boot_calls++;
+	}
+	for (; ci < m && !bad; ci++) for (unsigned k = 0; k < NBOOT; k++) if (x[ci].fn == boot_stubs[k]) { printf("  [%s] 초기화 순서: C 에만 %06X\n", ctx, x[ci].fn); bad++; }
 	on = 0;
 	collect_o_append();
 	size_t w = 0;
@@ -1134,7 +1149,7 @@ static void test_dtc_reset(void)
 		if (!bad) bad += sys_run(nm, 90 + (int)(rnd() % 40));
 		if (!bad) bad += sys_list(nm, &a);
 	}
-	printf("전원·리셋 시나리오: 다시 켬 %d 번, Flash 쓰기 %u·지우기 %u 명령, D-Flash 32 KiB·RAM·응답 모두 같음\n", cycles, nv_programs, nv_erases);
+	printf("전원·리셋 시나리오: 다시 켬 %d 번, Flash 쓰기 %u·지우기 %u 명령, D-Flash 32 KiB·RAM·응답 모두 같음, 초기화 호출 순서 %d 건 같음\n", cycles, nv_programs, nv_erases, boot_calls);
 	d_slots = NULL;
 	cov_add();
 	emu_destroy(e);

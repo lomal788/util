@@ -42,4 +42,9 @@ void hal_pc_nv_log_clear(void);
 /* 워치독 */
 uint32_t hal_pc_wdt_last_kick_ms(void);
 
+/* 프로그램 ROM. 처음(과 hal_pc_reset 뒤)에는 0 으로 찬 300 KiB 이미지다 */
+typedef bool (*hal_pc_rom_fn)(uint8_t page, uint16_t addr, void *buf, uint16_t len);
+void hal_pc_rom_set(const uint8_t *tab, uint16_t n, hal_pc_rom_fn read);   /* 표(원본 형식)와 읽기 함수. tab 은 복사하지 않는다 */
+void hal_pc_rom_image(const uint8_t *img, uint32_t file_len);              /* ESP32 이미지 파일(꼬리표 포함)을 hal_esp32 처럼 */
+
 #endif

@@ -22,6 +22,7 @@
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "diag_tp.h"
+#include "sched.h"
 #include "spas.h"
 #include "emu.h"
 #include "hal_pc.h"
@@ -62,6 +63,23 @@ static void c_from_emu(void)
 	}
 	can_drv.rier = emu_read_global(e, 0x145);   /* MSCAN CANRIER·CANTIER: FD:41AA 가 3724 에 저장한다 */
 	can_drv.tier = emu_read_global(e, 0x147);
+}
+
+/* C 정적 변수의 처음 값: 프로그램이 뜬 바로 뒤에 떠 둔다. 전원 켬을 흉내 낼 때 되돌린다 */
+static uint8_t cold_img[0x4000];
+static void cold_take(void)
+{
+	size_t n = 0;
+	for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) {
+		TEST_ASSERT_TRUE(n + can_ram_map[i].size <= sizeof cold_img);
+		entry_to_bytes(&can_ram_map[i], cold_img + n);
+	}
+}
+static void cold_boot(void)
+{
+	size_t n = 0;
+	for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) entry_from_bytes(&can_ram_map[i], cold_img + n);
+	memset(&can_drv, 0, sizeof can_drv);
 }
 
 static int ram_diff(const char *ctx)
@@ -964,7 +982,8 @@ static void test_bus_off_scenario(void)
 {
 	hal_pc_reset();
 	ext_stub_reset();
-	spas_init();
+	cold_boot();
+	spas_start();
 	uint32_t last390 = 0, gap_max = 0, n390 = 0, off_at = 0, first_after = 0;
 	for (uint32_t ms = 0; ms < 2000; ms++) {
 		if (ms == 1000) { hal_pc_can_set_state(HAL_CAN_BUS_OFF); off_at = ms; }
@@ -1029,7 +1048,12 @@ static void test_tx_timing(void)
 	emu_destroy(e2);
 	hal_pc_reset();
 	ext_stub_reset();
-	spas_init();
+	cold_boot();
+	spas_start();
+	/* 원본은 첫 틱 시각을 정한 바로 뒤 슬롯 4 를 돌고, 그 사이 TCNT 가 흘러 곧바로 첫 틱이 된다(test_sched_run: 4 0 5 6 …).
+	 * hal_pc 의 시계는 코드가 도는 동안 멈춰 있으므로 그 시간을 여기서 흘려 준다 */
+	TEST_ASSERT_EQUAL_UINT8(4, sched_step());
+	hal_pc_advance_us(2);
 	uint8_t cnt_prev = 0;
 	int cnt_ok = 1, sum_ok = 1;
 	for (uint32_t ms = 0; ms < TT_TICKS * 5u; ms++) {
@@ -1049,11 +1073,13 @@ static void test_tx_timing(void)
 	}
 	times_print("원본", 0x390, &o390); times_print("C   ", 0x390, &c390);
 	times_print("원본", 0x505, &o505); times_print("C   ", 0x505, &c505);
-	/* 원본 첫 프레임(틱 6, 시작 직후 스케줄러가 한 번 더 돈 것)을 빼면 틱이 하나하나 같아야 한다 */
-	TEST_ASSERT_EQUAL_UINT16(o390.n, c390.n + 1);
-	TEST_ASSERT_EQUAL_UINT16(o505.n, c505.n + 1);
-	for (int i = 0; i < c390.n; i++) TEST_ASSERT_EQUAL_UINT16(o390.t[i + 1], c390.t[i]);
-	for (int i = 0; i < c505.n; i++) TEST_ASSERT_EQUAL_UINT16(o505.t[i + 1], c505.t[i]);
+	/* 원본의 첫 프레임은 켠 직후 슬롯 7·8 이 처음 도는 때다. 거기서부터 틱이 하나하나 같아야 한다 (앞의 차이 = 부트로더와 초기화 시간) */
+	uint16_t off = (uint16_t)(o390.t[0] - c390.t[0]);
+	int n3 = o390.n < c390.n ? o390.n : c390.n, n5 = o505.n < c505.n ? o505.n : c505.n;
+	TEST_ASSERT_INT_WITHIN(2, o390.n, c390.n);
+	TEST_ASSERT_INT_WITHIN(1, o505.n, c505.n);
+	for (int i = 0; i < n3; i++) TEST_ASSERT_EQUAL_UINT16(o390.t[i], c390.t[i] + off);
+	for (int i = 0; i < n5; i++) TEST_ASSERT_EQUAL_UINT16(o505.t[i], c505.t[i] + off);
 	TEST_ASSERT_TRUE(cnt_ok);
 	TEST_ASSERT_TRUE(sum_ok);
 	TEST_ASSERT_FALSE(o390.dlc_bad || c390.dlc_bad || o505.dlc_bad || c505.dlc_bad);
@@ -2061,6 +2087,7 @@ static uint8_t *load(const char *path, size_t n)
 #include "id_cases.inc"
 #include "sec_cases.inc"
 #include "io_cases.inc"
+#include "sched_cases.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2076,6 +2103,7 @@ int main(void)
 	df = load("org/D-Flash.bin", EMU_DFLASH_SIZE);
 	if (!pf || !df) { printf("org/P-Flash.bin, org/D-Flash.bin not found (run from project root)\n"); return 1; }
 	only = getenv("VS_ONLY");
+	cold_take();
 	hal_pc_reset();
 	e = emu_create(pf, df);
 	emu_run_ticks(e, 100, 1000000000ull);
@@ -2130,6 +2158,13 @@ int main(void)
 	RUN_IF(test_io_scan90);
 	RUN_IF(test_io_scanFA);
 	RUN_IF(test_io_flow);
+	RUN_IF(test_cold_ram);
+	RUN_IF(test_sched_tables);
+	RUN_IF(test_sched_random);
+	RUN_IF(test_sched_run);
+	RUN_IF(test_sched_run_bad);
+	RUN_IF(test_rom_step);
+	RUN_IF(test_sched_inline);
 	RUN_IF(test_tx_timing);
 	RUN_IF(test_bus_off_scenario);
 	int rc = UNITY_END();

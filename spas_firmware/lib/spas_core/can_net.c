@@ -9,7 +9,7 @@
 #include "s12x_float.h"
 #include "spas_ext.h"
 
-can_net_state can_net;
+can_net_state can_net = { .hmi_116d = 0xFF, .diag_116e = 1 };   /* 시작 코드가 넣는 처음 값 */
 #define N can_net
 
 /* ------------------------------------------------------------ 도움 함수 */

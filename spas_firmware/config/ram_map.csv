@@ -1,6 +1,7 @@
 addr,size,c_name,kind,note
 1000,2,diag.boot_flag,a,85 → A5A5 (F6:A3C4)
 1003,1,cfg.fmt_req,a,켤 때 NV 페이지 영역 다시 만들기 (E7:8000)
+1006,1,sched.mark,a,b0 틱 계수가 FFFF 에 닿음 b1 RAM 이 남은 채 다시 켜짐 (F9:8D04)
 100A,4,diag.app_flag,a,100A C3A5 켜져 있던 표시(11 01 → 0) 100C C814
 1034,2,cfg.rec_base,a,사양 묶음 덧붙임 레코드 자리 (FF:DC00)
 1036,5,cfg.idx,a,E0:8A08 단계·90D7 줄
@@ -25,6 +26,7 @@ addr,size,c_name,kind,note
 11F6,14,nv.mgr,a,F6 NV 관리자
 1264,98,mod.1264,a,F8:934F  21 BF
 12C6,12,mod.12c6,a,F8:96A1  21 BD
+1320,2,sched.tick,a,틱 계수 5 ms (F9:8D3B)
 1332,2,mod.1332,a,F9: 390 시험 요청 상태
 1348,1,mod.1348,a,E0:865B 가 남기는 값
 1349,56,cfg.ram,a,E0 사양 값
@@ -125,6 +127,7 @@ addr,size,c_name,kind,note
 351D,1,can_comm.retx_tmr,u,송신 재허가까지 감시 횟수
 351E,1,can_comm.req,u,요청 3 시작 / 2 정지
 351F,1,can_comm.state,u,상태 2 정지 / 3 동작 / 4 재허가 대기
+354C,16,sched.ram,a,F9:8D28 354C 부른 슬롯 3550–3553 차례 3554–3556 지난 틱 3557 다음 틱 시각 3559–355B ROM 검사
 35A0,8,nv.raw,a,F9 고정 블록 쓰기
 35C6,46,mod.35c6,a,F9: 3B E1 이 채우는 시간·각도 표
 3640,54,mod.3640,a,F3:BEE4 BEFE  21 C2 C3 C4

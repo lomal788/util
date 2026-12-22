@@ -117,6 +117,7 @@ bool hal_din(hal_input in);
 typedef enum {
 	HAL_OUT_SWITCH_LED = 0,     /* 스위치 표시등 (자리값) */
 	HAL_OUT_POWER_HOLD,         /* 전원 유지 (자리값) */
+	HAL_OUT_TICK,               /* 원본 PE2: 스케줄러 틱(5 ms)마다 뒤집힌다. 바깥 감시 회로용으로 보이나 용도 미확인 */
 	HAL_OUT_COUNT
 } hal_output;
 
@@ -149,6 +150,16 @@ bool hal_nv_erase(uint16_t addr);                                /* 명령 12: a
 hal_nv_state hal_nv_poll(void);
 void hal_nv_ecc_clear(uint8_t mask);
 uint8_t hal_nv_ecc(void);       /* hal_nv_ecc_clear 뒤의 읽기에서 생긴 HAL_NV_ECC_* */
+
+/* ------------------------------------------------------------ 프로그램 ROM 자기 검사 (원본 슬롯 19, F9:8E09)
+ *
+ * 검사 순서·속도·판정은 spas_core(rom_check.c)가 원본대로 한다. HAL 은 무엇을 읽을지와 기대값만 준다.
+ * 표는 원본 FD:4000 과 같은 형식이다: 항목 `81 01 쪽 시작(2) 끝(2)` 가 이어지고(끝 주소는 들지 않는다), `00 기대값` 으로 끝난다.
+ * 시작·끝은 큰 끝(big-endian). 항목 하나는 128 KiB 까지.
+ */
+
+uint8_t hal_rom_table(uint16_t off);    /* 표의 바이트. 표 밖은 0 */
+bool hal_rom_read(uint8_t page, uint16_t addr, void *buf, uint16_t len);   /* 최대 1024바이트. 읽지 못하면 false */
 
 /* ------------------------------------------------------------ 안전 */
 

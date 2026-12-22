@@ -2,6 +2,7 @@
 #include <string.h>
 
 #include "hal_pc.h"
+#include "hal_rom_img.h"
 
 typedef struct {
 	hal_can_frame f;
@@ -29,6 +30,32 @@ static hal_nv_state nv_state;
 static uint32_t nv_fail;      /* 0 아니면 이만큼 뒤의 명령이 오류로 끝난다 */
 static uint32_t wdt_kick;
 
+static uint8_t rom_tab_buf[HAL_ROM_TAB];
+static const uint8_t *rom_tab;
+static uint16_t rom_tab_n;
+static hal_pc_rom_fn rom_read;
+static const uint8_t *rom_img;
+
+static bool rom_read_zero(uint8_t page, uint16_t addr, void *buf, uint16_t len) { (void)page; (void)addr; memset(buf, 0, len); return true; }
+static bool rom_read_img(uint8_t page, uint16_t addr, void *buf, uint16_t len) { memcpy(buf, rom_img + page * HAL_ROM_PAGE + addr, len); return true; }
+void hal_pc_rom_set(const uint8_t *tab, uint16_t n, hal_pc_rom_fn read) { rom_tab = tab; rom_tab_n = n; rom_read = read; }
+static void rom_zero(void)
+{
+	hal_rom_tab(rom_tab_buf, 300u * 1024u, true, 0);
+	hal_pc_rom_set(rom_tab_buf, sizeof rom_tab_buf, rom_read_zero);
+}
+void hal_pc_rom_image(const uint8_t *img, uint32_t file_len)
+{
+	uint8_t want = 0;
+	uint32_t len = file_len - HAL_ROM_TAIL;
+	bool ok = hal_rom_tail(img + len, len, &want);
+	rom_img = img;
+	hal_rom_tab(rom_tab_buf, len, ok, want);
+	hal_pc_rom_set(rom_tab_buf, sizeof rom_tab_buf, rom_read_img);
+}
+uint8_t hal_rom_table(uint16_t off) { return off < rom_tab_n ? rom_tab[off] : 0; }
+bool hal_rom_read(uint8_t page, uint16_t addr, void *buf, uint16_t len) { return rom_read && rom_read(page, addr, buf, len); }
+
 void hal_pc_reset(void)
 {
 	now_us = 0;
@@ -47,6 +74,7 @@ void hal_pc_reset(void)
 	nv_state = HAL_NV_OK;
 	nv_fail = 0;
 	wdt_kick = 0;
+	rom_zero();
 }
 
 bool hal_init(void) { return true; }

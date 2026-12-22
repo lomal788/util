@@ -64,6 +64,11 @@ void ext_stub_6xx(uint8_t n, const uint8_t d[8]) { if (n < 8) memcpy(six[n], d, 
 const ext_call *ext_stub_log(size_t *n) { *n = log_n < EXT_LOG_MAX ? log_n : EXT_LOG_MAX; return log_; }
 void ext_stub_log_clear(void) { log_n = 0; }
 
+#define X(n, g) void n(void) { rec(g, 0, 0); }
+SPAS_EXT_SLOTS(X)
+#undef X
+void f3_8a8b(uint8_t b, uint8_t s) { rec(EXT_F3_8A8B, b, s); }
+
 void up_84ab(void) { rec(EXT_F8_84AB, 0, 0); }
 void f5_b231(void) { rec(EXT_F5_B231, 0, 0); }
 void f5_b290(void) { rec(EXT_F5_B290, 0, 0); }
@@ -71,7 +76,7 @@ void f5_b290(void) { rec(EXT_F5_B290, 0, 0); }
 uint16_t spas_tcnt(void)
 {
 	if (tq_n) { uint16_t v = tq[tq_head]; tq_head = (tq_head + 1) % TQ_MAX; tq_n--; return v; }
-	tq_under++;
+	if (tq_under < 1000000) tq_under++;
 	return (uint16_t)(hal_time_us() / 2u);
 }
 

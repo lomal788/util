@@ -11,7 +11,7 @@ static const char *TAG = "main";
 void app_main(void)
 {
 	if (!hal_init()) ESP_LOGE(TAG, "hal_init 일부 실패, 계속 진행");
-	spas_init();
+	spas_start();
 	ESP_LOGI(TAG, "spas start");
 
 	TickType_t last = xTaskGetTickCount();

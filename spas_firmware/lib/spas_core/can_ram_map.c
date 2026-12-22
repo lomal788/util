@@ -9,10 +9,12 @@
 #include "diag_mem.h"
 #include "mod_ram.h"
 #include "nv_mem.h"
+#include "sched.h"
 
 const can_ram_entry can_ram_map[] = {
 	{ 0x1000, 2, diag_boot_flag, 2, "diag.boot_flag" },
 	{ 0x1003, 1, cfg_fmt_req, 2, "cfg.fmt_req" },
+	{ 0x1006, 1, sched_mark, 2, "sched.mark" },
 	{ 0x100A, 4, diag_app_flag, 2, "diag.app_flag" },
 	{ 0x1034, 2, cfg_rec_base, 2, "cfg.rec_base" },
 	{ 0x1036, 5, cfg_idx, 2, "cfg.idx" },
@@ -37,6 +39,7 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x11F6, 14, nv_mgr, 2, "nv.mgr" },
 	{ 0x1264, 98, mod_ram.r1264, 2, "mod.1264" },
 	{ 0x12C6, 12, mod_ram.r12C6, 2, "mod.12c6" },
+	{ 0x1320, 2, sched_tick, 2, "sched.tick" },
 	{ 0x1332, 2, mod_ram.r1332, 2, "mod.1332" },
 	{ 0x1348, 1, mod_ram.r1348, 2, "mod.1348" },
 	{ 0x1349, 0x38, cfg_ram, 2, "cfg.ram" },
@@ -137,6 +140,7 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x351D, 1, &can_comm.retx_tmr, 0, "can_comm.retx_tmr" },
 	{ 0x351E, 1, &can_comm.req, 0, "can_comm.req" },
 	{ 0x351F, 1, &can_comm.state, 0, "can_comm.state" },
+	{ 0x354C, 16, sched_ram, 2, "sched.ram" },
 	{ 0x35A0, 8, nv_raw, 2, "nv.raw" },
 	{ 0x35C6, 46, mod_ram.r35C6, 2, "mod.35c6" },
 	{ 0x3640, 54, mod_ram.r3640, 2, "mod.3640" },

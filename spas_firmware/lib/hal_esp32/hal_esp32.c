@@ -12,13 +12,16 @@
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
 #include "esp_err.h"
+#include "esp_image_format.h"
 #include "esp_log.h"
+#include "esp_ota_ops.h"
 #include "esp_partition.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
 
 #include "hal.h"
 #include "hal_esp32_config.h"
+#include "hal_rom_img.h"
 
 static const char *TAG = "hal";
 
@@ -84,15 +87,55 @@ static bool io_init(void)
 	return gpio_config(&g) == ESP_OK;
 }
 
+/* 도는 앱 이미지를 데이터 캐시로 이어 붙여 읽는다. 길이는 이미지 헤더에서, 기대값은 이미지 바로 뒤 꼬리표에서 얻는다.
+ * 실패하면 표가 깨진 것으로 만들어 검사가 고장(이벤트 41)으로 끝난다 */
+static uint8_t rom_tab[HAL_ROM_TAB];
+static const uint8_t *rom_img;
+static uint32_t rom_len;
+
+static bool rom_init(void)
+{
+	const esp_partition_t *p = esp_ota_get_running_partition();
+	uint8_t want = 0;
+	bool ok = false;
+	if (p) {
+		esp_partition_pos_t pos = { .offset = p->address, .size = p->size };
+		esp_image_metadata_t m;
+		esp_partition_mmap_handle_t h;
+		const void *v;
+		if (esp_image_get_metadata(&pos, &m) == ESP_OK && m.image_len + HAL_ROM_TAIL <= p->size
+		    && esp_partition_mmap(p, 0, m.image_len + HAL_ROM_TAIL, ESP_PARTITION_MMAP_DATA, &v, &h) == ESP_OK) {
+			rom_img = v;
+			rom_len = m.image_len;
+			ok = hal_rom_tail(rom_img + rom_len, rom_len, &want);
+		}
+	}
+	return hal_rom_tab(rom_tab, rom_len, ok, want);
+}
+
 bool hal_init(void)
 {
+	bool rom_ok = rom_init();
+	if (!rom_ok) ESP_LOGE(TAG, "rom check table failed (scripts/rom_sum.py)");
 	bool io_ok = io_init();
 	if (!io_ok) ESP_LOGE(TAG, "io init failed");
 	nv_ok = nv_init();
 	if (!nv_ok) ESP_LOGE(TAG, "nv init failed");
 	can_ok = can_init();
 	esp_task_wdt_add(NULL);   /* 호출한 태스크(메인 루프)를 감시한다 */
-	return nv_ok && can_ok && io_ok;
+	return nv_ok && can_ok && io_ok && rom_ok;
+}
+
+/* ---------------------------------------------------------------- 프로그램 ROM 자기 검사 */
+
+uint8_t hal_rom_table(uint16_t off) { return off < sizeof rom_tab ? rom_tab[off] : 0; }
+
+bool hal_rom_read(uint8_t page, uint16_t addr, void *buf, uint16_t len)
+{
+	uint32_t o = page * HAL_ROM_PAGE + addr;
+	if (!rom_img || o + len > rom_len) return false;
+	memcpy(buf, rom_img + o, len);
+	return true;
 }
 
 /* ---------------------------------------------------------------- 시간 */

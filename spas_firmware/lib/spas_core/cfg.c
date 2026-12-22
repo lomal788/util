@@ -8,7 +8,7 @@
 #include "spas_ext.h"
 
 uint8_t cfg_ram[CFG_HI - CFG_LO];
-uint8_t cfg_idx[5];
+uint8_t cfg_idx[5] = { 0, 0, 1, 0, 0 };   /* 시작 코드가 [1038] 을 1 로 둔다 */
 uint8_t cfg_set[3];
 uint8_t cfg_fmt_req[1];
 uint8_t cfg_e7_st[1];
