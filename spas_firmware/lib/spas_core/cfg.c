@@ -586,3 +586,51 @@ uint8_t cfg_a294(void) { return R(0x136A) != 0 ? n8(NVA(0x227)) : 0; }
 uint8_t cfg_8473(void) { return cfg_8347() != 1; }
 uint8_t boot_req_80cf(void) { return nv_req_backup(); }
 uint8_t boot_req_80d4(void) { return nv_not_ready() == 0; }
+
+/* ------------------------------------------------------------ PAS 가 읽는 값 (E0:8484, 9440, 9A16, A02D–A31F, AAD0–AB05) */
+
+#define READY R(0x136A)
+static uint8_t nvv(uint16_t o) { return n8(NVA(o)); }
+
+uint8_t cfg_8484(void) { return cfg_8347() == 1; }
+void cfg_9440(uint8_t v) { if (v != 0 && v < 5) R(0x1363) = (uint8_t)(v - 1u); }
+uint8_t cfg_9758(void) { return 1; }
+uint8_t cfg_9a16(void) { return cfg_92d4() ? nvv(0x33D) : 0x2D; }
+uint8_t cfg_a02d(void)
+{
+	if (READY == 0) BG(0x782035u);
+	return nvv(0x31E) != 0;
+}
+uint8_t cfg_a049(void) { return READY == 0 || nvv(0x200) != 0; }
+uint8_t cfg_a0cc(void)
+{
+	if (READY == 0) return 0x0F;
+	if (cfg_9785() != 0) return nvv(0x32F);
+	return nvv(cfg_977d() != 0 ? 0x331 : 0x330);
+}
+uint8_t cfg_a176(void)
+{
+	if (READY == 0) BG(0x78217Bu);
+	return nvv(0x209);
+}
+uint8_t cfg_a185(void)
+{
+	if (READY == 0) BG(0x78218Au);
+	return nvv(0x20A);
+}
+uint8_t cfg_a266(void)
+{
+	if (READY == 0) return 5;
+	uint8_t v = cfg_9775();
+	if (v > 1) { BG(0x782276u); return 0; }
+	return nvv(v ? 0x229 : 0x228);
+}
+uint8_t cfg_a2b7(void) { return READY == 0 ? 5 : nvv(0x22B); }
+uint8_t cfg_a2e8(void) { return READY == 0 ? 0x65 : nvv(0x22E); }
+uint8_t cfg_a2fe(void)
+{
+	uint8_t v = READY == 0 ? 2 : nvv(0x22F);
+	return v > 0x7F ? 0xFF : (uint8_t)(v << 1);
+}
+uint16_t cfg_aad0(void) { return (uint16_t)(5u * (READY == 0 ? 0x0A : nvv(0x203))); }
+uint16_t cfg_aaeb(void) { return (uint16_t)(5u * (READY == 0 ? 0x0A : nvv(0x204))); }

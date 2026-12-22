@@ -77,6 +77,8 @@ void nv_fill_check(void)
 	nw8(NV_FILLED, 1);
 	uint16_t empty = nt8(NVT_PAGED, b) == 0 ? 0xFFFF : 0;
 	for (uint16_t i = 0; i < words; i++) {
+		nv_cpu(C_FILL_W, 1);
+		if (empty) nv_cpu(C_FILL_R, 1);
 		if (ng16((uint16_t)(NV_BUF + 2u * i)) != empty) e1 = 0;
 		if (ng16((uint16_t)(NV_BUF2 + 2u * i)) != empty) e2 = 0;
 		if (!e1 || !e2) { nw8(NV_FILLED, 2); break; }
@@ -86,8 +88,10 @@ void nv_fill_check(void)
 /* F6:B732: 못 읽은 블록은 영상을 FF 로 채운다. 어느 쪽이든 영상을 쓰기 요청 → 사본 하나만 맞던 블록이 여기서 고쳐진다 */
 static uint8_t load_store(uint8_t b)
 {
+	nv_cpu(C_STORE, 1);
 	if (n8(NV_FILLED) == 1 || n8(NV_FILLED) == 2) {
 		uint16_t words = (uint16_t)(nt16(NVT_LEN, b) >> 1);
+		nv_cpu(C_STORE_W, words);
 		for (uint16_t i = 0; i < words; i++) nw16((uint16_t)(nt16(NVT_RAM, b) + 2u * i), 0xFFFF);
 	}
 	if (nvj_req_write(b, 0) != 0) BG(0xB77E);
@@ -97,6 +101,7 @@ static uint8_t load_store(uint8_t b)
 static uint8_t load_run(void)
 {
 	uint8_t done = 0, st = n8(NV_LD_ST);
+	nv_cpu(C_LOAD, 1);
 	switch (st) {
 	case 0:
 		nvj_init(1);
@@ -106,28 +111,32 @@ static uint8_t load_run(void)
 		if ((nvj_status() & 0x1000u) == 0) {
 			if (nvj_status() & 1u) BG(0xB7B9);
 			nw8(NV_LD_ST, 2);
+			nv_cpu(C_LOAD_MNT, 1);
 		}
 		break;
 	case 2:
 		nw8(NV_FILLED, 0);
+		nv_cpu(C_LOAD_REQ, 1);
 		if (nvj_req_read(n8(NV_LD_BLK), 0) != 0) BG(0xB80D);
 		nw8(NV_LD_ST, 3);
 		break;
 	case 3:
-		if (IDLE()) nw8(NV_LD_ST, 4);
+		if (IDLE()) { nw8(NV_LD_ST, 4); nv_cpu(C_LOAD_GO, 1); }
 		break;
 	case 4:
 		nw8(NV_LD_ST, load_store(n8(NV_LD_BLK)));
 		break;
 	case 5:
-		if (IDLE()) nw8(NV_LD_ST, 6);
+		if (IDLE()) { nw8(NV_LD_ST, 6); nv_cpu(C_LOAD_GO, 1); }
 		break;
 	case 6:
+		nv_cpu(C_LOAD_REQ, 1);
 		if (nvj_req_read(n8(NV_LD_BLK), 0) != 0) BG(0xB849);
 		nw8(NV_LD_ST, 7);
 		break;
 	case 7:                                       /* F6:B783 */
 		if (IDLE()) {
+			nv_cpu(C_LOAD_GO, 1);
 			nw8(NV_LD_BLK, (uint8_t)(n8(NV_LD_BLK) + 1u));
 			nw8(NV_LD_ST, n8(NV_LD_BLK) < NV_BLOCKS ? 2 : 8);
 		}
@@ -223,15 +232,18 @@ static uint8_t erase_run(void)
 static uint8_t restore_run(void)
 {
 	uint8_t done = 0;
+	nv_cpu(C_LOAD, 1);
 	switch (n8(NV_RS_ST)) {
 	case 0:
 		nw8(NV_RS_ST, 1);
 		break;
 	case 1:
+		nv_cpu(C_BACK_W, 0xC4);
 		for (uint16_t i = 0; i < 0xC4; i++) nw16((uint16_t)(BK_RAM + 2u * i), nvf_word((uint16_t)(NV_BACKUP + 2u * i)));
 		nw8(NV_RS_ST, 2);
 		break;
 	case 2:
+		nv_cpu(C_STORE, 1);
 		if (nvj_req_write(4, 0) != 0) BG(0xBA33);
 		nw8(NV_RS_ST, 3);
 		break;
@@ -252,6 +264,7 @@ static uint8_t restore_run(void)
 
 void nv_main(void)
 {
+	nv_clock_start();
 	switch (n8(NV_ST)) {
 	case 0: nw8(NV_ST, 1); break;
 	case 1: if (load_run()) nw8(NV_ST, 6); break;

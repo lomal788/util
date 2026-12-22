@@ -5,6 +5,8 @@
  * 목록 밖 주소를 건드리는 상태(us_far)는 원본이라면 다른 모듈 RAM 을 읽는 경우라 빼고 센다.
  */
 #include "mod_ram.h"
+#include "pas.h"
+#include "pas_mem.h"
 #include "us.h"
 #include "us_mem.h"
 

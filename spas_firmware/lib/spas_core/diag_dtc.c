@@ -5,6 +5,8 @@
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "nv.h"
+#include "pas.h"
+#include "pas_mem.h"
 #include "spas_ext.h"
 
 /* ------------------------------------------------------------ DTC 상태 */
@@ -153,12 +155,12 @@ static void seq_set(uint32_t v) { for (int i = 0; i < 4; i++) ff_seq[i] = (uint8
 void ff_capture(uint8_t *dst)
 {
 	dst[0] = (uint8_t)can_a2c8();                              /* 차속 */
-	dst[1] = (uint8_t)((uint16_t)(ff_src.v34fd * 0xC8u) / 0xFDu);
+	dst[1] = (uint8_t)((uint16_t)(pwr_8156() * 0xC8u) / 0xFDu);
 	uint8_t f = dst[2] & 0xF0;                                 /* 위 4비트는 그대로 둔다 */
 	if (can_a2a6() == 1) f |= 4;
 	if (ff_src.v338a == 1) f |= 8;
-	if (ff_src.v2cd1 == 3) f |= 2;                             /* F5:B1E5: 3 → 1, 0–2 → 0/2, 그 밖 → 2 */
-	if (ff_src.v2abb == 1) f |= 1;
+	if (pas_b1e5() == 1) f |= 2;                             /* F5:B1E5 */
+	if (pb(0x2ABB) == 1) f |= 1;
 	dst[2] = f;
 	for (int i = 0; i < 4; i++) dst[3 + i] = ff_seq[i];
 	seq_set(seq_get() + 1u);

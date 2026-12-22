@@ -7,6 +7,8 @@
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "mod_ram.h"
+#include "pas.h"
+#include "pas_mem.h"
 #include "us_mem.h"
 #include "nv.h"
 #include "nv_mem.h"
@@ -201,13 +203,13 @@ static uint8_t r_20(const row *r, uint8_t *o, uint16_t at, uint8_t *err)
 	uint16_t v = can_a2c8();
 	o[0] = (uint8_t)(v >> 1);
 	o[1] = (v & 1) ? 0x80 : 0;
-	o[2] = (uint8_t)((uint16_t)(ff_src.v34fd * 0xC8u) / 0xFDu);
+	o[2] = (uint8_t)((uint16_t)(pwr_8156() * 0xC8u) / 0xFDu);
 	can_9df4(&o[3]);
 	o[4] = 0;
 	if (can_a2a6() == 1) o[4] |= 0x01;
 	if (ff_src.v338a == 1) o[4] |= 0x02;
-	if (ff_src.v2cd1 == 3) o[4] |= 0x04;                       /* F5:B1E5 = 1 */
-	if (ff_src.v2abb == 1) o[4] |= 0x08;
+	if (pas_b1e5() == 1) o[4] |= 0x04;                       /* F5:B1E5 */
+	if (pb(0x2ABB) == 1) o[4] |= 0x08;
 	if ((ub(0x2005) | ub(0x2015)) & 2) o[4] |= 0x10;   /* E4:8EA0 */
 	return 5;
 }

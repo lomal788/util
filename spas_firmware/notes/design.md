@@ -160,7 +160,8 @@ test_framework = unity
 | (예정) nv | NV 관리자 F6:BDC9, D-Flash 레코드 | 다음 |
 | (예정) 진단 서비스 안쪽 | 14 17 18, 1A 21 3B, 27 보안, 30 출력 시험 | |
 | `us_drv`, `us_seq`, `us_mode`, `us_echo`, `us_zone`, `us_fault`, `us_mem` | E4·E5·F0·F2·F8·F9·FF: 초음파 구동 인터럽트, 측정 차례, 센서·구역 거리, 고장 판정 ([us_map.md](us_map.md)) | 완료, 원본 비교. 주차 공간 판정에 넘기는 것은 대역 |
-| (예정) PAS 경고·SPAS 상태 기계·주차 탐지·조향 | | |
+| `pwr`, `pas_mode`, `pas_warn`, `pas_mem` | F6·F9·F5·E1·E6·F4: ADC, 전원·전압 판정, PAS 모드와 초음파 켜기 요청, 거리 경고 → 0x505 ([pas_map.md](pas_map.md)) | 완료, 원본 비교. 표시등 구동·부저 구동·HMI 는 대역 |
+| (예정) SPAS 상태 기계·주차 탐지·조향 | | |
 
 지도 문서: CAN 은 [can_map.md](can_map.md), 진단·DEM 은 [diag_map.md](diag_map.md) (맨 아래 "인계" 절이 다음 작업의 시작점).
 원본 RAM 주소와 C 변수 대응은 `config/ram_map.csv`.
@@ -402,9 +403,9 @@ void emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
 | 5 | DTC 서비스 14 17 18 + NV 저장 | 완료 | 6e1dd0b |
 | 6 | 진단 식별자 1A 21 3B, 보안 27(시드·키), 출력 시험 30 | 완료 | 6f9e5e6, 877b5ff, b59823f |
 | 7 | 스케줄러 (F9:8D28 슬롯 20개), ROM 자기 검사 | 완료 | c00da0b |
-| 8 | 초음파 구동·측정·고장 판정 | 완료 ([us_map.md](us_map.md)) | (커밋 예정) |
-| 9 | PAS 경고 (거리 → 경고 단계 → 0x505) | 다음. 시작점은 us_map.md 인계 | |
-| 10 | SPAS 상태 기계 (시스템 모드 0~11, MDPS 연동) | | |
+| 8 | 초음파 구동·측정·고장 판정 | 완료 ([us_map.md](us_map.md)) | acbb16f |
+| 9 | 전압 판정, PAS 켜기 요청, PAS 경고 (거리 → 경고 단계 → 0x505) | 완료 ([pas_map.md](pas_map.md)) | (커밋 예정) |
+| 10 | SPAS 상태 기계 (시스템 모드 0~11, MDPS 연동) | 다음. 시작점은 pas_map.md 인계 | |
 | 11 | 주차 공간 탐지 | | |
 | 12 | 조향 경로·조향각 (0x390 값) | | |
 

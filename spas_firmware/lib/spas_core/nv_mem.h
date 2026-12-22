@@ -25,6 +25,8 @@
 
 #include <stdint.h>
 
+#include "nv_clock.h"
+
 #define NV_IMG_LO 0x3734u
 #define NV_IMG_HI 0x3D7Cu
 #define NV_JOB_LO 0x2B8Cu
@@ -56,6 +58,7 @@ static inline void     nw8(uint16_t a, uint8_t v) { *nv_mem(a) = v; }
 static inline void     nw16(uint16_t a, uint16_t v) { *nv_mem(a) = (uint8_t)(v >> 8); *nv_mem((uint16_t)(a + 1u)) = (uint8_t)v; }
 static inline void     nset(uint16_t a, uint8_t m) { *nv_mem(a) |= m; }
 static inline void     nclr(uint16_t a, uint8_t m) { *nv_mem(a) &= (uint8_t)~m; }
+static inline uint8_t  nv_is_gmem(const uint8_t *p) { return p >= nv_g && p < nv_g + sizeof nv_g; }
 static inline uint8_t  ng8(uint16_t a) { return *nv_gmem(a); }
 static inline uint16_t ng16(uint16_t a) { return (uint16_t)(*nv_gmem(a) << 8 | *nv_gmem((uint16_t)(a + 1u))); }
 static inline void     ngw8(uint16_t a, uint8_t v) { *nv_gmem(a) = v; }
@@ -158,7 +161,7 @@ uint8_t nvf_status(uint16_t limit);           /* E2:8079  0 끝, 4 진행, 7 시
 void nvf_erase(uint16_t addr);                /* E2:80CF */
 void nvf_program(uint16_t addr, const uint8_t *src, uint8_t words);   /* E2:810A(글로벌 RAM), 81CD(로컬 RAM) */
 uint16_t nvf_word(uint16_t addr);             /* D-Flash 16비트 읽기 (원본 GLDD, GPAGE 10) */
-uint16_t nvf_now(void);                       /* TCNT / 250 = 500 µs */
+uint16_t nvf_now(void);                       /* 가상 TCNT(nv_clock.h) / 250 = 500 µs */
 
 /* ---- 페이지 (nv_page.c) */
 uint8_t nvp_budget(uint16_t limit);           /* F5:893B  이번 호출에서 쓴 시간이 다 되었으면 1 */

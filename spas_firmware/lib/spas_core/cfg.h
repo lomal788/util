@@ -70,6 +70,22 @@ uint8_t cfg_code_now(uint8_t out[3]);       /* E0:9833  지금 사양 부호. 0 
 void cfg_code_change(const uint8_t c[3], uint8_t *st);        /* E0:978C  부호 바꾸기: 1 모르는 부호, 2 바쁨, 3 쓰는 중, 4 끝 */
 uint8_t cfg_a294(void);                     /* E0:A294  [136A] ? NV+227 : 0  (65C–68D 송신 허가) */
 uint8_t cfg_8473(void);                     /* E0:8473  [1378] = 1 이면 0 */
+uint8_t cfg_8484(void);                     /* E0:8484  [1378] = 1 이면 1 */
+/* ---- PAS 가 읽는 값. 준비되지 않았을 때의 값이 저마다 다르다 */
+void cfg_9440(uint8_t v);                   /* E0:9440  1–4 이면 [1363] = v - 1 */
+uint8_t cfg_9758(void);                     /* E0:9758  늘 1 */
+uint8_t cfg_9a16(void);                     /* E0:9A16  PAS 를 끄는 차속 km/h (+33D, 2D) */
+uint8_t cfg_a02d(void);                     /* E0:A02D  +31E: 켤 때 소리 */
+uint8_t cfg_a049(void);                     /* E0:A049  +200 (준비 전 1) */
+uint8_t cfg_a0cc(void);                     /* E0:A0CC  경고하는 차속 km/h (+32F–331, 0F) */
+uint8_t cfg_a176(void);                     /* E0:A176  +209 켜진 뒤 버티는 시간 */
+uint8_t cfg_a185(void);                     /* E0:A185  +20A 꺼진 뒤 버티는 시간 */
+uint8_t cfg_a266(void);                     /* E0:A266  후진 거르기 시간 (+228 229, 5) */
+uint8_t cfg_a2b7(void);                     /* E0:A2B7  +22B (5) */
+uint8_t cfg_a2e8(void);                     /* E0:A2E8  전원 문턱 (+22E, 65) */
+uint8_t cfg_a2fe(void);                     /* E0:A2FE  +22F × 2 (4) */
+uint16_t cfg_aad0(void);                    /* E0:AAD0  +203 × 5 */
+uint16_t cfg_aaeb(void);                    /* E0:AAEB  +204 × 5 */
 uint8_t boot_req_80cf(void);                /* E7:80CF → F6:BF91  85 진입 1단계 */
 uint8_t boot_req_80d4(void);                /* E7:80D4 → F6:BFB3  2단계: 백업이 끝나 다시 준비됨 */
 

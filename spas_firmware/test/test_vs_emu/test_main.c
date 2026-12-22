@@ -109,12 +109,13 @@ static int ram_diff(const char *ctx)
 #define DIAG_ASSERT 0x7D9C1Fu   /* F6:9C1F 확인 실패: B = 코드, 스택 = 줄. C 는 spas_hang_info(F6:9C23, 코드 << 16 | 줄) */
 
 static int is_park(uint32_t fn) { return fn >= EXT_E2_8E99 && fn <= 0x788EF6u && (fn - EXT_E2_8E99) % 0x1Fu == 0; }
-static int is_b_arg(uint32_t fn) { return fn == EXT_E1_82DE || fn == EXT_E1_82FA || fn == EXT_F3_8CD1; }
+static int is_b_arg(uint32_t fn) { return fn == EXT_F3_8CD1 || fn == EXT_F3_8B61 || fn == EXT_F3_8BD5 || fn == EXT_F3_8BF5; }
 
 static const uint32_t stub_fns[] = {
 	EXT_F4_AC9B, DIAG_ASSERT,
 	EXT_F5_BF3C, EXT_F3_8CD1, EXT_F3_8CF5, EXT_F3_8D5E,   /* 진단이 부르는 다른 모듈 */
-	 EXT_E1_82DE, EXT_E1_82FA,
+	0x7C482E, EXT_F7_B8B2, 0x7C5587,   /* 주차 F1 */
+	EXT_F9_B09B, EXT_F3_8B61, EXT_F3_8B7A, EXT_F3_8B88, EXT_F3_8B8F, EXT_F3_8BD5, EXT_F3_8BEE, EXT_F3_8BF5, EXT_F3_8E65, EXT_F3_8E76,   /* 표시등·소리 구동 */
 	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_9B4E, EXT_F8_8236,
 	EXT_F9_911E, EXT_F8_84AB,
 	0x788E99, 0x788EB8, 0x788ED7, 0x788EF6,   /* 주차 공간 판정이 받는 에코 */
@@ -153,7 +154,7 @@ static void collect_o_append(void)
 	for (size_t i = 0; i < n && on < EXT_LOG_MAX; i++) {
 		call c = { o[i].gaddr, 0, 0 };
 		if (c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
-		else if (is_b_arg(c.fn)) c.a = o[i].d & 0xFF;
+		else if (is_b_arg(c.fn)) { c.a = o[i].d & 0xFF; if (c.fn == EXT_F3_8BF5) c.b = o[i].args[0]; }
 		else if (is_park(c.fn)) {       /* D = 164E, 스택: 1656 1657, 1644(주소), 164C 164D, 넘침 수, (t0 는 8바이트 밖: 15F3 + 4n) */
 			const uint8_t *g = o[i].args;
 			c.a = (uint32_t)g[0] << 24 | (uint32_t)g[1] << 16 | (uint32_t)g[4] << 8 | g[5];
@@ -2096,8 +2097,10 @@ static uint8_t *load(const char *path, size_t n)
 #include "sec_cases.inc"
 #include "io_cases.inc"
 #include "us_cases.inc"
+#include "pas_cases.inc"
 #include "sched_cases.inc"
 #include "us_run.inc"
+#include "pas_run.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2138,6 +2141,7 @@ int main(void)
 	RUN_IF(test_dem);
 	RUN_IF(test_nv_tables);
 	RUN_IF(test_nv);
+	RUN_IF(test_nv_ready);
 	RUN_IF(test_cfg);
 	RUN_IF(test_spec_tables);
 	RUN_IF(test_spec_funcs);
@@ -2182,6 +2186,19 @@ int main(void)
 	RUN_IF(test_us_run_fault);
 	RUN_IF(test_us_run_spec);
 	RUN_IF(test_us_run_own);
+	RUN_IF(test_pas_tables);
+	RUN_IF(test_pas_fn_power);
+	RUN_IF(test_pas_fn_req);
+	RUN_IF(test_pas_fn_mode);
+	RUN_IF(test_pas_fn_step);
+	RUN_IF(test_pas_fn_level);
+	RUN_IF(test_pas_fn_warn);
+	RUN_IF(test_pas_run_volt);
+	RUN_IF(test_pas_run_gear);
+	RUN_IF(test_pas_run_near);
+	RUN_IF(test_pas_run_spec);
+	RUN_IF(test_pas_run_ready);
+	RUN_IF(test_pas_run_own);
 	RUN_IF(test_cold_ram);
 	RUN_IF(test_sched_tables);
 	RUN_IF(test_sched_random);

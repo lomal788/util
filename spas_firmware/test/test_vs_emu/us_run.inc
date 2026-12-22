@@ -481,11 +481,11 @@ static void test_us_run_own(void)
 		so_ops();
 		static const uint16_t ext[] = { 0x15AB, 0x15AC, 0x15AD, 0x15B2, 0x15B3, 0x15B4, 0x15B5, 0x15B8, 0x15C3 };
 		for (int ms = 0; ms < 4500; ms++) {
-			mod_ram.r34FA[0] = 2;
+			psb(V_VOLT, 2);
 			u_can_c = true;
 			if (ms % 5 == 0) u_bus(ms / 5);
 			u_can_c = false;
-			if (ms > 300) for (unsigned i = 0; i < sizeof ext / sizeof ext[0]; i++) sb(ext[i], so_ob(ext[i]));
+			for (unsigned i = 0; i < sizeof ext / sizeof ext[0]; i++) sb(ext[i], so_ob(ext[i]));
 			spas_tick(hal_tick_ms());
 			so_ops();
 			so_until((uint64_t)(ms + 1) * 1000u);

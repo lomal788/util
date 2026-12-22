@@ -7,6 +7,7 @@
 #include "diag_svc.h"
 #include "hal.h"
 #include "nv.h"
+#include "pas.h"
 #include "rom_check.h"
 #include "sched.h"
 #include "slots.h"
@@ -34,31 +35,36 @@ static void rom_scan(void)
 	s[0] = s[1] = s[2] = 0;
 }
 
+/* 요청을 다루는 모듈의 묶음 (F9:8001 8012 8023). F1 은 주차이고, 빈 함수 F9:8313 E6:8001 E6:8002 는 뺐다 */
+void slot_8001(void) { pwr_latch(); pas_inputs(); f1_882e(); }
+void slot_8012(void) { pas_step(); park_8dce(); }
+void slot_8023(void) { pwr_stop(); pas_act(); f1_9587(); pas_e6(); }
+
 static void nop(void) {}       /* 원본도 RTC 뿐인 함수 */
 
 #define F(pg, a) (0x400000u | (uint32_t)(pg) << 14 | ((a) & 0x3FFFu))
 #define END { 0, 0 }
 
 static const sched_call common[] = {                       /* 8FC4  틱마다 */
-	{ tick_out, 0 }, { f6_8047, F(0xF6, 0x8047) }, { f9_812d, F(0xF9, 0x812D) }, { f9_8266, F(0xF9, 0x8266) },
-	{ f6_8029, F(0xF6, 0x8029) }, { f3_8b16, F(0xF3, 0x8B16) }, { f8_82e9, F(0xF8, 0x82E9) }, { f5_a8d2, F(0xF5, 0xA8D2) }, END };
+	{ tick_out, 0 }, { adc_read, F(0xF6, 0x8047) }, { pwr_judge, F(0xF9, 0x812D) }, { pwr_dem_mask, F(0xF9, 0x8266) },
+	{ adc_start, F(0xF6, 0x8029) }, { f3_8b16, F(0xF3, 0x8B16) }, { f8_82e9, F(0xF8, 0x82E9) }, { pas_common, F(0xF5, 0xA8D2) }, END };
 static const sched_call s0[] = {                           /* 8FFA  4틱마다, 2 와 번갈아 = 2틱 */
 	{ nv_main, F(0xF6, 0xBDC9) }, { can_net_supervise, F(0xF4, 0x9D9D) }, { diag_periodic, F(0xF6, 0xA38D) },
 	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, END };
 static const sched_call s1[] = {                           /* 900F  4틱 */
-	{ f9_82a8, F(0xF9, 0x82A8) }, { us_main, F(0xE4, 0x89BC) }, { f7_b90d, F(0xF7, 0xB90D) }, { f8_8389, F(0xF8, 0x8389) },
-	{ f9_8001, F(0xF9, 0x8001) }, { f9_a996, F(0xF9, 0xA996) }, END };
+	{ pwr_dem, F(0xF9, 0x82A8) }, { us_main, F(0xE4, 0x89BC) }, { f7_b90d, F(0xF7, 0xB90D) }, { f8_8389, F(0xF8, 0x8389) },
+	{ slot_8001, F(0xF9, 0x8001) }, { f9_a996, F(0xF9, 0xA996) }, END };
 static const sched_call s2[] = {                           /* 9028  4틱 */
 	{ nv_main, F(0xF6, 0xBDC9) }, { can_net_supervise, F(0xF4, 0x9D9D) }, { diag_periodic, F(0xF6, 0xA38D) },
-	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, { f9_8012, F(0xF9, 0x8012) }, END };
+	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, { slot_8012, F(0xF9, 0x8012) }, END };
 static const sched_call s3[] = {                           /* 9041  4틱 */
-	{ us_main, F(0xE4, 0x89BC) }, { f9_8023, F(0xF9, 0x8023) }, { f4_b866, F(0xF4, 0xB866) }, { f3_8b24, F(0xF3, 0x8B24) },
+	{ us_main, F(0xE4, 0x89BC) }, { slot_8023, F(0xF9, 0x8023) }, { warn_slot3, F(0xF4, 0xB866) }, { f3_8b24, F(0xF3, 0x8B24) },
 	{ f9_95f0, F(0xF9, 0x95F0) }, { f2_8042, F(0xF2, 0x8042) }, END };
 static const sched_call s4[] = {                           /* 905A  4틱 */
-	{ f8_b516, F(0xF8, 0xB516) }, { e2_844b, F(0xE2, 0x844B) }, { f5_a9b5, F(0xF5, 0xA9B5) }, { f9_83ad, F(0xF9, 0x83AD) },
+	{ f8_b516, F(0xF8, 0xB516) }, { e2_844b, F(0xE2, 0x844B) }, { pas_slot4, F(0xF5, 0xA9B5) }, { st_slot4, F(0xF9, 0x83AD) },
 	{ cyc_periodic, F(0xF1, 0x802C) }, END };
 static const sched_call s5[] = {                           /* 906F */
-	{ e2_85b9, F(0xE2, 0x85B9) }, { f7_ab55, F(0xF7, 0xAB55) }, { f9_b177, F(0xF9, 0xB177) }, { e1_81ad, F(0xE1, 0x81AD) },
+	{ e2_85b9, F(0xE2, 0x85B9) }, { f7_ab55, F(0xF7, 0xAB55) }, { f9_b177, F(0xF9, 0xB177) }, { led_step, F(0xE1, 0x81AD) },
 	{ cfg_periodic, F(0xE0, 0x90C2) }, END };
 static const sched_call s6[] = {                           /* 9084 */
 	{ f5_9df5, F(0xF5, 0x9DF5) }, { f4_9029, F(0xF4, 0x9029) }, { cfg_format_step, F(0xE7, 0x80B9) }, { dem_periodic, F(0xF0, 0xBB92) }, END };
@@ -66,7 +72,7 @@ static const sched_call s7[] = { { f7_81b6, F(0xF7, 0x81B6) }, { can_net_slot7, 
 static const sched_call s8[] = { { can_net_slot8, F(0xF4, 0xA5B5) }, END };                                 /* 909E  10틱 */
 static const sched_call none[] = { END };                  /* 90A3–90A6 90BC 90BD 90CB 90CC: RTC 뿐 */
 static const sched_call s13[] = {                          /* 90A7  20틱 */
-	{ us_temp, F(0xE4, 0x8BB6) }, { f7_b949, F(0xF7, 0xB949) }, { f8_838e, F(0xF8, 0x838E) }, { f5_aa26, F(0xF5, 0xAA26) },
+	{ us_temp, F(0xE4, 0x8BB6) }, { f7_b949, F(0xF7, 0xB949) }, { f8_838e, F(0xF8, 0x838E) }, { pas_slot13, F(0xF5, 0xAA26) },
 	{ f4_a604, F(0xF4, 0xA604) }, END };
 static const sched_call s16[] = {                          /* 90BE  쉴 때 */
 	{ cfg_defaults_step, F(0xE0, 0x90D7) }, { nop, F(0xF5, 0xAB19) }, { cfg_idle, F(0xE0, 0x90C7) }, END };

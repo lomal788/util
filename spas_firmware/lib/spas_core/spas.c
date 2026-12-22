@@ -10,6 +10,7 @@
 #include "diag_svc.h"
 #include "hal.h"
 #include "nv.h"
+#include "pas.h"
 #include "sched.h"
 #include "spas_ext.h"
 #include "us.h"
@@ -21,35 +22,35 @@ void spas_init(void)
 	cfg_init();              /* E0:9052 */
 	dem_init();              /* F0:BB30 */
 	diag_app_init();         /* F6:A382 */
-	f6_8000();
-	e1_8188();
+	adc_init();              /* F6:8000 */
+	led_init();              /* E1:8188 */
 	f3_8a8b(0x74, 0x5D);
 	cfg_format_init();       /* E7:80B1 */
 	/* F9:8000 은 빈 함수 */
-	f9_8250();
+	pwr_dem_init();          /* F9:8250 */
 	f7_b865();
 	f8_82b1();
-	f9_8381();
-	f5_a843();
+	st_init();               /* F9:8381 */
+	pas_init();              /* F5:A843 */
 	f1_87a2();
 	/* E6:8000 은 빈 함수 */
 	e3_809b();
 	cyc_init();              /* F1:8002 */
 	if (m16(0x100A) == 0xC3A5) {        /* RAM 이 남아 있다: 전원이 아니라 리셋으로 다시 켜짐 */
-		if (m16(0x100C) == 0x82E1 || m16(0x100C) == 0x281E) f5_b231();
+		if (m16(0x100C) == 0x82E1 || m16(0x100C) == 0x281E) pas_b231();   /* F5:B231 */
 	} else {
-		if (dem_state(0x40) != 2) f5_b290();
+		if (dem_state(0x40) != 2) pas_b290();
 		w16(0x100A, 0xC3A5);
 		w16(0x100C, 0xC814);
 		cyc_start();             /* 새 운전 주기 */
 	}
 	cfg_set_init();          /* E3:BA85 */
 	us_init();               /* E4:895F */
-	f9_8120();
+	pwr_init();              /* F9:8120 */
 	can_net_init();          /* F4:9CA6 */
 	can_comm_start_req();    /* F9:883F */
-	f4_b77d();
-	f6_8029();
+	warn_init();             /* F4:B77D */
+	adc_start();             /* F6:8029 */
 	sched_ram[0x3559 - 0x354C] = sched_ram[0x355A - 0x354C] = sched_ram[0x355B - 0x354C] = 0;
 }
 

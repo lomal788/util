@@ -6,7 +6,7 @@
 #include "nv_mem.h"
 #include "spas_ext.h"
 
-uint16_t nvf_now(void) { return (uint16_t)(spas_tcnt() / 250u); }
+uint16_t nvf_now(void) { return (uint16_t)(nv_clock() / 250u); }
 
 uint16_t nvf_word(uint16_t addr)
 {
@@ -17,6 +17,7 @@ uint16_t nvf_word(uint16_t addr)
 
 void nvf_timer(uint16_t limit)
 {
+	nv_cpu(C_TIMER, 1);
 	nw16(NV_T0, nvf_now());
 	nw16(NV_TLIM, limit);
 }
@@ -24,6 +25,7 @@ void nvf_timer(uint16_t limit)
 uint8_t nvf_status(uint16_t limit)
 {
 	if (limit == 0) limit = n16(NV_TLIM);
+	nv_cpu(C_STATUS, 1);
 	uint16_t now = nvf_now();
 	hal_nv_state s = hal_nv_poll();
 	if (s == HAL_NV_BUSY) {
@@ -56,6 +58,7 @@ uint8_t nvf_init(void)
 
 void nvf_erase(uint16_t addr)
 {
+	nv_cpu(C_ERASE, 1);
 	hal_nv_erase(addr);
 	nw16(NV_T0, nvf_now());
 	nw16(NV_TLIM, 0x37);
@@ -68,8 +71,13 @@ void nvf_program(uint16_t addr, const uint8_t *src, uint8_t words)
 {
 	uint8_t n = words, first = 0;
 	while (n != 0 && blank(src + 2 * (n - 1))) n--;
+	if (nv_is_gmem(src)) nv_cpu(C_PROG_G, 1);
+	nv_cpu(C_PROG_TB, (uint16_t)(words - n));
+	if (n != 0) nv_cpu(C_PROG_TS, 1);
 	uint8_t lim = n;
 	for (uint8_t i = 0; i < lim && blank(src + 2 * i); i++) { addr = (uint16_t)(addr + 2u); first++; n--; }
+	nv_cpu(C_PROG_LB, first);
+	nv_cpu(C_PROG_W, n);
 	if (n == 0) {
 		nw16(NV_TLIM, 0);
 	} else {

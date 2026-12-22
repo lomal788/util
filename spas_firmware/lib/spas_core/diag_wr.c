@@ -7,6 +7,7 @@
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "mod_ram.h"
+#include "pas_mem.h"
 #include "nv.h"
 #include "nv_mem.h"
 #include "spas_ext.h"
@@ -33,7 +34,7 @@ typedef struct { uint8_t to, n, from; } part;    /* 자료 from 부터 n 바이�
 enum { F_A42A = 1, F_AEB3 = 2, F_BB47 = 4, F_BB4C = 8, F_1182 = 16, F_AE86 = 32, F_BB74 = 64, F_BB44 = 128, F_BB61 = 256, F_AC64 = 512, F_BB73 = 1024 };
 static void reload(uint16_t f)
 {
-	uint8_t *const p[] = { mod_ram.rA42A, mod_ram.rAEB3, mod_ram.rBB47, mod_ram.rBB4C, mod_ram.r1182, mod_ram.rAE86,
+	uint8_t *const p[] = { mod_ram.rA42A, mod_ram.rAEB3, mod_ram.rBB47, mod_ram.rBB4C, pm(0x1182), mod_ram.rAE86,
 	                       &mod_ram.rBB73[1], mod_ram.rBB44, mod_ram.rBB61, mod_ram.rAC64, mod_ram.rBB73 };
 	for (unsigned i = 0; i < sizeof p / sizeof p[0]; i++)
 		if ((f >> i & 1) && (*p[i] == 1 || (p[i] == mod_ram.rAC64 && *p[i] == 2))) *p[i] = 0;

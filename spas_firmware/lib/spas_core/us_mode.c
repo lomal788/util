@@ -5,7 +5,6 @@
  */
 #include "can_net.h"
 #include "cfg.h"
-#include "mod_ram.h"
 #include "nv_mem.h"
 #include "spas_ext.h"
 #include "us.h"
@@ -263,7 +262,7 @@ void us_mask(void)
 /* E4:881A 전압 판정 → DEM 3D(높음) 3C(낮음) */
 uint8_t us_volt(void)
 {
-	uint8_t v = mod_ram.r34FA[0];
+	uint8_t v = pwr_8209();
 	if (v > 1) {
 		sb(M_VOLT, 0);
 		bset(M_READY, 1);

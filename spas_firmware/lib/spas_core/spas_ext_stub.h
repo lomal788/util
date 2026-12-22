@@ -12,8 +12,6 @@
 #define EXT_F3_8CF5 0x7CCCF5u
 #define EXT_F3_8D5E 0x7CCD5Eu
 #define EXT_E2_8E99 0x788E99u   /* + 1F × n */
-#define EXT_E1_82DE 0x7842DEu   /* a = B */
-#define EXT_E1_82FA 0x7842FAu   /* a = B */
 #define EXT_F4_AC9B 0x7D2C9Bu   /* spas_hang: a = 멈춘 주소, b = info */
 #define EXT_F9_911B 0x7E511Bu
 #define EXT_F9_911A 0x7E511Au
@@ -27,8 +25,17 @@
 #define EXT_F4_9B4E 0x7D1B4Eu
 #define EXT_F8_8236 0x7E0236u
 #define EXT_F8_84AB 0x7E04ABu
-#define EXT_F5_B231 0x7D7231u
-#define EXT_F5_B290 0x7D7290u
+#define EXT_F7_B8B2 0x7DF8B2u
+#define EXT_F9_B09B 0x7E709Bu
+#define EXT_F3_8B61 0x7CCB61u   /* a = B */
+#define EXT_F3_8B7A 0x7CCB7Au
+#define EXT_F3_8B88 0x7CCB88u
+#define EXT_F3_8B8F 0x7CCB8Fu
+#define EXT_F3_8BD5 0x7CCBD5u   /* a = B */
+#define EXT_F3_8BEE 0x7CCBEEu
+#define EXT_F3_8BF5 0x7CCBF5u   /* a = B, b = 스택 */
+#define EXT_F3_8E65 0x7CCE65u
+#define EXT_F3_8E76 0x7CCE76u
 #define EXT_BGND    0xB6000000u /* a = BGND 주소 */
 
 typedef struct {
@@ -43,6 +50,8 @@ void ext_stub_reset(void);                       /* 기록·돌려줄 값 초기
 void ext_stub_ret(uint32_t fn, uint32_t value);  /* 그 함수가 돌려줄 값 */
 void ext_stub_tcnt_push(uint16_t v);             /* spas_tcnt 가 차례로 돌려줄 값. 비면 hal_time_us()/2 */
 int ext_stub_tcnt_left(void);                    /* 넣어 둔 TCNT 가운데 안 읽은 수, 음수는 모자란 수 (원본과 읽은 횟수가 같은지) */
+int ext_stub_model_err(void);                    /* NV 의 가상 시각이 넣어 둔 TCNT 와 가장 많이 벌어진 값 (TCNT 단위, 256 을 넘으면 믿을 수 없다) */
+void ext_stub_model_from(uint16_t v, uint16_t r); /* 견주기 시작점: 가상 시각 v 가 원본 시각 r 에 해당한다. 안 정하면 첫 읽기 */
 void ext_stub_6xx(uint8_t n, const uint8_t d[8]);
 const ext_call *ext_stub_log(size_t *n);
 void ext_stub_log_clear(void);

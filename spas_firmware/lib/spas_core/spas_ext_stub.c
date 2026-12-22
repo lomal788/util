@@ -16,6 +16,8 @@ static size_t log_n;
 static uint16_t tq[TQ_MAX];
 static unsigned tq_head, tq_n;
 static int tq_under;
+static uint16_t md_v, md_r;                   /* 가상 시각과 넣어 둔 시각의 첫 짝 */
+static int md_n, md_max;
 static uint8_t six[8][8];
 
 static void rec(uint32_t fn, uint32_t a, uint32_t b)
@@ -28,7 +30,7 @@ static uint32_t rv(uint32_t fn)
 {
 	for (unsigned i = 0; i < rets_n; i++)
 		if (rets[i].fn == fn) return rets[i].v;
-	return fn == EXT_F9_911B ? 1u : 0u;
+	return fn == EXT_F9_911B || fn == EXT_F7_B8B2 ? 1u : 0u;
 }
 
 static uint32_t ret(uint32_t fn, uint32_t a)
@@ -43,6 +45,7 @@ void ext_stub_reset(void)
 	log_n = 0;
 	tq_head = tq_n = 0;
 	tq_under = 0;
+	md_n = md_max = 0;
 	memset(six, 0, sizeof six);
 }
 
@@ -58,6 +61,8 @@ void ext_stub_tcnt_push(uint16_t v)
 	if (tq_n < TQ_MAX) tq[(tq_head + tq_n++) % TQ_MAX] = v;
 }
 
+void ext_stub_model_from(uint16_t v, uint16_t r) { md_v = v; md_r = r; md_n = 1; md_max = 0; }
+int ext_stub_model_err(void) { return md_max; }
 int ext_stub_tcnt_left(void) { return tq_n ? (int)tq_n : -tq_under; }
 
 void ext_stub_6xx(uint8_t n, const uint8_t d[8]) { if (n < 8) memcpy(six[n], d, 8); }
@@ -70,14 +75,38 @@ SPAS_EXT_SLOTS(X)
 void f3_8a8b(uint8_t b, uint8_t s) { rec(EXT_F3_8A8B, b, s); }
 
 void up_84ab(void) { rec(EXT_F8_84AB, 0, 0); }
-void f5_b231(void) { rec(EXT_F5_B231, 0, 0); }
-void f5_b290(void) { rec(EXT_F5_B290, 0, 0); }
+uint8_t f7_b8b2(void) { return (uint8_t)ret(EXT_F7_B8B2, 0); }
+void f9_b09b(void) { rec(EXT_F9_B09B, 0, 0); }
+void f3_8b61(uint8_t on) { rec(EXT_F3_8B61, on, 0); }
+void f3_8b7a(void) { rec(EXT_F3_8B7A, 0, 0); }
+void f3_8b88(void) { rec(EXT_F3_8B88, 0, 0); }
+void f3_8b8f(void) { rec(EXT_F3_8B8F, 0, 0); }
+void f3_8bd5(uint8_t n) { rec(EXT_F3_8BD5, n, 0); }
+void f3_8bee(void) { rec(EXT_F3_8BEE, 0, 0); }
+void f3_8bf5(uint8_t rear, uint8_t front) { rec(EXT_F3_8BF5, rear, front); }
+uint8_t f3_8e65(void) { return (uint8_t)ret(EXT_F3_8E65, 0); }
+uint8_t f3_8e76(void) { return (uint8_t)ret(EXT_F3_8E76, 0); }
 
 uint16_t spas_tcnt(void)
 {
 	if (tq_n) { uint16_t v = tq[tq_head]; tq_head = (tq_head + 1) % TQ_MAX; tq_n--; return v; }
 	if (tq_under < 1000000) tq_under++;
 	return (uint16_t)(hal_time_us() / 2u);
+}
+
+uint16_t spas_tcnt_model(uint16_t v)
+{
+	if (tq_n) {
+		uint16_t r = spas_tcnt();
+		if (md_n++ == 0) { md_v = v; md_r = r; }
+		int d = (int16_t)(uint16_t)((uint16_t)(v - md_v) - (uint16_t)(r - md_r));
+		if (d < 0) d = -d;
+		if (d > 128) d = d > 256 ? d - 256 : 256 - d;      /* 에뮬레이터는 TCNT 두 바이트를 따로 읽어, 사이에 자리올림이 나면 256 어긋난다 */
+		if (d > md_max) md_max = d;
+		return r;
+	}
+	if (tq_under < 1000000) tq_under++;
+	return v;
 }
 
 uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
@@ -89,8 +118,6 @@ uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
 void f3_8cd1(uint8_t b) { rec(EXT_F3_8CD1, b, 0); }
 void f3_8cf5(void) { rec(EXT_F3_8CF5, 0, 0); }
 void f3_8d5e(void) { rec(EXT_F3_8D5E, 0, 0); }
-void e1_82de(uint8_t b) { rec(EXT_E1_82DE, b, 0); }
-void e1_82fa(uint8_t b) { rec(EXT_E1_82FA, b, 0); }
 
 uint8_t comm_rx_accept(void) { return (uint8_t)ret(EXT_F9_911B, 0); }
 void comm_rx_unknown(void) { rec(EXT_F9_911A, 0, 0); }

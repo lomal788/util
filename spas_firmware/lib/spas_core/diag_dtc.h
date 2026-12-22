@@ -9,12 +9,9 @@ void diag_h_14(uint16_t arg);                 /* F6:9CA0  clearDiagnosticInforma
 void diag_h_17(uint16_t arg);                 /* F6:9D89  readStatusOfDTC */
 void diag_h_18(uint16_t arg);                 /* F6:9F1D  readDTCByStatus */
 
-/* 정지 화면 값. 값을 만드는 다른 모듈의 RAM 은 아직 대역이다: ff_src 를 그 모듈을 옮길 때 이어 준다 */
+/* 정지 화면 값 가운데 아직 옮기지 않은 모듈의 RAM. 전압(34FD)·PAS 모드(2CD1)·2ABB 는 pas.h 가 준다 */
 typedef struct {
-	uint8_t v34fd;                        /* F9:8156  [34FD] */
 	uint8_t v338a;                        /* F8:83A0  [338A] */
-	uint8_t v2cd1;                        /* F5:B1E5  [2CD1] */
-	uint8_t v2abb;                        /* F4:BA53  [2ABB] */
 } ff_source;
 extern ff_source ff_src;
 extern uint8_t ff_seq[4];                     /* 1171–1174  정지 화면 차례 번호 32비트 */

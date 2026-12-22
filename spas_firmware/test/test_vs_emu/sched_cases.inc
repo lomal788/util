@@ -32,6 +32,9 @@ static const struct { void (*fn)(void); uint32_t g; } sch_real[] = {
 	{ nv_main, 0x7DBDC9 }, { can_net_supervise, 0x7D1D9D }, { diag_periodic, 0x7DA38D }, { cyc_periodic, 0x7C402C }, { cfg_periodic, 0x7810C2 },
 	{ cfg_format_step, 0x79C0B9 }, { dem_periodic, 0x7C3B92 }, { can_net_slot7, 0x7D1DAA }, { can_net_slot8, 0x7D25B5 },
 	{ us_main, 0x7909BC }, { us_temp, 0x790BB6 },
+	{ adc_read, 0x7D8047 }, { pwr_judge, 0x7E412D }, { pwr_dem_mask, 0x7E4266 }, { adc_start, 0x7D8029 }, { pas_common, 0x7D68D2 }, { pwr_dem, 0x7E42A8 },
+	{ slot_8001, 0x7E4001 }, { slot_8012, 0x7E4012 }, { slot_8023, 0x7E4023 }, { warn_slot3, 0x7D3866 }, { pas_slot4, 0x7D69B5 }, { st_slot4, 0x7E43AD },
+	{ led_step, 0x7841AD }, { pas_slot13, 0x7D6A26 },
 	{ cfg_defaults_step, 0x7810D7 }, { cfg_idle, 0x7810C7 },
 #define X(n, g) { n, g },
 	SPAS_EXT_SLOTS(X)

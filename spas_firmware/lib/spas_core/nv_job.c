@@ -172,6 +172,7 @@ uint8_t nvj_req_write_part(uint8_t b, uint16_t src, uint16_t off, uint16_t len)
 
 static void load_copy(uint16_t ad, uint16_t g, uint16_t words)     /* F5:8968 */
 {
+	nv_cpu(C_GCOPY, words);
 	for (uint16_t i = 0; i < words; i++) ngw16((uint16_t)(g + 2u * i), nvf_word((uint16_t)(ad + 2u * i)));
 }
 
@@ -190,9 +191,11 @@ static void read_step(void)
 	case 1:
 		nw8(NV_RD_FLG, 0x80);
 		if (nt8(NVT_PAGED, b) == 0) {
+			nv_cpu(C_RD_RAW, 1);
 			load_copy(nt16(NVT_AD1, b), NV_BUF, w);
 			nset(NV_RD_FLG, 1);
 			if (nt16(NVT_AD2, b) != 0xFFFF) {
+				nv_cpu(C_RD_RAW2, 1);
 				load_copy(nt16(NVT_AD2, b), NV_BUF2, w);
 				nset(NV_RD_FLG, 2);
 			}
@@ -210,6 +213,7 @@ static void read_step(void)
 	case 5:
 		while (!nvp_budget(2) && n16(NV_RD_CNT) != 0) {
 			uint16_t g = (uint16_t)(n16(NV_RD_BUF) + 2u * n16(NV_RD_POS));
+			nv_cpu(C_RD_REC, 1);
 			if (nvp_read(n16(NV_RD_ID), nv_gmem(g), 0, 0) != 0) {
 				memset(nv_gmem(g), 0, 8);
 				nw8(NV_RD_OK, 0);
@@ -222,6 +226,7 @@ static void read_step(void)
 		nset(NV_RD_FLG, n8(NV_RD_OK));
 		next = 6;
 		if (step == 4 && nt16(NVT_AD2, b) != 0xFFFF) {
+			nv_cpu(C_RD_NEXT, 1);
 			nw16(NV_RD_CNT, (uint16_t)((uint16_t)(len + 9u) >> 3));
 			nw16(NV_RD_ID, (uint16_t)(nt16(NVT_AD2, b) >> 3));
 			nw16(NV_RD_BUF, NV_BUF2);
@@ -231,10 +236,14 @@ static void read_step(void)
 		}
 		break;
 	case 6: {
+		nv_cpu(C_RD_END, 1);
 		if ((n8(NV_RD_FLG) & 1) && copy_ok(b, NV_BUF, w)) nset(NV_RD_FLG, 0x10);
 		if (n8(NV_RD_FLG) & 2) {
 			if (copy_ok(b, NV_BUF2, w)) nset(NV_RD_FLG, 0x20);
-			if (memcmp(nv_gmem(NV_BUF), nv_gmem(NV_BUF2), 2u * (w - 1u)) == 0) nset(NV_RD_FLG, 0x40);
+			uint16_t i = 0;                       /* F5:84BA */
+			while (i < w - 1u && ng16((uint16_t)(NV_BUF + 2u * i)) == ng16((uint16_t)(NV_BUF2 + 2u * i))) i++;
+			nv_cpu(C_RD_EQ, i);
+			if (i == w - 1u) nset(NV_RD_FLG, 0x40);
 		}
 		uint16_t src = 0;
 		if (n8(NV_RD_FLG) & 0x10) src = NV_BUF;
@@ -242,6 +251,7 @@ static void read_step(void)
 		nw8(NV_RD_OK, src != 0);
 		if (src != 0) {
 			uint16_t dst = n16(NV_JB(b, 4));
+			nv_cpu(C_LCOPY, (uint16_t)(w - 1u));
 			for (uint16_t i = 0; i < w - 1u; i++) nw16((uint16_t)(dst + 2u * i), ng16((uint16_t)(src + 2u * i)));
 		} else {
 			/* 원본은 표 +11(7468) 의 처음 값 ROM 이 있으면 옮긴다. 이 펌웨어의 표에는 모두 0 이다 (시험이 확인) */
@@ -275,9 +285,11 @@ static void raw_step(void)
 {
 	uint8_t b = n8(NV_CBLK), step = n8(NV_STEP), s;
 	uint16_t len = nt16(NVT_LEN, b), w = (uint16_t)((len >> 1) + 1u);
+	nv_cpu(C_RAW, 1);
 	switch (step) {
 	case 1: {
 		uint16_t src = n16(NV_JB(b, 6));
+		nv_cpu(C_GCOPY, (uint16_t)(w - 1u));
 		for (uint16_t i = 0; i < w - 1u; i++) ngw16((uint16_t)(NV_BUF + 2u * i), ng16((uint16_t)(src + 2u * i)));
 		ngw16((uint16_t)(NV_BUF - 2u + 2u * w), nt8(NVT_CRC, b) == 1 ? nvp_crc(2, NV_BUF, len) : 0);
 		nvf_timer(5);
@@ -293,7 +305,9 @@ static void raw_step(void)
 	case 0xC: {                                   /* 같은지 비교. 다르면 지우러 간다 */
 		uint16_t i = 0;
 		while (i < w && ng16((uint16_t)(NV_BUF + 2u * i)) == nvf_word((uint16_t)(n16(NV_R_BASE) + 2u * i))) i++;
+		nv_cpu(C_RAW_EQ, i);
 		if (i < w) {
+			nv_cpu(C_RAW_NE, 1);
 			step = step == 9 ? 7 : 0xA;
 		} else if (nt16(NVT_AD2, b) != 0xFFFF && step != 0xC) {
 			step = 0xC;
@@ -370,6 +384,7 @@ void nvj_init(uint8_t format_ok)
 		nw8(NV_JB(b, 3), 0);
 		nw16(NV_JB(b, 12), 0);
 	}
+	nv_cpu(C_INIT, 1);
 	nvp_index_clear();
 	if (n8(NV_COP) == 0) {              /* F5:8465: 마운트 시작 */
 		nw8(NV_CBLK, NV_BLOCKS);
@@ -384,6 +399,7 @@ static void idle_step(void)
 {
 	uint8_t n = 0, b;
 	do {
+		nv_cpu(C_SCAN, 1);
 		b = (uint8_t)(n8(NV_SCAN) + 1u);
 		if (b >= NV_BLOCKS) b = 0;
 		nw8(NV_SCAN, b);
@@ -399,6 +415,7 @@ static void idle_step(void)
 	/* F6:BFF6 은 늘 0 */
 	if (n8(NV_STAT2) & 3) { nw16(NV_IDLE, 0); return; }
 	if (n16(NV_IDLE) < 0x1F4) { nw16(NV_IDLE, (uint16_t)(n16(NV_IDLE) + 1u)); return; }
+	nv_cpu(C_IDLE_L, 1);
 	uint8_t last = nvp_prev(n8(NV_FREE));
 	uint16_t left = (uint16_t)(last - n8(NV_PAGE) + (last < n8(NV_PAGE) ? NV_PAGES : 0u));
 	if (left < 4) {
@@ -416,13 +433,16 @@ static void finish(void)
 	nw8(NV_STEP, 0);
 	switch (n8(NV_COP)) {
 	case 1:
+		nv_cpu(C_END1, 1);
 		nclr(NV_STAT, 0x10);
 		break;
 	case 2:
 	case 4:
+		if (n8(NV_COP) == 4) nv_cpu(C_END4, 1);
 		if (b < NV_BLOCKS) nw8(NV_JB(b, 0), 0);     /* 표 +19 의 완료 콜백은 모두 0 */
 		break;
 	case 3:
+		nv_cpu(C_END3, 1);
 		if (b < NV_BLOCKS) { nw8(NV_JB(b, 0), 0); b++; } else b = NV_BLOCKS;
 		b = next_block(b);
 		if (b < NV_BLOCKS) {
@@ -437,6 +457,7 @@ static void finish(void)
 		}
 		break;
 	case 5:
+		nv_cpu(C_END5, 1);
 		nclr(NV_STAT, 0x40);
 		break;
 	default:
@@ -454,7 +475,7 @@ void nvj_main(uint8_t mode)
 		case 0: idle_step(); break;
 		case 1: nvp_mount_step(); nw16(NV_IDLE, 0); break;
 		case 2:
-		case 3: read_step(); nw16(NV_IDLE, 0); break;
+		case 3: nv_cpu(C_RD_COP, 1); read_step(); nw16(NV_IDLE, 0); break;
 		case 4:
 			if (nt8(NVT_PAGED, n8(NV_CBLK)) == 1) nvp_write_step();
 			else raw_step();
@@ -467,5 +488,6 @@ void nvj_main(uint8_t mode)
 			break;
 		}
 		if (n8(NV_STEP) == 0x18) finish();
+		else nv_cpu(C_STEP, 1);
 	} while (!nvp_budget(2) && n8(NV_COP) != 0);
 }

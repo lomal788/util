@@ -22,9 +22,10 @@ addr,size,c_name,kind,note
 1175,1,can_net.bfd5_done,u,
 1176,2,mod.1176,a,F4:ACA7 이 보는 값
 1179,1,can_net.cnt428,u,428 수신 횟수
-1182,1,mod.1182,a,다시 읽기 표시 (F4:B85C)
+1182,7,pas.warn,a,경고 사양 표시 (F4:B77D)  1186–1188
 118A,1,nv.scan,a,블록 찾기 순번
 118C,15,mod.118c,a,F5:992A  21 C8
+11A0,1,pas.wait,a,F5:A70C 기다림 표시
 11A3,6,diag.jobs,a,3B 뒤처리 요청 (F6:895E)
 11AA,1,diag.io,a,30 출력 시험 0 꺼짐 1 켬 2 끔 (F6:9BD6 9BF2)
 11AB,10,diag.sec,a,27 시드 11AB·11AD; 11B0 풀림·시드 표시; 11B1 남은 횟수; 11B3 지연 (F6:A08A 9ADD 9B50 A382)
@@ -32,10 +33,14 @@ addr,size,c_name,kind,note
 1264,98,mod.1264,a,F8:934F  21 BF
 12C6,12,mod.12c6,a,F8:96A1  21 BD
 12D2,60,us.prof,a,앞(12D2)·뒤(12F0) 줄맞춤 계수
+1312,1,pas.pwr1,a,F9:8266 첫 번째 뒤
 1320,2,sched.tick,a,틱 계수 5 ms (F9:8D3B)
 1332,2,mod.1332,a,F9: 390 시험 요청 상태
+1336,5,pas.lim,a,경고 거리 cm (F9:ACF6)
+133C,1,pas.lamp0,a,표시등 구동부 (F9:AD47)
 1348,1,mod.1348,a,E0:865B 가 남기는 값
 1349,56,cfg.ram,a,E0 사양 값
+1382,8,pas.led,a,표시등 까닭 E1
 138A,4,nv.tmr,a,Flash 명령 시각·제한
 1498,9,cfg.copy,a,E3 사양 묶음 옮기기 (남은 길이·NV 자리·원본 자리·레코드 자리·쓸 바이트)
 159F,3,cfg.set,a,E3 사양 묶음 번호
@@ -52,6 +57,8 @@ addr,size,c_name,kind,note
 225F,147,dem.st0,a,행 0–48 계수·상태
 22F2,147,dem.st49,a,행 49–97 계수·상태
 2386,2,cyc,a,운전 주기 번호 (F1)
+2388,1,mod.2388,a,F1:8DCE 주차
+238C,1,mod.238c,a,F1:8DCE 주차
 2444,652,us.zone,a,구역 거리. 2444–26CF
 2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
 2A4A,1,can_net.sens_off,u,4F1 B3 b0
@@ -108,12 +115,13 @@ addr,size,c_name,kind,note
 2A94,1,can_net.v350,u,
 2A95,1,can_net.v350_t,u,v350/2 - 40
 2A97,1,can_net.cfg_cnt,u,F4:A218 이 지운다
-2ABB,1,ff_src.v2abb,u,정지 화면 값 (F4:BA53) 만드는 쪽은 아직
+2A9C,47,pas.sound,a,경고 거리 2A9C 2AA8  소리 요청 2AB4–  HMI 쪽 상태
 2B8C,108,nv.job,a,F5 NV 작업 관리자
-2CD1,1,ff_src.v2cd1,u,정지 화면 값 (F5:B1E5)
+2CBA,44,pas.mode,a,PAS 모드 F5
 2CEA,43,diag.svc,a,진단 서비스·세션 (diag_svc.c 머리말)
 2D15,255,diag.buf,a,요청·응답 버퍼
 2E14,16,diag.ch,a,송신 채널 주소·채널 2E16
+2E24,19,pas.adc,a,ADC 값 F6:8047
 2E38,11,diag.wr,a,3B 뒤처리 자료
 2E44,19,nv.pgw,a,F6 페이지 쓰기
 2E58,37,diag.tp,a,ISO-TP (diag_tp.c)
@@ -123,8 +131,7 @@ addr,size,c_name,kind,note
 348A,36,us.flat,a,줄맞춤 판정 뒤(348A)·앞(349C)
 34B0,70,mod.34b0,a,F8:B6D7  21 C5
 34F6,4,nv.fmt,a,F8 마운트·형식화
-34FA,1,mod.34fa,a,F9:8209 전압 판정 (0 낮음 1 높음)
-34FD,1,ff_src.v34fd,u,정지 화면 값 (F9:8156)
+34FA,17,pas.pwr,a,전압·전원 상태와 전달 값 F9:8120–8426
 3518,1,can_comm.busoff,u,4 = 버스 오프 재초기화함 (F9:881F)
 3519,1,can_comm.recovering,u,1 = 재초기화 뒤 송신 완료 전
 351A,1,can_comm.evt_sent,u,1 = 이벤트 47 고장 보고함
@@ -138,6 +145,8 @@ addr,size,c_name,kind,note
 35A0,8,nv.raw,a,F9 고정 블록 쓰기
 35B0,21,us.seq,a,측정 차례
 35C6,46,mod.35c6,a,F9: 3B E1 이 채우는 시간·각도 표
+35F4,27,pas.lvl,a,경고 단계 F9:A9A3–
+3611,13,pas.lamp,a,표시등 구동부 3611–361D
 3640,54,mod.3640,a,F3:BEE4 BEFE  21 C2 C3 C4
 3676,158,can_buf,a,수신·송신 버퍼 (주소는 can_drv.c 표)
 3714,2,can_drv.mode,u,0 = 인터럽트 방식
@@ -156,10 +165,14 @@ addr,size,c_name,kind,note
 A000,58,mod.a000,a,E7:9A50  21 C8
 A3F4,6,mod.a3f4,a,21 C2
 A42A,1,mod.a42a,a,다시 읽기 표시 (E2:843F)
+AC48,1,mod.ac48,a,F1 주차 화면 부호
+AC56,1,mod.ac56,a,F1 주차 깃발
+AC5E,2,mod.ac5e,a,F1 주차 앞 단계와 단계 (F1:8DCE 978D)
 AC64,1,mod.ac64,a,다시 읽기 표시 (F2:806E; 1 또는 2)
 AE7B,8,mod.ae7b,a,F3:A2B3 A2D3  21 C5
 AE86,1,mod.ae86,a,다시 읽기 표시 (F4:930D)
 AE90,1,mod.ae90,a,21 C8 끝
+AE91,34,pas.tone,a,소리 시간·깃발 F4:B866
 AEB3,2,mod.aeb3,a,다시 읽기 표시 (F5:A04D); 21 BE 끝
 AEBC,7,mod.aebc,a,21 BE
 BB44,1,mod.bb44,a,다시 읽기 표시 (F6:A94E)

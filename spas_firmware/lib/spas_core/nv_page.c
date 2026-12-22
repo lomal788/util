@@ -18,14 +18,21 @@ uint8_t nvp_budget(uint16_t limit)
 {
 	/* 원본은 [2B98] = 1 이면 시간 대신 PIT 표시(0345 b0)를 본다. 1 로 부르는 곳은 없다(F5:8ADB 세 곳 모두 0) */
 	if (n8(NV_MODE) == 1) return 0;
-	return (uint16_t)(nvf_now() - n16(NV_MT0)) >= limit;
+	nv_cpu(C_BUDGET, 1);
+	if ((uint16_t)(nvf_now() - n16(NV_MT0)) >= limit) return 1;
+	nv_cpu(C_ON, 1);
+	return 0;
 }
 
 uint8_t nvp_next(uint8_t p) { p++; return p < NV_PAGES ? p : 0; }
 uint8_t nvp_prev(uint8_t p) { return p == 0 ? (uint8_t)(NV_PAGES - 1u) : (uint8_t)(p - 1u); }
 
 /* F6:89CC: 레코드 칸 주소 (번호 자리) */
-static uint16_t slot_addr(uint8_t p, uint8_t s) { return (uint16_t)(0x0606u + ((uint16_t)p << 8) + 10u * s); }
+static uint16_t slot_addr(uint8_t p, uint8_t s)
+{
+	nv_cpu(C_SLOT, 1);
+	return (uint16_t)(0x0606u + ((uint16_t)p << 8) + 10u * s);
+}
 
 /* F6:89F1 */
 static void slot_advance(void)
@@ -44,6 +51,8 @@ uint16_t nvp_crc(uint16_t seed, uint16_t g, uint16_t len)
 	uint8_t i = (uint8_t)(hi ^ (seed >> 8));
 	hi = (uint8_t)(lo ^ t1[i]);
 	lo = t2[i];
+	nv_cpu(C_CRC, 1);
+	nv_cpu(C_CRC_B, len);
 	while (len--) {
 		i = (uint8_t)(hi ^ ng8(g++));
 		hi = (uint8_t)(lo ^ t1[i]);
@@ -62,12 +71,14 @@ uint8_t nvp_read(uint16_t id, uint8_t *dst, uint8_t *opg, uint8_t *oslot)
 {
 	uint8_t r = 0x0D;
 	if (id >= NV_IDS) return 0x0E;
+	nv_cpu(C_READ, 1);
 	uint16_t a = 0;
 	uint8_t pg = ng8(NV_IDX(id)), sl = ng8((uint16_t)(NV_IDX(id) + 1u));
 	if (pg < NV_PAGES && sl < NV_SLOTS) {
 		a = slot_addr(pg, sl);
 		r = 0;
 	} else if (!(pg == 0xFF && sl == 0)) {        /* FF 00 = 없다고 이미 확인함 */
+		if (pg == 0xFF) nv_cpu(C_READ_SB, 1);
 		pg = n8(NV_PAGE);
 		sl = (uint8_t)(n8(NV_SLOT) + 1u);
 		uint8_t n = (uint8_t)(pg - n8(NV_OLD) + 1u);
@@ -92,6 +103,7 @@ uint8_t nvp_read(uint16_t id, uint8_t *dst, uint8_t *opg, uint8_t *oslot)
 		}
 	}
 	if (r == 0) {
+		nv_cpu(opg ? C_READ_POS : C_READ_VAL, 1);
 		if (opg) { *opg = pg; *oslot = sl; }
 		hal_nv_ecc_clear(HAL_NV_ECC_LOST | HAL_NV_ECC_CORRECTED);
 		for (uint16_t i = 0; i < 4; i++) {
@@ -113,6 +125,7 @@ static uint8_t rec_write(uint16_t id, const uint8_t *src, uint8_t pg, uint8_t sl
 	uint8_t idb[2] = { (uint8_t)(id >> 8), (uint8_t)id };
 	nvf_program(a, src, 4);
 	if (nvf_wait() != 0) return 0x0C;
+	nv_cpu(C_REC_ID, 1);
 	nvf_program((uint16_t)(a - 2u), idb, 1);
 	uint8_t s = nvf_wait();
 	ngw8(NV_IDX(id), s == 0 ? pg : 0xFF);
@@ -127,6 +140,7 @@ static uint8_t head_write(uint8_t p, uint8_t with_count)
 	uint16_t st = ng16(NV_PH(p, 0));
 	if (st == ACTIVE) {
 		uint8_t w[4];
+		nv_cpu(C_HEAD_A, 1);
 		if (n16(NV_F_SEQ) < 0x3FFE) nw16(NV_F_SEQ, (uint16_t)(n16(NV_F_SEQ) + 1u));
 		ngw16(NV_PH(p, 4), n16(NV_F_SEQ));
 		nvf_program(base, nv_gmem(NV_PH(p, 0)), 1);
@@ -134,11 +148,12 @@ static uint8_t head_write(uint8_t p, uint8_t with_count)
 		if (s != 0) return s;
 		memcpy(w, nv_gmem(NV_PH(p, 2)), 4);
 		if (with_count) nvf_program((uint16_t)(base + 2u), w, 2);
-		else nvf_program((uint16_t)(base + 4u), w + 2, 1);
+		else { nv_cpu(C_HEAD_A1, 1); nvf_program((uint16_t)(base + 4u), w + 2, 1); }
 		return nvf_wait();
 	}
 	if (st == EMPTY) {
 		ngw16(NV_PH(p, 4), 0xFFFF);
+		nv_cpu(C_HEAD_E, 1);
 		nvf_program((uint16_t)(base + 2u), nv_gmem(NV_PH(p, 2)), 1);
 		return nvf_wait();
 	}
@@ -163,6 +178,7 @@ static uint16_t head_read(uint8_t p, uint16_t g)
 {
 	uint16_t a = (uint16_t)(NV_PG_BASE + ((uint16_t)p << 8));
 	uint8_t bad[3];
+	nv_cpu(C_HEAD_R, 1);
 	for (uint16_t i = 0; i < 3; i++) {
 		hal_nv_ecc_clear(HAL_NV_ECC_LOST);
 		ngw16((uint16_t)(g + 2u * i), nvf_word((uint16_t)(a + 2u * i)));
@@ -179,8 +195,10 @@ static uint16_t head_read(uint8_t p, uint16_t g)
 	}
 	if (st == EMPTY) {                    /* 나머지도 비었는지 */
 		hal_nv_ecc_clear(HAL_NV_ECC_LOST);
-		for (uint16_t i = 3; i < 0x80; i++)
-			if (nvf_word((uint16_t)(a + 2u * i)) != 0xFFFF) { st = BAD; break; }
+		for (uint16_t i = 3; i < 0x80; i++) {
+			if (nvf_word((uint16_t)(a + 2u * i)) != 0xFFFF) { st = BAD; nv_cpu(C_HEAD_WB, 1); break; }
+			nv_cpu(C_HEAD_W, 1);
+		}
 		if (hal_nv_ecc() & HAL_NV_ECC_LOST) st = BAD;
 	}
 	ngw16(g, st);
@@ -225,6 +243,7 @@ static uint8_t mount_heads(void)          /* F8:BAC9 */
 static void find_write_slot(void)         /* F8:BA27: 마지막으로 쓴 칸 다음 */
 {
 	uint8_t found = 0, n = 0;
+	nv_cpu(C_FIND, 1);
 	nw8(NV_PAGE, nvp_prev(n8(NV_OLD)));
 	nw8(NV_SLOT, 0x18);
 	uint8_t pg = nvp_prev(n8(NV_FREE));
@@ -234,8 +253,10 @@ static void find_write_slot(void)         /* F8:BA27: 마지막으로 쓴 칸 �
 			sl--;
 			uint16_t a = slot_addr(pg, sl);
 			hal_nv_ecc_clear(HAL_NV_ECC_LOST);
-			for (uint16_t i = 0; i < 5; i++)
+			for (uint16_t i = 0; i < 5; i++) {
 				if (nvf_word((uint16_t)(a + 2u * i)) != 0xFFFF) { found = 1; break; }
+				nv_cpu(C_FIND_W, 1);
+			}
 			if (hal_nv_ecc() & HAL_NV_ECC_LOST) found = 1;
 		}
 		if (found) { nw8(NV_PAGE, pg); nw8(NV_SLOT, sl); break; }
@@ -295,6 +316,7 @@ static uint8_t mount_index(void)          /* F8:BC67: 레코드 위치 표. 새 
 			sl--;
 			hal_nv_ecc_clear(HAL_NV_ECC_LOST);
 			uint16_t id = nvf_word(slot_addr(pg, sl));
+			if (id < NV_IDS) nv_cpu(ng8(NV_IDX(id)) == 0xFF ? C_IDX_NEW : C_IDX_OLD, 1);
 			if (!(hal_nv_ecc() & HAL_NV_ECC_LOST) && id < NV_IDS && ng8(NV_IDX(id)) == 0xFF) {
 				ngw8(NV_IDX(id), pg);
 				ngw8((uint16_t)(NV_IDX(id) + 1u), sl);
@@ -305,7 +327,7 @@ static uint8_t mount_index(void)          /* F8:BC67: 레코드 위치 표. 새 
 		n--;
 	}
 	for (uint16_t i = 0; i < NV_IDS; i++)
-		if (ng8(NV_IDX(i)) == 0xFF) ngw8((uint16_t)(NV_IDX(i) + 1u), 0);
+		if (ng8(NV_IDX(i)) == 0xFF) { ngw8((uint16_t)(NV_IDX(i) + 1u), 0); nv_cpu(C_IDX_NONE, 1); }
 	nclr(NV_STAT2, 1);
 	return 0x18;
 }
@@ -318,13 +340,14 @@ static uint8_t erase_bad(void)            /* F8:BD0C: 5002 페이지를 하나�
 		if (s == 0) ngw16(NV_PH(n8(NV_F_PG) - 1u, 0), ERASED);
 	}
 	uint8_t first = n8(NV_F_PG) == 0;
-	while (n8(NV_F_PG) < NV_PAGES && ng16(NV_PH(n8(NV_F_PG), 0)) != BAD) nw8(NV_F_PG, (uint8_t)(n8(NV_F_PG) + 1u));
+	while (n8(NV_F_PG) < NV_PAGES && ng16(NV_PH(n8(NV_F_PG), 0)) != BAD) { nw8(NV_F_PG, (uint8_t)(n8(NV_F_PG) + 1u)); nv_cpu(C_BAD_SKIP, 1); }
 	uint8_t p = n8(NV_F_PG);
 	if (p >= NV_PAGES) {
 		if (first) return 0x12;
 		nw8(NV_F_PG, 0);
 		return 0x15;
 	}
+	if (!first) nv_cpu(C_BAD_ER, 1);
 	nvf_erase((uint16_t)(NV_PG_BASE + ((uint16_t)p << 8)));
 	nw8(NV_F_PG, (uint8_t)(p + 1u));
 	return 0x14;
@@ -375,6 +398,7 @@ static uint8_t format_heads(void)         /* F8:BE46: 앞 22 페이지는 쓰는
 void nvp_mount_step(void)
 {
 	uint8_t next;
+	if (n8(NV_STEP) != 1) nv_cpu(C_MOUNT_N, 1);
 	switch (n8(NV_STEP)) {
 	case 0x01: next = mount_heads(); break;
 	case 0x12: next = mount_ring(); break;
@@ -394,6 +418,7 @@ void nvp_mount_step(void)
 static void side_range(uint8_t b, uint16_t ad)
 {
 	uint16_t part = n16(NV_JB(b, 12));
+	if (n8(NV_STEP) != 1) nv_cpu(C_WR_SIDE2, 1);
 	if (part != 0) {
 		nw16(NV_W_CNT, (uint16_t)((uint16_t)(part + 7u) >> 3));
 		nw16(NV_W_ID, (uint16_t)((uint16_t)(n16(NV_JB(b, 10)) + ad) >> 3));
@@ -412,6 +437,8 @@ static void write_start(uint8_t b)
 	uint16_t len = nt16(NVT_LEN, b), w = (uint16_t)((len >> 1) + 1u);
 	nw16(NV_W_RES, NV_JB(b, 1));
 	uint16_t src = n16(NV_JB(b, 6));
+	nv_cpu(C_WR_START, 1);
+	nv_cpu(C_GCOPY, (uint16_t)(w - 1u));
 	for (uint16_t i = 0; i < w - 1u; i++) ngw16((uint16_t)(NV_BUF + 2u * i), ng16((uint16_t)(src + 2u * i)));
 	uint16_t crc = nt8(NVT_CRC, b) == 1 ? nvp_crc(2, NV_BUF, len) : 0xFFFF;
 	ngw16((uint16_t)(NV_BUF - 2u + 2u * w), crc);
@@ -428,6 +455,7 @@ static void write_start(uint8_t b)
 /* 단계 0E·0F: 달라진 레코드만 새 칸에 쓴다. 다음 단계를 돌려준다 */
 static uint8_t write_records(uint8_t b, uint8_t step, uint8_t *err)
 {
+	nv_cpu(C_WR_STEP, 1);
 	*err = nvf_status(0);
 	if (*err != 0) return step;
 	if (n8(NV_W_NEWP) == 1) {                    /* 앞 단계 0D 가 지운 페이지 */
@@ -438,8 +466,13 @@ static uint8_t write_records(uint8_t b, uint8_t step, uint8_t *err)
 		uint8_t old[8], diff = 1;
 		uint16_t id = n16(NV_W_ID), pos = n16(NV_W_POS);
 		const uint8_t *now = nv_gmem((uint16_t)(NV_BUF + 2u * pos));
-		if (nvp_read(id, old, 0, 0) == 0 && (hal_nv_ecc() & (HAL_NV_ECC_LOST | HAL_NV_ECC_CORRECTED)) == 0)
-			diff = memcmp(now, old, 8) != 0;
+		if (nvp_read(id, old, 0, 0) == 0 && (hal_nv_ecc() & (HAL_NV_ECC_LOST | HAL_NV_ECC_CORRECTED)) == 0) {
+			uint8_t i = 0;
+			while (i < 4 && memcmp(now + 2 * i, old + 2 * i, 2) == 0) i++;
+			diff = i < 4;
+			nv_cpu(C_WR_CMP, 1);
+			nv_cpu(C_WR_EQ, i);
+		}
 		if (diff) {
 			uint8_t pg = n8(NV_PAGE);
 			if (ng16(NV_PH(pg, 0)) != ACTIVE) {      /* 페이지가 찼다: 가장 오래된 페이지를 비우러 간다 */
@@ -454,6 +487,7 @@ static uint8_t write_records(uint8_t b, uint8_t step, uint8_t *err)
 		if (n16(NV_W_CNT) == 0 && n16(NV_JB(b, 12)) != 0 && n16(NV_W_ID) < n16(NV_W_END)) {
 			if (nt8(NVT_CRC, b) == 1) {              /* 일부만 쓴 뒤 CRC 레코드 */
 				uint16_t ad = n8(NV_STEP) == 0x0E ? nt16(NVT_AD1, b) : nt16(NVT_AD2, b);
+				nv_cpu(C_WR_CRC, 1);
 				nw16(NV_W_CNT, 1);
 				nw16(NV_W_ID, n16(NV_W_END));
 				nw16(NV_W_POS, (uint16_t)((n16(NV_W_ID) - (ad >> 3)) << 2));
