@@ -90,16 +90,12 @@ static int ram_diff(const char *ctx)
 
 #define DIAG_ASSERT 0x7D9C1Fu   /* F6:9C1F 확인 실패: B = 코드, 스택 = 줄. C 는 spas_hang_info(F6:9C23, 코드 << 16 | 줄) */
 
-static int is_diag_h(uint32_t fn)
-{
-	return fn == EXT_F6_A1B8;
-}
-static int is_b_arg(uint32_t fn) { return fn == EXT_E1_82DE || fn == EXT_E1_82FA; }
+static int is_b_arg(uint32_t fn) { return fn == EXT_E1_82DE || fn == EXT_E1_82FA || fn == EXT_F3_8CD1; }
 
 static const uint32_t stub_fns[] = {
 	EXT_F4_AC9B, DIAG_ASSERT,
-	EXT_F6_A1B8,   /* 진단 처리기 안쪽 */
-	EXT_F5_BF3C, EXT_F6_9BF2, EXT_E1_82DE, EXT_E1_82FA,
+	EXT_F5_BF3C, EXT_F3_8CD1, EXT_F3_8CF5, EXT_F3_8D5E,   /* 진단이 부르는 다른 모듈 */
+	 EXT_E1_82DE, EXT_E1_82FA,
 	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_9B4E, EXT_F8_8236,
 	EXT_F9_911E, EXT_F8_84AB,
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
@@ -137,7 +133,6 @@ static void collect_o_append(void)
 	for (size_t i = 0; i < n && on < EXT_LOG_MAX; i++) {
 		call c = { o[i].gaddr, 0, 0 };
 		if (c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
-		else if (is_diag_h(c.fn)) c.a = o[i].d;
 		else if (is_b_arg(c.fn)) c.a = o[i].d & 0xFF;
 		else if (c.fn == EXT_F4_AC9B) c.a = 0x7D2C9B;
 		else if (c.fn == DIAG_ASSERT) {
@@ -163,7 +158,7 @@ static void collect_c(void)
 		if (!stubbed(x[i].fn)) continue;
 		call c = { x[i].fn, 0, 0 };
 		if (c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E ||
-		    is_diag_h(c.fn) || is_b_arg(c.fn) || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
+		    is_b_arg(c.fn) || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
 		ccalls[cn++] = c;
 	}
 }
@@ -1078,7 +1073,7 @@ static void test_diag_tables(void)
 	/* 1A 21 3B 와 대역으로 둔 처리기의 원본 주소 */
 	static const struct { int i; diag_handler h; uint32_t g; } st[] = {
 		{ 9, diag_h_1a, 0x7E45B5 }, { 11, diag_h_21, 0x7DF74D }, { 23, diag_h_3b, 0x7D8894 },
-		{ 13, diag_h_27, 0x7DA08A }, { 18, diag_h_30, EXT_F6_A1B8 },
+		{ 13, diag_h_27, 0x7DA08A }, { 18, diag_h_30, 0x7DA1B8 },
 	};
 	for (unsigned k = 0; k < sizeof st / sizeof st[0]; k++) {
 		TEST_ASSERT_TRUE(diag_handlers[st[k].i] == st[k].h);
@@ -1220,7 +1215,8 @@ typedef struct {
 	int bad_sn_at, stop_at;      /* 이 번호의 CF 를 틀린 SN 으로 / 이 번호부터 안 보냄 (-1 없음) */
 	uint8_t fc[4][3];            /* 원본 FF 에 돌려줄 흐름 제어 (차례로, 마지막 반복) */
 	int nfc;                     /* 0 = 흐름 제어를 보내지 않음 */
-	uint16_t long_rsp;           /* 처리기 대역 뒤 응답 길이(F5:BA13 을 부른다) */
+	uint16_t long_rsp;           /* 응답 없이 돌아온 처리기(27 짝수) 뒤 응답 길이(F5:BA13 을 부른다) */
+	uint8_t rsp_sess;            /* 0 아니면 긴 응답을 만들 때 세션을 이 값으로 바꾼다 (27 은 90 에서만 받는다) */
 	int nv_busy;                 /* 이 단계까지 NV 관리자를 돌리지 않고 블록 0 쓰기 요청을 남겨 둔다 (E7:80CF 가 0) */
 	rawf raw[4];                 /* 정해진 단계에 그대로 넣는 프레임 */
 	int nraw;
@@ -1307,6 +1303,7 @@ static int run_case(const dcase *c, const dsnap *from, dsnap *save_to, int *hung
 		/* 처리기 대역이 응답 없이 돌아온 뒤: 긴 응답을 만든다 */
 		if (c->long_rsp && !injected && eb(0x2D0E) == 4 && (eb(0x2D11) & 4)) {
 			injected = 1;
+			if (c->rsp_sess) emu_write_global(e, G(0x2D03), (uint8_t)((eb(0x2D03) & ~0x1F) | c->rsp_sess));
 			d_long++;
 			uint16_t p = ew((uint16_t)(ew(0x2D0C) + 0xA));
 			for (int i = 1; i < c->long_rsp && p + i < 0x2E14; i++) emu_write_global(e, G(p + i), (uint8_t)(i * 7 + 3));
@@ -1498,9 +1495,11 @@ static void test_diag(void)
 		{ { 0x32, 0x00, 0x00 } }, { { 0x3F, 0x00, 0x00 } }, { { 0x30, 0x08, 0xF0 } }, { { 0x30, 0x08, 0xFA } },
 	};
 	static const uint16_t lr[] = { 7, 8, 9, 20, 62, 63, 70, 200, 254 };
-	static const uint8_t r3001[] = { 0x30, 0x01, 0x00 }, r3000[] = { 0x30, 0x00, 0x00 }, r3002[] = { 0x30, 0x02, 0x12, 0x34 }, r1700[] = { 0x17, 0xFF, 0x00 };
-	const uint8_t *lreq[] = { r3000, r3002, r3001, r1700 };
-	static const uint16_t lreqn[] = { 3, 4, 3, 3 };
+	static const uint8_t r2700[] = { 0x27, 0x00 }, r2704[] = { 0x27, 0x04, 0x00 }, r27fc[] = { 0x27, 0xFC, 0x12, 0x34 }, r1700[] = { 0x17, 0xFF, 0x00 };
+	const uint8_t *lreq[] = { r2700, r27fc, r2704, r1700 };
+	static const uint16_t lreqn[] = { 2, 4, 3, 3 };
+	static dsnap fa90;                     /* 세션 FA 에서 27 을 받게 요청 때만 90 으로 둔다 */
+	snap_load(sess[2]); emu_write_global(e, G(0x2D03), (uint8_t)((eb(0x2D03) & ~0x1F) | 4)); snap_save(&fa90);
 	int n_lr = 0, l0 = d_long;
 	for (int si = 0; si < 3; si++)
 		for (unsigned q = 0; q < 4; q++)
@@ -1509,14 +1508,15 @@ static void test_diag(void)
 					dcase_init(&c, "", 0x7B1, 260);
 					snprintf(c.name, sizeof c.name, "%s 긴 응답 %02X 길이 %u FC %u", sname[si], lreq[q][0], lr[L], v);
 					c.req[0] = lreq[q]; c.n[0] = lreqn[q]; c.nreq = 1; c.long_rsp = lr[L];
+					if (si == 2 && q < 3) c.rsp_sess = 0x10;
 					if (v == sizeof fcs / sizeof fcs[0]) c.nfc = 0;   /* 흐름 제어 없음 → 시간 초과 */
 					else { memcpy(c.fc, fcs[v], sizeof c.fc); c.nfc = 1; for (int k = 1; k < 4; k++) if (fcs[v][k][0]) c.nfc = k + 1; }
-					if (run_case(&c, sess[si], NULL, &hung)) TEST_FAIL_MESSAGE(c.name);
+					if (run_case(&c, c.rsp_sess ? &fa90 : sess[si], NULL, &hung)) TEST_FAIL_MESSAGE(c.name);
 					n_lr++;
 				}
 	printf("(%.1f s) ", (double)clock() / CLOCKS_PER_SEC);
 	printf("진단 여러 프레임 응답: 사례 %d 개 같음 (긴 응답을 만든 것 %d)\n", n_lr, d_long - l0);
-	TEST_ASSERT_TRUE(d_long - l0 > 100);
+	TEST_ASSERT_EQUAL_INT(810, d_long - l0);
 
 	/* 5) 이상한 프레임 */
 	static const rawf odd[][3] = {
@@ -1542,11 +1542,12 @@ static void test_diag(void)
 		for (int k = 0; k < 4; k++) {
 			dcase_init(&c, "", 0x7B1, 120);
 			snprintf(c.name, sizeof c.name, "%s 응답 중 끼어들기 %d", sname[si], k);
-			c.req[0] = r3001; c.n[0] = 3; c.nreq = 1; c.long_rsp = 100;
+			c.req[0] = r2700; c.n[0] = 2; c.nreq = 1; c.long_rsp = 100;
+			if (si == 2) c.rsp_sess = 0x10;
 			static const rawf in[4] = { { 4, 0x7B1, { 0x02, 0x3E, 0x00 } }, { 5, 0x7DF, { 0x02, 0x3E, 0x00 } },
 			                            { 5, 0x7B1, { 0x10, 0x0A, 0x3B, 1, 2, 3, 4, 5 } }, { 6, 0x7B1, { 0x30, 0x08, 0x14 } } };
 			c.raw[0] = in[k]; c.nraw = 1;
-			if (run_case(&c, sess[si], NULL, &hung)) TEST_FAIL_MESSAGE(c.name);
+			if (run_case(&c, c.rsp_sess ? &fa90 : sess[si], NULL, &hung)) TEST_FAIL_MESSAGE(c.name);
 		}
 
 	/* 6) 무작위 프레임 */
@@ -1555,7 +1556,7 @@ static void test_diag(void)
 		dcase_init(&c, "", 0x7B1, 80);
 		snprintf(c.name, sizeof c.name, "무작위 %d", round);
 		snap_load(sess[round % 3]);
-		static const uint8_t sids[] = { 0x10, 0x11, 0x20, 0x28, 0x29, 0x3E, 0x22, 0x2E, 0x31, 0x21, 0x3B, 0x27, 0x1A, 0x14 };
+		static const uint8_t sids[] = { 0x10, 0x11, 0x20, 0x28, 0x29, 0x3E, 0x22, 0x2E, 0x31, 0x21, 0x3B, 0x27, 0x1A, 0x14, 0x30 };
 		for (int st = 0; st < 80; st++) {
 			uint8_t f[8];
 			for (int i = 0; i < 8; i++) f[i] = (rnd() % 3) ? (uint8_t)rnd() : special();
@@ -2059,6 +2060,7 @@ static uint8_t *load(const char *path, size_t n)
 #include "nv_cases.inc"
 #include "id_cases.inc"
 #include "sec_cases.inc"
+#include "io_cases.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2122,6 +2124,12 @@ int main(void)
 	RUN_IF(test_sec_scanFA);
 	RUN_IF(test_sec_key);
 	RUN_IF(test_sec_flow);
+	RUN_IF(test_io_funcs);
+	RUN_IF(test_io_scan81);
+	RUN_IF(test_io_scan85);
+	RUN_IF(test_io_scan90);
+	RUN_IF(test_io_scanFA);
+	RUN_IF(test_io_flow);
 	RUN_IF(test_tx_timing);
 	RUN_IF(test_bus_off_scenario);
 	int rc = UNITY_END();

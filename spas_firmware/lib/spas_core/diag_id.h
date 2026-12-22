@@ -32,6 +32,8 @@ void diag_job_8433(void);                     /* [11A6]  B4–BA D4–DA */
 void diag_job_8349(void);                     /* [11A7]  B1 */
 
 uint8_t diag_name(uint8_t *out);              /* E0:834F  "YD SPAS MDL …" 1Dh 바이트 */
+extern const uint8_t cfg_vol_rom[10];         /* FD:66F9 */
+uint8_t cfg_ac48(uint8_t w);                  /* E0:AC48  지금 줄의 값(E0:ABC5)을 표 66F9 로 바꾼다. 30 출력 시험이 w = 0 으로 부른다 */
 void up_a697(uint8_t b);                      /* F9:A697  b = 0 이면 390 시험 요청을 끈다 */
 
 /* 표 (시험이 ROM 과 맞춰 본다) */

@@ -239,6 +239,13 @@ static uint8_t sel_val(uint8_t w, uint8_t o)
 	uint8_t i = cfg_row();
 	return rd((uint16_t)((i < 4 ? 0x213u + 5u * i : 0x332u) + 2u * w + o));
 }
+/* E0:87E8 의 표 (FD:66F9). 9 를 넘으면 9 */
+const uint8_t cfg_vol_rom[10] = { 0x00, 0xBB, 0x8D, 0x7D, 0x74, 0x68, 0x5D, 0x4B, 0x3F, 0x2F };
+uint8_t cfg_ac48(uint8_t w)
+{
+	uint8_t v = sel_val(w, 1);
+	return cfg_vol_rom[v < 10 ? v : 9];
+}
 static uint8_t r_b1(const row *r, uint8_t *o, uint16_t at, uint8_t *err)
 {
 	(void)r; (void)at; (void)err;

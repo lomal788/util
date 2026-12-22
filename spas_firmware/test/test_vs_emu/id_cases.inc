@@ -283,12 +283,12 @@ static void test_id_jobs(void)
 	};
 	int bad = 0, loops = 0, n[5] = { 0 }, end[5] = { 0 };
 	char ctx[80];
-	/* 응답을 만들 수 있는 때(요청을 받아 처리기를 부른 뒤)의 상태를 만든다: 30 01 은 대역이라 응답 없이 돌아온다 */
+	/* 응답을 만들 수 있는 때(요청을 받아 처리기를 부른 뒤)의 상태를 만든다: 27 00 은 원본도 응답 없이 돌아온다 */
 	static dsnap wait;
 	dcase c;
 	int hung;
-	static const uint8_t r3001[] = { 0x30, 0x01, 0x00 };
-	dcase_init(&c, "기다림", 0x7B1, 3); c.req[0] = r3001; c.n[0] = 3; c.nreq = 1;
+	static const uint8_t r2700[] = { 0x27, 0x00 };
+	dcase_init(&c, "기다림", 0x7B1, 3); c.req[0] = r2700; c.n[0] = 2; c.nreq = 1;
 	TEST_ASSERT_EQUAL_INT(0, run_case(&c, &ids[1], &wait, &hung));
 	printf("  기다림: 2D0E %02X, 2D11 %02X\n", eb(0x2D0E), eb(0x2D11));
 	TEST_ASSERT_TRUE(eb(0x2D0E) == 4 && (eb(0x2D11) & 4));
