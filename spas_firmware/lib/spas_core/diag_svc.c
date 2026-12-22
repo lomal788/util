@@ -354,7 +354,7 @@ static void sess_trans(uint8_t row)
 }
 
 /* F5:B76C */
-static void nrc_set(uint8_t b)
+void diag_nrc_set(uint8_t b)
 {
 	if (m8(NRC) == 0) w8(NRC, b);
 }
@@ -662,7 +662,7 @@ static void sess_req(uint16_t t, uint8_t cur)
 		return;
 	}
 	diag_respond();                            /* 08 등: 긍정 응답을 만든 뒤 12 로 전환을 막는다 */
-	nrc_set(0x12);
+	diag_nrc_set(0x12);
 }
 
 static void h_sess_08(uint16_t a) { (void)a; sess_req(0x08, sess()); }   /* F5:BCAF → BCF6 */
@@ -680,7 +680,7 @@ static void h_11(uint16_t a)
 		else if (m8(m16((uint16_t)(a + 4u))) != 1) r = 0x12;
 		else { diag_respond(); return; }
 	}
-	nrc_set(r);
+	diag_nrc_set(r);
 	diag_respond();
 }
 
@@ -729,8 +729,8 @@ static void h_28(uint16_t a) { comm_req(2, a); }   /* F5:BDA7 */
 static void h_29(uint16_t a) { comm_req(1, a); }   /* F5:BDB1 */
 
 /* NRC 만 남기는 처리기 */
-static void h_nrc11(uint16_t a) { (void)a; nrc_set(0x11); diag_respond(); }   /* F6:A07F(22), A1A2(2C), A1AD(2E) */
-static void h_nrc80(uint16_t a) { (void)a; nrc_set(0x80); diag_respond(); }   /* F6:A2B1(31), A2BC(34), A2C7(36), A2D2(37) */
+static void h_nrc11(uint16_t a) { (void)a; diag_nrc_set(0x11); diag_respond(); }   /* F6:A07F(22), A1A2(2C), A1AD(2E) */
+static void h_nrc80(uint16_t a) { (void)a; diag_nrc_set(0x80); diag_respond(); }   /* F6:A2B1(31), A2BC(34), A2C7(36), A2D2(37) */
 
 const diag_handler diag_handlers[25] = {
 	h_sess_08, h_sess_81, h_sess_85, h_sess_90, h_sess_fa,   /* 10 04 81 85 90 FA */

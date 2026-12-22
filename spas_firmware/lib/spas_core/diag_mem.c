@@ -6,7 +6,7 @@
 uint8_t diag_svc_ram[DIAG_SVC_HI - DIAG_SVC_LO];
 uint8_t diag_tp_ram[DIAG_TP_HI - DIAG_TP_LO];
 uint8_t diag_boot_flag[2];
-uint8_t diag_app_flag[2];
+uint8_t diag_app_flag[4];
 uint8_t diag_jobs[5];
 uint8_t diag_sec_delay[2];
 
@@ -17,7 +17,7 @@ uint8_t *dmem(uint16_t a)
 	if (a >= DIAG_TP_LO && a < DIAG_TP_HI) return &diag_tp_ram[a - DIAG_TP_LO];
 	if (a >= CAN_BUF_BASE && a < CAN_BUF_END) return CAN_BUF(a);
 	if (a == 0x1000 || a == 0x1001) return &diag_boot_flag[a - 0x1000];
-	if (a == 0x100A || a == 0x100B) return &diag_app_flag[a - 0x100A];
+	if (a >= 0x100A && a <= 0x100D) return &diag_app_flag[a - 0x100A];
 	if (a >= 0x11A3 && a <= 0x11A7) return &diag_jobs[a - 0x11A3];
 	if (a == 0x11B3 || a == 0x11B4) return &diag_sec_delay[a - 0x11B3];
 	/* 진단 코드가 가리키는 곳은 위뿐이다. 채널 주소 0 으로 +5 를 읽는 것처럼 원본이 레지스터(0000–03FF)를 건드리게 되는

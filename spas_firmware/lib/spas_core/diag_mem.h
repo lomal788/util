@@ -21,7 +21,7 @@
 extern uint8_t diag_svc_ram[DIAG_SVC_HI - DIAG_SVC_LO];
 extern uint8_t diag_tp_ram[DIAG_TP_HI - DIAG_TP_LO];
 extern uint8_t diag_boot_flag[2];  /* 1000 */
-extern uint8_t diag_app_flag[2];   /* 100A */
+extern uint8_t diag_app_flag[4];   /* 100A 100C  켜져 있던 표시: C3A5, C814 (F9:8F0F) */
 extern uint8_t diag_jobs[5];       /* 11A3–11A7 */
 extern uint8_t diag_sec_delay[2];  /* 11B3 */
 

@@ -423,7 +423,7 @@ void can_net_slot7(void)
 	can_net_9c72();
 	if (N.bfd5_done == 0) {
 		if (dem_bfd5() == 1) N.bfd5_done = 1;
-		up_a1cb();
+		ff_seq_init();           /* F4:A1CB */
 	}
 	up_9b4e();
 }

@@ -12,10 +12,11 @@ static ret_ent rets[RET_MAX];
 static unsigned rets_n;
 static ext_call log_[EXT_LOG_MAX];
 static size_t log_n;
-static uint16_t tq[64];
+#define TQ_MAX 16384
+static uint16_t tq[TQ_MAX];
 static unsigned tq_head, tq_n;
+static int tq_under;
 static uint8_t six[8][8];
-static uint8_t nvq[4][16], nvq_len[4], nvq_n, nvq_i;   /* F6:BE1E 가 스택 칸에 넣을 값 */
 
 static void rec(uint32_t fn, uint32_t a, uint32_t b)
 {
@@ -41,8 +42,8 @@ void ext_stub_reset(void)
 	rets_n = 0;
 	log_n = 0;
 	tq_head = tq_n = 0;
+	tq_under = 0;
 	memset(six, 0, sizeof six);
-	nvq_n = nvq_i = 0;
 }
 
 void ext_stub_ret(uint32_t fn, uint32_t value)
@@ -54,51 +55,26 @@ void ext_stub_ret(uint32_t fn, uint32_t value)
 
 void ext_stub_tcnt_push(uint16_t v)
 {
-	if (tq_n < 64) tq[(tq_head + tq_n++) % 64] = v;
+	if (tq_n < TQ_MAX) tq[(tq_head + tq_n++) % TQ_MAX] = v;
 }
 
+int ext_stub_tcnt_left(void) { return tq_n ? (int)tq_n : -tq_under; }
+
 void ext_stub_6xx(uint8_t n, const uint8_t d[8]) { if (n < 8) memcpy(six[n], d, 8); }
-void ext_stub_nv_data(const uint8_t *d, uint8_t n)
-{
-	if (nvq_n < 4 && n <= 16) { memcpy(nvq[nvq_n], d, n); nvq_len[nvq_n++] = n; }
-}
 const ext_call *ext_stub_log(size_t *n) { *n = log_n < EXT_LOG_MAX ? log_n : EXT_LOG_MAX; return log_; }
 void ext_stub_log_clear(void) { log_n = 0; }
 
-uint16_t nv_base(void) { return (uint16_t)rv(EXT_NV_BASE); }   /* RAM 읽기라 기록하지 않는다 */
-uint8_t nv_read(uint16_t src, uint16_t ram, uint8_t *dst, uint8_t len)
-{
-	rec(EXT_F6_BE1E, src, (uint32_t)ram << 8 | len);
-	uint8_t r = (uint8_t)rv(EXT_F6_BE1E);
-	if (ram == 0) {   /* 원본 스택 칸: 시험이 원본이 그 칸에서 읽은 값을 차례로 준다. 없으면 FF */
-		for (uint8_t i = 0; i < len; i++) dst[i] = nvq_i < nvq_n && i < nvq_len[nvq_i] ? nvq[nvq_i][i] : 0xFF;
-		if (nvq_i < nvq_n) nvq_i++;
-	}
-	return r;
-}
-uint8_t nv_write(uint16_t ram, const uint8_t *src, uint16_t dst, uint8_t len)
-{
-	(void)src;
-	rec(EXT_F6_BE47, ram, (uint32_t)dst << 8 | len);
-	return (uint8_t)rv(EXT_F6_BE47);
-}
-void ff_capture(uint16_t ram, uint8_t *dst) { (void)dst; rec(EXT_F4_A152, ram, 0); }
-
-uint8_t cfg_92d4(void) { return (uint8_t)ret(EXT_E0_92D4, 0); }
-uint8_t cfg_9775(void) { return (uint8_t)ret(EXT_E0_9775, 0); }
-uint8_t cfg_98d4(void) { return (uint8_t)ret(EXT_E0_98D4, 0); }
-uint8_t cfg_a294(void) { return (uint8_t)ret(EXT_E0_A294, 0); }
-uint8_t cfg_8473(void) { return (uint8_t)ret(EXT_E0_8473, 0); }
+void up_84ab(void) { rec(EXT_F8_84AB, 0, 0); }
+void f5_b231(void) { rec(EXT_F5_B231, 0, 0); }
+void f5_b290(void) { rec(EXT_F5_B290, 0, 0); }
 
 uint16_t spas_tcnt(void)
 {
-	if (tq_n) { uint16_t v = tq[tq_head]; tq_head = (tq_head + 1) % 64; tq_n--; return v; }
+	if (tq_n) { uint16_t v = tq[tq_head]; tq_head = (tq_head + 1) % TQ_MAX; tq_n--; return v; }
+	tq_under++;
 	return (uint16_t)(hal_time_us() / 2u);
 }
 
-void diag_h_14(uint16_t arg) { rec(EXT_F6_9CA0, arg, 0); }
-void diag_h_17(uint16_t arg) { rec(EXT_F6_9D89, arg, 0); }
-void diag_h_18(uint16_t arg) { rec(EXT_F6_9F1D, arg, 0); }
 void diag_h_1a(uint16_t arg) { rec(EXT_F9_85B5, arg, 0); }
 void diag_h_21(uint16_t arg) { rec(EXT_F7_B74D, arg, 0); }
 void diag_h_27(uint16_t arg) { rec(EXT_F6_A08A, arg, 0); }
@@ -120,8 +96,6 @@ void diag_job_829c(void) { rec(EXT_F6_829C, 0, 0); }
 void diag_job_87e6(void) { rec(EXT_F6_87E6, 0, 0); }
 void diag_job_8433(void) { rec(EXT_F6_8433, 0, 0); }
 void diag_job_8349(void) { rec(EXT_F6_8349, 0, 0); }
-uint8_t boot_req_80cf(void) { return (uint8_t)ret(EXT_E7_80CF, 0); }
-uint8_t boot_req_80d4(void) { return (uint8_t)ret(EXT_E7_80D4, 0); }
 
 uint8_t comm_rx_accept(void) { return (uint8_t)ret(EXT_F9_911B, 0); }
 void comm_rx_unknown(void) { rec(EXT_F9_911A, 0, 0); }
@@ -133,7 +107,6 @@ uint8_t up_390_mode(void) { return (uint8_t)ret(EXT_F9_A68F, 0); }
 void up_6xx_build(uint8_t n, uint8_t out[8]) { rec(EXT_E3_6XX, n, 0); memcpy(out, six[n & 7], 8); }
 void up_choices_poll(void) { rec(EXT_F4_9BC7, 0, 0); }
 void up_hmi(void) { rec(EXT_F4_9F70, 0, 0); }
-void up_a1cb(void) { rec(EXT_F4_A1CB, 0, 0); }
 void up_9b4e(void) { rec(EXT_F4_9B4E, 0, 0); }
 void up_8236(void) { rec(EXT_F8_8236, 0, 0); }
 

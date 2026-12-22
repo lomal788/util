@@ -24,8 +24,8 @@
 #define HAL_ESP32_IN_SPAS_SWITCH    GPIO_NUM_7      /* 원본 PM7 */
 #define HAL_ESP32_IN_PJ7         GPIO_NUM_15     /* 원본 PJ7 */
 
-/* NVS 저장 이름 */
-#define HAL_ESP32_NV_NS      "spas"
-#define HAL_ESP32_NV_KEY     "nv"
+/* 비휘발 저장 파티션 (partitions.csv): 원본 D-Flash 섹터 128개 × 4 KiB = 512 KiB */
+#define HAL_ESP32_NV_PART    "spas_nv"
+#define HAL_ESP32_NV_STRIDE  0x1000u
 
 #endif

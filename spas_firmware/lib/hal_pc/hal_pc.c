@@ -23,6 +23,10 @@ static bool din[HAL_IN_COUNT];
 static bool dout[HAL_OUT_COUNT];
 static uint8_t nv[HAL_NV_SIZE];
 static uint32_t nv_writes;
+static hal_pc_nv_op nv_log[HAL_PC_NV_LOG];
+static uint32_t nv_log_n;
+static hal_nv_state nv_state;
+static uint32_t nv_fail;      /* 0 아니면 이만큼 뒤의 명령이 오류로 끝난다 */
 static uint32_t wdt_kick;
 
 void hal_pc_reset(void)
@@ -39,6 +43,9 @@ void hal_pc_reset(void)
 	memset(dout, 0, sizeof dout);
 	memset(nv, 0xFF, sizeof nv);
 	nv_writes = 0;
+	nv_log_n = 0;
+	nv_state = HAL_NV_OK;
+	nv_fail = 0;
 	wdt_kick = 0;
 }
 
@@ -144,7 +151,13 @@ bool hal_din(hal_input in) { return in < HAL_IN_COUNT && din[in]; }
 void hal_dout(hal_output out, bool on) { if (out < HAL_OUT_COUNT) dout[out] = on; }
 bool hal_pc_dout_get(hal_output out) { return out < HAL_OUT_COUNT && dout[out]; }
 
-/* ---------------------------------------------------------------- 비휘발 */
+/* ---------------------------------------------------------------- 비휘발
+ *
+ * 원본 D-Flash 처럼: 쓰기는 AND, 지우기는 256바이트 섹터. 명령은 그 자리에서 끝난다(에뮬레이터 Flash 모델과 같다). */
+
+/* BUSY(시험이 넣은 것)면 명령을 받지 않고 그대로 둔다: 원본도 CCIF = 0 이면 명령이 시작되지 않는다 */
+bool hal_nv_init(void) { return true; }
+void hal_nv_eee_off(void) { if (nv_state != HAL_NV_BUSY) nv_state = HAL_NV_OK; }
 
 bool hal_nv_read(uint16_t addr, void *buf, uint16_t len)
 {
@@ -153,16 +166,52 @@ bool hal_nv_read(uint16_t addr, void *buf, uint16_t len)
 	return true;
 }
 
+static void nv_rec(uint8_t cmd, uint16_t addr, const uint8_t *d, uint8_t len)
+{
+	if (nv_log_n < HAL_PC_NV_LOG) {
+		hal_pc_nv_op *o = &nv_log[nv_log_n];
+		memset(o, 0, sizeof *o);
+		o->cmd = cmd;
+		o->addr = addr;
+		o->len = len;
+		if (d) memcpy(o->data, d, len);
+	}
+	nv_log_n++;
+}
+
 bool hal_nv_write(uint16_t addr, const void *buf, uint16_t len)
 {
-	if ((uint32_t)addr + len > HAL_NV_SIZE) return false;
-	memcpy(nv + addr, buf, len);
+	const uint8_t *d = buf;
+	if (nv_state == HAL_NV_BUSY) return false;
+	if ((addr & 1) || (len & 1) || len == 0 || len > 8 || (uint32_t)addr + len > HAL_NV_SIZE) { nv_state = HAL_NV_ERR; return false; }
+	for (uint16_t i = 0; i < len; i++) nv[addr + i] &= d[i];
+	nv_rec(0x11, addr, d, (uint8_t)len);
 	nv_writes++;
+	nv_state = nv_fail && --nv_fail == 0 ? HAL_NV_ERR : HAL_NV_OK;
 	return true;
 }
 
+bool hal_nv_erase(uint16_t addr)
+{
+	if (nv_state == HAL_NV_BUSY) return false;
+	if (addr >= HAL_NV_SIZE) { nv_state = HAL_NV_ERR; return false; }
+	addr &= (uint16_t)~(HAL_NV_SECTOR - 1u);
+	memset(nv + addr, 0xFF, HAL_NV_SECTOR);
+	nv_rec(0x12, addr, NULL, 0);
+	nv_state = nv_fail && --nv_fail == 0 ? HAL_NV_ERR : HAL_NV_OK;
+	return true;
+}
+
+hal_nv_state hal_nv_poll(void) { return nv_state; }
+void hal_nv_ecc_clear(uint8_t mask) { (void)mask; }
+uint8_t hal_nv_ecc(void) { return 0; }
+
 uint8_t *hal_pc_nv_image(void) { return nv; }
 uint32_t hal_pc_nv_write_count(void) { return nv_writes; }
+void hal_pc_nv_set_state(hal_nv_state s) { nv_state = s; }
+void hal_pc_nv_fail_after(uint32_t k) { nv_fail = k; }
+const hal_pc_nv_op *hal_pc_nv_log(uint32_t *n) { *n = nv_log_n; return nv_log; }
+void hal_pc_nv_log_clear(void) { nv_log_n = 0; }
 
 /* ---------------------------------------------------------------- 워치독 */
 

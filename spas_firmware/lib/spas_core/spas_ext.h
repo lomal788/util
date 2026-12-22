@@ -9,31 +9,21 @@
 
 #include <stdint.h>
 
-#include "dem.h"   /* DEM 은 옮겼다 (F0:A4CC–BFD8) */
+/* 옮긴 것 */
+#include "cfg.h"        /* E0·E7·E3 사양 값 */
+#include "dem.h"        /* F0 진단 이벤트 */
+#include "diag_dtc.h"   /* F6 14·17·18, F4:A152 정지 화면, F1 운전 주기 */
+#include "nv.h"         /* F6 비휘발 저장 */
 
-/* ---- F6 비휘발 관리자 (DEM 이 부르는 것). 원본은 [11F6] 이 가리키는 NV 영상 RAM 과 E2 Flash 쓰기 큐다 */
-uint16_t nv_base(void);                       /* [11F6] NV 영상 바탕 주소 (NV 관리자 RAM) */
-uint8_t nv_read(uint16_t src, uint16_t ram, uint8_t *dst, uint8_t len);
-                                              /* F6:BE1E  D = NV 주소, 스택 = 대상 RAM·길이. [2F0F] = 6 이면 복사하고 1. ram 0 = 원본 스택 칸 */
-uint8_t nv_write(uint16_t ram, const uint8_t *src, uint16_t dst, uint8_t len);
-                                              /* F6:BE47  D = 원본 RAM, 스택 = NV 주소·길이. [2F10] 이 비어 있으면 요청을 받고 1 */
-/* ---- F4 정지 화면 값 */
-void ff_capture(uint16_t ram, uint8_t *dst);  /* F4:A152  D = 10바이트 자리 (F4:A2C8 F9:8156 F8:83A4 83A0 F5:B1E5 F4:BA53 [1171] [1173]) */
-
-/* ---- E0 사양 값 (D-Flash 사양 블록에서 온 RAM) */
-uint8_t cfg_92d4(void);                       /* E0:92D4  [136A] */
-uint8_t cfg_9775(void);                       /* E0:9775  [1371] */
-uint8_t cfg_98d4(void);                       /* E0:98D4  [1364] */
-uint8_t cfg_a294(void);                       /* E0:A294  [136A] ? [[11F6]+227h] : 0  (65C–68D 송신 허가) */
-uint8_t cfg_8473(void);                       /* E0:8473 */
+/* ---- 켤 때·사양을 다시 읽을 때의 다른 모듈 */
+void up_84ab(void);                           /* F8:84AB  사양을 다시 읽은 뒤 다른 모듈의 값 다시 읽기 */
+void f5_b231(void);                           /* F5:B231  앱 초기화: [100C] = 82E1·281E (다시 켜짐) */
+void f5_b290(void);                           /* F5:B290  앱 초기화: 전원을 새로 켬, DTC 40 고장 아님 (RAM 시험) */
 
 /* ---- 타이머: 원본 TCNT(0044) 16비트. 1 = 2 µs */
 uint16_t spas_tcnt(void);
 
 /* ---- 진단 서비스 안쪽 (아직 옮기지 않음). 처리기는 D = 2CF3(인자 구조체) 로 불린다 */
-void diag_h_14(uint16_t arg);                 /* F6:9CA0  clearDiagnosticInformation */
-void diag_h_17(uint16_t arg);                 /* F6:9D89  readStatusOfDTC */
-void diag_h_18(uint16_t arg);                 /* F6:9F1D  readDTCByStatus */
 void diag_h_1a(uint16_t arg);                 /* F9:85B5  readEcuIdentification */
 void diag_h_21(uint16_t arg);                 /* F7:B74D  readDataByLocalId */
 void diag_h_27(uint16_t arg);                 /* F6:A08A  securityAccess */
@@ -50,8 +40,6 @@ void diag_job_829c(void);                     /* F6:829C  [11A4] */
 void diag_job_87e6(void);                     /* F6:87E6  [11A5] */
 void diag_job_8433(void);                     /* F6:8433  [11A6] */
 void diag_job_8349(void);                     /* F6:8349  [11A7] */
-uint8_t boot_req_80cf(void);                  /* E7:80CF → F6:BF91  85 진입 1단계, 0 이 아니면 다음 */
-uint8_t boot_req_80d4(void);                  /* E7:80D4 → F6:BFB3  2단계 */
 
 /* ---- 통신 (F9) 빈 함수 자리 */
 uint8_t comm_rx_accept(void);                 /* F9:911B  원본은 늘 1 */
@@ -65,7 +53,6 @@ uint8_t up_390_mode(void);                    /* F9:A68F  390 B0 b4–5 (<<4) */
 void up_6xx_build(uint8_t n, uint8_t out[8]); /* n = 0..7: E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98 */
 void up_choices_poll(void);                   /* F4:9BC7 */
 void up_hmi(void);                            /* F4:9F70 → F4:BECB (505 B0, [2A56] b0–1 은 can_net 함수로 쓴다) */
-void up_a1cb(void);                           /* F4:A1CB */
 void up_9b4e(void);                           /* F4:9B4E */
 void up_8236(void);                           /* F8:8236 */
 

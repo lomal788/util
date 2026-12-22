@@ -14,3 +14,6 @@ CONFIG_ESP_TASK_WDT_TIMEOUT_S=2
 CONFIG_ESP_TASK_WDT_PANIC=y
 # Console on built-in USB Serial/JTAG
 CONFIG_ESP_CONSOLE_USB_SERIAL_JTAG=y
+# Partition for the original D-Flash image (partitions.csv: spas_nv)
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"

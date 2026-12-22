@@ -122,12 +122,33 @@ typedef enum {
 
 void hal_dout(hal_output out, bool on);
 
-/* ------------------------------------------------------------ 비휘발 저장 (원본 D-Flash/EEE 대체) */
+/* ------------------------------------------------------------ 비휘발 저장 (원본 D-Flash 32 KiB, 글로벌 100000–107FFF)
+ *
+ * 원본 D-Flash 와 같은 성질의 바이트 공간이다: 256바이트 섹터를 지우면 FF 가 되고, 쓰기는 1 → 0 으로만 바꾼다.
+ * 배치·순서·재시도는 spas_core(nv_*.c)가 원본대로 정한다. HAL 은 원본 E2:8000–826F 의 레지스터(FCLKDIV FSTAT FERSTAT
+ * FCCOB) 다루기만 맡는다. 지우기·쓰기는 명령을 시작하고 hal_nv_poll 이 끝났는지 알려 준다(구현이 그 자리에서 끝내도 된다).
+ */
 
-#define HAL_NV_SIZE 4096u       /* 원본 EEE RAM 4 KiB 와 같은 크기의 바이트 공간 */
+#define HAL_NV_SIZE   0x8000u
+#define HAL_NV_SECTOR 0x100u
 
+typedef enum {
+	HAL_NV_OK = 0,              /* 명령이 끝났다 (원본 FSTAT.CCIF = 1, 오류 없음) */
+	HAL_NV_BUSY,                /* CCIF = 0 */
+	HAL_NV_ERR,                 /* CCIF = 1 이고 ACCERR 나 MGSTAT0 */
+} hal_nv_state;
+
+#define HAL_NV_ECC_CORRECTED 0x01u  /* 원본 FERSTAT.SFDIF: 고쳐서 읽음 */
+#define HAL_NV_ECC_LOST      0x02u  /* 원본 FERSTAT.DFDIF: 고칠 수 없음 */
+
+bool hal_nv_init(void);         /* 원본 E2:8000 앞부분: Flash 클럭(FCLKDIV 7), 오류 표시 지움 */
+void hal_nv_eee_off(void);      /* 명령 14: D-Flash 의 EEPROM 흉내를 끈다. 그런 기능이 없는 MCU 는 빈 함수 */
 bool hal_nv_read(uint16_t addr, void *buf, uint16_t len);
-bool hal_nv_write(uint16_t addr, const void *buf, uint16_t len); /* 바로 영구 저장한다 */
+bool hal_nv_write(uint16_t addr, const void *buf, uint16_t len); /* 명령 11: 짝수 주소, 2–8바이트. 시작하지 못하면 false (poll 도 ERR) */
+bool hal_nv_erase(uint16_t addr);                                /* 명령 12: addr 이 든 256바이트 섹터 */
+hal_nv_state hal_nv_poll(void);
+void hal_nv_ecc_clear(uint8_t mask);
+uint8_t hal_nv_ecc(void);       /* hal_nv_ecc_clear 뒤의 읽기에서 생긴 HAL_NV_ECC_* */
 
 /* ------------------------------------------------------------ 안전 */
 

@@ -181,7 +181,7 @@ static void slot_take(uint8_t row, uint8_t *flags)
 		if (best == 0xFF) return;
 	}
 	if ((uint8_t)(g8(SLOT(best)) + 1u) != 0) bset(STB(g8(SLOT(best))), 0x80);
-	ff_capture((uint16_t)(SLOT(best) + 1u), dm((uint16_t)(SLOT(best) + 1u)));
+	ff_capture(dm((uint16_t)(SLOT(best) + 1u)));
 	s8(SLOT(best), row);
 	*flags |= 0x40;
 }
@@ -297,17 +297,17 @@ static void rec_fill(uint8_t row, uint8_t n, uint8_t same)
 			for (uint8_t i = 0; i < 10; i++) s8((uint16_t)(REC(n) + i), g8((uint16_t)(SLOT(k) + 1u + i)));
 			s8(SLOT(k), 0xFF);
 		} else {
-			ff_capture(REC(n), dm(REC(n)));
+			ff_capture(dm(REC(n)));
 		}
 	}
-	ff_capture((uint16_t)(REC(n) + 10u), dm((uint16_t)(REC(n) + 10u)));
+	ff_capture(dm((uint16_t)(REC(n) + 10u)));
 	bclr(STB(row), 0xC0);
 }
 
 static void rec_write(uint8_t n)   /* AD5E–ADA5, AC0B–AC38 */
 {
 	if (g8(NV_EN) != 0 &&
-	    nv_write(REC(n), dm(REC(n)), (uint16_t)(24u * n + nv_base() + NV_REC), 0x18) != 0) {
+	    nv_write(dm(REC(n)), (uint16_t)(24u * n + nv_base() + NV_REC), 0x18) != 0) {
 		s8((uint16_t)(REC(n) + R_DIRTY), 0);
 		s8((uint16_t)(REC(n) + R_SAVED), 1);
 	} else {
@@ -368,7 +368,7 @@ static void cycle_save(void)
 		if (v > c) d--;
 		if (d < 10) return;
 	}
-	if (nv_write(CYC, dm(CYC), (uint16_t)(nv_base() + NV_CYC), 1) != 0) s8(CYC_NV, g8(CYC));
+	if (nv_write(dm(CYC), (uint16_t)(nv_base() + NV_CYC), 1) != 0) s8(CYC_NV, g8(CYC));
 }
 
 /* F0:A72F 주기 번호가 바뀌면 다 된 이력 레코드를 지운다 */
@@ -405,7 +405,7 @@ static void cycle_init(void)
 static void cycle_load(void)
 {
 	if ((uint8_t)(g8(CYC_NV) + 1u) == 0 &&
-	    nv_read((uint16_t)(nv_base() + NV_CYC), CYC_NV, dm(CYC_NV), 1) != 0 &&
+	    nv_read((uint16_t)(nv_base() + NV_CYC), dm(CYC_NV), 1) != 0 &&
 	    (uint8_t)(g8(CYC_NV) + 1u) != 0 && (uint8_t)(g8(CYC) + 1u) == 0)
 		cycle_set(g8(CYC_NV));
 	if (g8(CYC_DONE) == 0 && g8(NV_OK) != 0 && g8(CYC) != 0xFF) {
@@ -426,7 +426,7 @@ static void bmp_clear(uint8_t row)
 	uint8_t m = (uint8_t)(1u << (b & 7));
 	if (g8(a) & m) bclr(a, m);
 	if (g8(NV_OK) == 0) return;
-	if (nv_write(BMP, dm(BMP), (uint16_t)(nv_base() + NV_BMP), 10) != 0) s8(BMP_DIRTY, 0);
+	if (nv_write(dm(BMP), (uint16_t)(nv_base() + NV_BMP), 10) != 0) s8(BMP_DIRTY, 0);
 	else s8(BMP_DIRTY, 1);
 }
 
@@ -912,7 +912,7 @@ static void recs_load(void)
 {
 	s8(NV_OK, 1);
 	for (uint8_t n = 0; n < 12; n++) {
-		if (nv_read((uint16_t)(24u * n + nv_base() + NV_REC), REC(n), dm(REC(n)), 0x18) == 0) {
+		if (nv_read((uint16_t)(24u * n + nv_base() + NV_REC), dm(REC(n)), 0x18) == 0) {
 			s8(NV_OK, 0);
 			continue;
 		}
@@ -932,7 +932,7 @@ static void recs_load(void)
 	if (g8(NV_OK) != 0) {
 		uint8_t loc[10];   /* 원본은 스택 칸. NV 가 채우지 못하면 쓰지 않는다 */
 		s8(BMP_DIRTY, 0);
-		if (nv_read((uint16_t)(nv_base() + NV_BMP), 0, loc, 10) != 0) {
+		if (nv_read((uint16_t)(nv_base() + NV_BMP), loc, 10) != 0) {
 			for (uint8_t i = 0; i < 10; i++) {
 				uint8_t v = g8((uint16_t)(BMP + i));
 				if (v == loc[i]) continue;
@@ -973,7 +973,7 @@ static void nv_tick(void)
 		for (uint8_t n = 0; n < 12 && g8(REC_PEND) == 0; n++) {
 			if (g8((uint16_t)(REC(n) + R_DIRTY)) == 0) continue;
 			s8(REC_PEND, 1);
-			if (nv_write(REC(n), dm(REC(n)), (uint16_t)(24u * n + nv_base() + NV_REC), 0x18) != 0) {
+			if (nv_write(dm(REC(n)), (uint16_t)(24u * n + nv_base() + NV_REC), 0x18) != 0) {
 				s8((uint16_t)(REC(n) + R_DIRTY), 0);
 				s8((uint16_t)(REC(n) + R_SAVED), 1);
 			}
@@ -981,7 +981,7 @@ static void nv_tick(void)
 		return;
 	}
 	if (g8(BMP_DIRTY) != 0) {
-		if (nv_write(BMP, dm(BMP), (uint16_t)(nv_base() + NV_BMP), 10) != 0) s8(BMP_DIRTY, 0);
+		if (nv_write(dm(BMP), (uint16_t)(nv_base() + NV_BMP), 10) != 0) s8(BMP_DIRTY, 0);
 		return;
 	}
 	cycle_load();

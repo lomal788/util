@@ -1,0 +1,7 @@
+# Name,   Type, SubType,  Offset,   Size
+# ASCII only: the IDF tool reads this file with the Windows code page.
+nvs,      data, nvs,      0x9000,   0x6000
+phy_init, data, phy,      0xf000,   0x1000
+factory,  app,  factory,  0x10000,  2M
+# Original D-Flash 32 KiB: one 4 KiB sector per original 256-byte sector (lib/hal_esp32/hal_esp32.c)
+spas_nv,  data, 0x40,     ,         512K

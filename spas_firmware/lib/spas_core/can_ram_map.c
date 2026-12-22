@@ -3,27 +3,42 @@
 #include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
+#include "cfg.h"
 #include "dem.h"
+#include "diag_dtc.h"
 #include "diag_mem.h"
+#include "nv_mem.h"
 
 const can_ram_entry can_ram_map[] = {
 	{ 0x1000, 2, diag_boot_flag, 2, "diag.boot_flag" },
-	{ 0x100A, 2, diag_app_flag, 2, "diag.app_flag" },
+	{ 0x1003, 1, cfg_fmt_req, 2, "cfg.fmt_req" },
+	{ 0x100A, 4, diag_app_flag, 2, "diag.app_flag" },
+	{ 0x1034, 2, cfg_rec_base, 2, "cfg.rec_base" },
+	{ 0x1036, 5, cfg_idx, 2, "cfg.idx" },
 	{ 0x116C, 1, &can_net.hmi_116c, 0, "can_net.hmi_116c" },
 	{ 0x116D, 1, &can_net.hmi_116d, 0, "can_net.hmi_116d" },
 	{ 0x116E, 1, &can_net.diag_116e, 0, "can_net.diag_116e" },
 	{ 0x116F, 1, &can_net.flag580, 0, "can_net.flag580" },
 	{ 0x1170, 1, &can_net.flag220, 0, "can_net.flag220" },
+	{ 0x1171, 4, ff_seq, 2, "ff.seq" },
 	{ 0x1175, 1, &can_net.bfd5_done, 0, "can_net.bfd5_done" },
 	{ 0x1179, 1, &can_net.cnt428, 0, "can_net.cnt428" },
+	{ 0x118A, 1, nv_scan, 2, "nv.scan" },
 	{ 0x11A3, 5, diag_jobs, 2, "diag.jobs" },
 	{ 0x11B3, 2, diag_sec_delay, 2, "diag.sec_delay" },
+	{ 0x11F6, 14, nv_mgr, 2, "nv.mgr" },
+	{ 0x1349, 0x38, cfg_ram, 2, "cfg.ram" },
+	{ 0x138A, 4, nv_tmr, 2, "nv.tmr" },
+	{ 0x1498, 9, cfg_copy, 2, "cfg.copy" },
+	{ 0x159F, 3, cfg_set, 2, "cfg.set" },
+	{ 0x1A1E, 1, cfg_e7_st, 2, "cfg.e7_st" },
 	{ 0x20CE, 0x37, &dem_ram[0x20CE - DEM_RAM_LO], 2, "dem.slots" },
 	{ 0x2105, 0x16, &dem_ram[0x2105 - DEM_RAM_LO], 2, "dem.ctl" },
 	{ 0x211B, 0xA2, &dem_ram[0x211B - DEM_RAM_LO], 2, "dem.rec0" },
 	{ 0x21BD, 0xA2, &dem_ram[0x21BD - DEM_RAM_LO], 2, "dem.rec6" },
 	{ 0x225F, 0x93, &dem_ram[0x225F - DEM_RAM_LO], 2, "dem.st0" },
 	{ 0x22F2, 0x93, &dem_ram[0x22F2 - DEM_RAM_LO], 2, "dem.st49" },
+	{ 0x2386, 2, cyc_ram, 2, "cyc" },
 	{ 0x2A49, 1, &can_net.wheel_upd, 0, "can_net.wheel_upd" },
 	{ 0x2A4A, 1, &can_net.sens_off, 0, "can_net.sens_off" },
 	{ 0x2A4B, 1, &can_net.v47f, 0, "can_net.v47f" },
@@ -79,10 +94,18 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x2A94, 1, &can_net.v350, 0, "can_net.v350" },
 	{ 0x2A95, 1, &can_net.v350_t, 0, "can_net.v350_t" },
 	{ 0x2A97, 1, &can_net.cfg_cnt, 0, "can_net.cfg_cnt" },
+	{ 0x2ABB, 1, &ff_src.v2abb, 0, "ff_src.v2abb" },
+	{ 0x2B8C, 0x6C, nv_job, 2, "nv.job" },
+	{ 0x2CD1, 1, &ff_src.v2cd1, 0, "ff_src.v2cd1" },
 	{ 0x2CEA, 0x2B, &diag_svc_ram[0], 2, "diag.svc" },
 	{ 0x2D15, 0xFF, &diag_svc_ram[0x2D15 - DIAG_SVC_LO], 2, "diag.buf" },
 	{ 0x2E14, 0x10, &diag_svc_ram[0x2E14 - DIAG_SVC_LO], 2, "diag.ch" },
+	{ 0x2E44, 0x13, nv_pgw, 2, "nv.pgw" },
 	{ 0x2E58, 0x25, diag_tp_ram, 2, "diag.tp" },
+	{ 0x2F0E, 3, nv_sta, 2, "nv.sta" },
+	{ 0x338A, 1, &ff_src.v338a, 0, "ff_src.v338a" },
+	{ 0x34F6, 4, nv_fmt, 2, "nv.fmt" },
+	{ 0x34FD, 1, &ff_src.v34fd, 0, "ff_src.v34fd" },
 	{ 0x3518, 1, &can_comm.busoff, 0, "can_comm.busoff" },
 	{ 0x3519, 1, &can_comm.recovering, 0, "can_comm.recovering" },
 	{ 0x351A, 1, &can_comm.evt_sent, 0, "can_comm.evt_sent" },
@@ -91,6 +114,7 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x351D, 1, &can_comm.retx_tmr, 0, "can_comm.retx_tmr" },
 	{ 0x351E, 1, &can_comm.req, 0, "can_comm.req" },
 	{ 0x351F, 1, &can_comm.state, 0, "can_comm.state" },
+	{ 0x35A0, 8, nv_raw, 2, "nv.raw" },
 	{ 0x3676, 158, can_buf, 2, "can_buf" },
 	{ 0x3714, 2, &can_drv.mode, 0, "can_drv.mode" },
 	{ 0x3716, 1, &can_drv.ctl, 0, "can_drv.ctl" },
@@ -104,5 +128,6 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x372E, 2, can_drv.rx_flag, 2, "can_drv.rx_flag" },
 	{ 0x3730, 2, can_drv.tx_flag, 2, "can_drv.tx_flag" },
 	{ 0x3732, 2, &can_drv.pre_idx, 0, "can_drv.pre_idx" },
+	{ 0x3734, 0x648, nv_img, 2, "nv.img" },
 };
 const unsigned can_ram_map_n = sizeof can_ram_map / sizeof can_ram_map[0];

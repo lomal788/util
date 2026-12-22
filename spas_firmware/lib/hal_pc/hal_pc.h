@@ -32,6 +32,12 @@ bool hal_pc_dout_get(hal_output out);
 /* 비휘발 */
 uint8_t *hal_pc_nv_image(void);              /* HAL_NV_SIZE 바이트 */
 uint32_t hal_pc_nv_write_count(void);
+void hal_pc_nv_set_state(hal_nv_state s);    /* hal_nv_poll 이 돌려줄 값 (끝나지 않음·오류 흉내). ERR 는 다음 명령까지, BUSY 는 다시 바꿀 때까지 */
+void hal_pc_nv_fail_after(uint32_t k);       /* 지금부터 k 번째 쓰기·지우기 명령이 오류로 끝난다 (내용은 바뀐다). 0 = 없음 */
+typedef struct { uint8_t cmd; uint16_t addr; uint8_t len; uint8_t data[8]; } hal_pc_nv_op;   /* cmd 11 쓰기, 12 지우기 */
+#define HAL_PC_NV_LOG 8192
+const hal_pc_nv_op *hal_pc_nv_log(uint32_t *n);
+void hal_pc_nv_log_clear(void);
 
 /* 워치독 */
 uint32_t hal_pc_wdt_last_kick_ms(void);

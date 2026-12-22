@@ -1,21 +1,33 @@
 addr,size,c_name,kind,note
 1000,2,diag.boot_flag,a,85 → A5A5 (F6:A3C4)
-100A,2,diag.app_flag,a,11 01 → 0 (F6:A2E1)
+1003,1,cfg.fmt_req,a,켤 때 NV 페이지 영역 다시 만들기 (E7:8000)
+100A,4,diag.app_flag,a,100A C3A5 켜져 있던 표시(11 01 → 0) 100C C814
+1034,2,cfg.rec_base,a,사양 묶음 덧붙임 레코드 자리 (FF:DC00)
+1036,5,cfg.idx,a,E0:8A08 단계·90D7 줄
 116C,1,can_net.hmi_116c,u,
 116D,1,can_net.hmi_116d,u,
 116E,1,can_net.diag_116e,u,F4:ACA1 이 1 (진단 29) · AC9D 가 0 (28)
 116F,1,can_net.flag580,u,F4:A3D2 가 580 에서 세운다
 1170,1,can_net.flag220,u,F4:A3D2 가 220 에서 세운다
+1171,4,ff.seq,a,정지 화면 차례 번호 (F4:A1CB)
 1175,1,can_net.bfd5_done,u,
 1179,1,can_net.cnt428,u,428 수신 횟수
+118A,1,nv.scan,a,블록 찾기 순번
 11A3,5,diag.jobs,a,3B 뒤처리 요청 (F6:895E)
 11B3,2,diag.sec_delay,a,27 보안 지연 (F6:A382 1000)
+11F6,14,nv.mgr,a,F6 NV 관리자
+1349,56,cfg.ram,a,E0 사양 값
+138A,4,nv.tmr,a,Flash 명령 시각·제한
+1498,9,cfg.copy,a,E3 사양 묶음 옮기기 (남은 길이·NV 자리·원본 자리·레코드 자리·쓸 바이트)
+159F,3,cfg.set,a,E3 사양 묶음 번호
+1A1E,1,cfg.e7_st,a,E7:8024 단계
 20CE,55,dem.slots,a,보류 정지 화면 칸 5 × 11 (F0:A832)
 2105,22,dem.ctl,a,주기 번호·활성 마스크·저장 비트표·켬 표시 (dem.h)
 211B,162,dem.rec0,a,정지 화면 레코드 0–5 (27바이트)
 21BD,162,dem.rec6,a,정지 화면 레코드 6–11
 225F,147,dem.st0,a,행 0–48 계수·상태
 22F2,147,dem.st49,a,행 49–97 계수·상태
+2386,2,cyc,a,운전 주기 번호 (F1)
 2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
 2A4A,1,can_net.sens_off,u,4F1 B3 b0
 2A4B,1,can_net.v47f,u,47F B0 b2–4
@@ -71,10 +83,18 @@ addr,size,c_name,kind,note
 2A94,1,can_net.v350,u,
 2A95,1,can_net.v350_t,u,v350/2 - 40
 2A97,1,can_net.cfg_cnt,u,F4:A218 이 지운다
+2ABB,1,ff_src.v2abb,u,정지 화면 값 (F4:BA53) 만드는 쪽은 아직
+2B8C,108,nv.job,a,F5 NV 작업 관리자
+2CD1,1,ff_src.v2cd1,u,정지 화면 값 (F5:B1E5)
 2CEA,43,diag.svc,a,진단 서비스·세션 (diag_svc.c 머리말)
 2D15,255,diag.buf,a,요청·응답 버퍼
 2E14,16,diag.ch,a,송신 채널 주소·채널 2E16
+2E44,19,nv.pgw,a,F6 페이지 쓰기
 2E58,37,diag.tp,a,ISO-TP (diag_tp.c)
+2F0E,3,nv.sta,a,F6 NV 상태
+338A,1,ff_src.v338a,u,정지 화면 값 (F8:83A0)
+34F6,4,nv.fmt,a,F8 마운트·형식화
+34FD,1,ff_src.v34fd,u,정지 화면 값 (F9:8156)
 3518,1,can_comm.busoff,u,4 = 버스 오프 재초기화함 (F9:881F)
 3519,1,can_comm.recovering,u,1 = 재초기화 뒤 송신 완료 전
 351A,1,can_comm.evt_sent,u,1 = 이벤트 47 고장 보고함
@@ -83,6 +103,7 @@ addr,size,c_name,kind,note
 351D,1,can_comm.retx_tmr,u,송신 재허가까지 감시 횟수
 351E,1,can_comm.req,u,요청 3 시작 / 2 정지
 351F,1,can_comm.state,u,상태 2 정지 / 3 동작 / 4 재허가 대기
+35A0,8,nv.raw,a,F9 고정 블록 쓰기
 3676,158,can_buf,a,수신·송신 버퍼 (주소는 can_drv.c 표)
 3714,2,can_drv.mode,u,0 = 인터럽트 방식
 3716,1,can_drv.ctl,u,b0 송신 허가
@@ -96,3 +117,4 @@ addr,size,c_name,kind,note
 372E,2,can_drv.rx_flag,a,수신 표시 (읽는 곳 없음)
 3730,2,can_drv.tx_flag,a,송신 완료 표시
 3732,2,can_drv.pre_idx,u,사전 처리 인덱스
+3734,1608,nv.img,a,NV 영상 (블록 0–5)

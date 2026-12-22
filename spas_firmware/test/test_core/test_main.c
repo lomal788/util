@@ -39,6 +39,16 @@ static void test_nv_roundtrip(void)
 	TEST_ASSERT_TRUE(hal_nv_read(100, r, 4));
 	TEST_ASSERT_EQUAL_UINT8_ARRAY(w, r, 4);
 	TEST_ASSERT_FALSE(hal_nv_write(HAL_NV_SIZE - 2, w, 4));
+	TEST_ASSERT_EQUAL_INT(HAL_NV_ERR, hal_nv_poll());
+	uint8_t z[2] = { 0x0F, 0xFF };                          /* 쓰기는 1 → 0 만 */
+	TEST_ASSERT_TRUE(hal_nv_write(100, z, 2));
+	TEST_ASSERT_EQUAL_INT(HAL_NV_OK, hal_nv_poll());
+	TEST_ASSERT_TRUE(hal_nv_read(100, r, 2));
+	TEST_ASSERT_EQUAL_HEX8(0x05, r[0]);
+	TEST_ASSERT_EQUAL_HEX8(0x96, r[1]);
+	TEST_ASSERT_TRUE(hal_nv_erase(101));                    /* 섹터 0000–00FF */
+	TEST_ASSERT_TRUE(hal_nv_read(102, r, 2));
+	TEST_ASSERT_EQUAL_HEX8(0xFF, r[1]);
 }
 
 static void test_inputs(void)

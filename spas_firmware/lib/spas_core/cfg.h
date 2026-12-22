@@ -1,0 +1,69 @@
+/* 사양 값 (원본 E0:8000–9058·90C7–91B4, E7:8000–80D4, E3:BA85–BD09·BF7A 의 논리 부분)
+ *
+ * 차량 사양(핸들·모터·기능 유무)을 NV 영상에서 읽어 RAM 136F–137B 에 풀어 놓고, 다른 모듈이 getter 로 읽는다.
+ *   137C–137E  사양 부호 3바이트. NV +1F1 +1F4 +1F7 의 세 사본을 다수결로 읽는다 (E0:8892)
+ *   136F–137B  부호를 푼 값 13바이트 (E0:8000). 처음 값 FD:6634
+ *   1380       상태 기계 (E0:8A08, sched_slot5): 0 기다림 → 1 → 2/3 → 7 → 9 (쉼). 4 5 6 사양 묶음 새로 읽기, 8 다시 쓰기
+ *   136A       사양 준비됨: 136A = 1 이어야 송신 등이 열린다
+ * 사양 묶음 표(P-Flash)를 찾고 NV +234 로 옮기는 부분은 cfg_spec.c, 표 바이트는 cfg_spec_rom.c.
+ */
+#ifndef SPAS_CFG_H
+#define SPAS_CFG_H
+
+#include <stdint.h>
+
+#define CFG_LO 0x1349u
+#define CFG_HI 0x1381u
+#define CFG_ROM_BASE 0x65B0u
+#define CFG_ROM_END  0x66A0u
+
+#define CFG_SPEC_ADDR 0x924Fu               /* E3 */
+#define CFG_SPEC_LEN  0x40Au
+#define CFG_SPEC_SETS 9u
+#define CFG_REC_ADDR  0xDC00u               /* FF */
+#define CFG_REC_SIZE  0x400u
+
+extern uint8_t cfg_ram[CFG_HI - CFG_LO];    /* 1349–1380 */
+extern uint8_t cfg_idx[5];                  /* 1036–103A */
+extern uint8_t cfg_set[3];                  /* 159F–15A1: 지금 묶음 번호, 새 묶음 번호, 옮기기 단계 */
+extern uint8_t cfg_fmt_req[1];              /* 1003  0 아니면 켤 때 NV 페이지 영역을 다시 만든다 (쓰는 곳은 부트 쪽) */
+extern uint8_t cfg_e7_st[1];                /* 1A1E */
+extern uint8_t cfg_rec_base[2];             /* 1034  덧붙임 레코드 자리 (DC00) */
+extern uint8_t cfg_copy[9];                 /* 1498–14A0: 묶음 옮기기 남은 길이, NV 자리, 원본 자리, 레코드 자리, 쓸 바이트 */
+extern const uint8_t cfg_spec_rom[CFG_SPEC_SETS * CFG_SPEC_LEN];
+extern const uint8_t cfg_rec_rom[CFG_REC_SIZE];
+extern const uint8_t *cfg_rec;              /* 보통 cfg_rec_rom. 시험이 다른 레코드로 바꾼다 */
+extern const uint8_t cfg_rom[CFG_ROM_END - CFG_ROM_BASE];
+
+void cfg_init(void);                        /* E0:9052 */
+void cfg_periodic(void);                    /* E0:8A08  sched_slot5 */
+void cfg_defaults_step(void);               /* E0:90D7  쉬는 동안: 한 번도 안 쓴 칸에 처음 값 */
+void cfg_idle(void);                        /* E0:90C7 */
+void cfg_set_init(void);                    /* E3:BA85 */
+uint8_t cfg_spec_find(uint8_t set);         /* E3:BD2C  0 없음, 1 있음, 2 NV 아직 */
+uint8_t cfg_spec_read(uint8_t set, uint16_t addr, uint8_t *out, uint8_t len);   /* E3:BD91 */
+void cfg_spec_step(void);                   /* E3:BAE0 의 단계 1–B */
+void cfg_92ca(void);                        /* E0:92CA  [136C] = 1: 사양을 다시 읽어라 */
+void cfg_format_init(void);                 /* E7:80B1 */
+void cfg_format_step(void);                 /* E7:80B9  sched_slot6 */
+
+uint8_t cfg_92d4(void);                     /* E0:92D4  [136A] */
+uint8_t cfg_976d(void);                     /* E0:976D–9785  [136F]–[1375] */
+uint8_t cfg_9771(void);
+uint8_t cfg_9775(void);
+uint8_t cfg_9779(void);
+uint8_t cfg_977d(void);
+uint8_t cfg_9781(void);
+uint8_t cfg_9785(void);
+uint8_t cfg_833f(void);                     /* E0:833F–834B  [1377] [1376] [1378] [1379] */
+uint8_t cfg_8343(void);
+uint8_t cfg_8347(void);
+uint8_t cfg_834b(void);
+uint8_t cfg_98d4(void);                     /* E0:98D4  [1364] */
+void cfg_9956(uint8_t v);                   /* E0:9956 */
+uint8_t cfg_a294(void);                     /* E0:A294  [136A] ? NV+227 : 0  (65C–68D 송신 허가) */
+uint8_t cfg_8473(void);                     /* E0:8473  [1378] = 1 이면 0 */
+uint8_t boot_req_80cf(void);                /* E7:80CF → F6:BF91  85 진입 1단계 */
+uint8_t boot_req_80d4(void);                /* E7:80D4 → F6:BFB3  2단계: 백업이 끝나 다시 준비됨 */
+
+#endif

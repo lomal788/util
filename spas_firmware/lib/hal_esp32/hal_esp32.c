@@ -1,4 +1,4 @@
-/* hal_esp32: ESP-IDF 위의 HAL 구현 (TWAI, esp_timer, NVS, 태스크 워치독)
+/* hal_esp32: ESP-IDF 위의 HAL 구현 (TWAI, esp_timer, 전용 Flash 파티션, 태스크 워치독)
  *
  * TWAI 설정은 E:/programming/python/TWAI_S3_LISEN-master 의 twai_base.cpp 를 참고했다
  * (500 kbit/s, ESP_INTR_FLAG_IRAM, 모두 받는 필터).
@@ -13,10 +13,9 @@
 #include "esp_adc/adc_oneshot.h"
 #include "esp_err.h"
 #include "esp_log.h"
+#include "esp_partition.h"
 #include "esp_task_wdt.h"
 #include "esp_timer.h"
-#include "nvs.h"
-#include "nvs_flash.h"
 
 #include "hal.h"
 #include "hal_esp32_config.h"
@@ -34,8 +33,9 @@ static const adc_channel_t ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL
 static const gpio_num_t din_pin[HAL_IN_COUNT] = { HAL_ESP32_IN_PAS_SWITCH, HAL_ESP32_IN_SPAS_SWITCH, HAL_ESP32_IN_PJ7 };
 
 static uint8_t nv_mirror[HAL_NV_SIZE];
-static nvs_handle_t nv_handle;
+static const esp_partition_t *nv_part;
 static bool nv_ok;
+static hal_nv_state nv_state;
 
 /* ---------------------------------------------------------------- 초기화 */
 
@@ -56,20 +56,16 @@ static bool can_init(void)
 	return true;
 }
 
+/* 원본 섹터(256바이트) 하나를 Flash 섹터(4 KiB) 하나의 앞 256바이트에 둔다: 섹터마다 따로 지울 수 있어야 한다 */
+static uint32_t nv_off(uint16_t addr) { return (uint32_t)(addr / HAL_NV_SECTOR) * HAL_ESP32_NV_STRIDE + addr % HAL_NV_SECTOR; }
+
 static bool nv_init(void)
 {
-	esp_err_t err = nvs_flash_init();
-	if (err == ESP_ERR_NVS_NO_FREE_PAGES || err == ESP_ERR_NVS_NEW_VERSION_FOUND) {
-		ESP_ERROR_CHECK(nvs_flash_erase());
-		err = nvs_flash_init();
-	}
-	if (err != ESP_OK) return false;
-	if (nvs_open(HAL_ESP32_NV_NS, NVS_READWRITE, &nv_handle) != ESP_OK) return false;
-
-	memset(nv_mirror, 0xFF, sizeof nv_mirror);  /* 지운 Flash 처럼 0xFF 로 시작 */
-	size_t len = sizeof nv_mirror;
-	err = nvs_get_blob(nv_handle, HAL_ESP32_NV_KEY, nv_mirror, &len);
-	if (err != ESP_OK && err != ESP_ERR_NVS_NOT_FOUND) return false;
+	memset(nv_mirror, 0xFF, sizeof nv_mirror);
+	nv_part = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_ANY, HAL_ESP32_NV_PART);
+	if (!nv_part || nv_part->size < HAL_NV_SIZE / HAL_NV_SECTOR * HAL_ESP32_NV_STRIDE) return false;
+	for (uint32_t a = 0; a < HAL_NV_SIZE; a += HAL_NV_SECTOR)
+		if (esp_partition_read(nv_part, nv_off((uint16_t)a), nv_mirror + a, HAL_NV_SECTOR) != ESP_OK) return false;
 	return true;
 }
 
@@ -211,7 +207,13 @@ bool hal_din(hal_input in)
 
 void hal_dout(hal_output out, bool on) { (void)out; (void)on; }  /* 출력 핀 미정 */
 
-/* ---------------------------------------------------------------- 비휘발 */
+/* ---------------------------------------------------------------- 비휘발
+ *
+ * 전용 파티션(partitions.csv 의 spas_nv)에 원본 D-Flash 와 같은 배치로 둔다. NOR Flash 라 쓰기가 1 → 0 뿐인 것도 원본과 같다.
+ * 명령은 그 자리에서 끝난다(BUSY 없음). 지우기는 수십 ms 동안 캐시가 멈춘다: CAN 수신은 IRAM 인터럽트와 대기열이 받아 둔다. */
+
+bool hal_nv_init(void) { return nv_ok; }
+void hal_nv_eee_off(void) { nv_state = nv_ok ? HAL_NV_OK : HAL_NV_ERR; }   /* 해당 기능 없음 */
 
 bool hal_nv_read(uint16_t addr, void *buf, uint16_t len)
 {
@@ -220,14 +222,39 @@ bool hal_nv_read(uint16_t addr, void *buf, uint16_t len)
 	return true;
 }
 
+/* 명령 뒤 Flash 를 다시 읽어 거울을 맞추고, 바라던 값이 아니면 오류 (원본 MGSTAT0 의 확인 실패에 해당) */
+static bool nv_check(uint16_t addr, uint16_t len, const uint8_t *want, bool ok)
+{
+	if (ok) ok = esp_partition_read(nv_part, nv_off(addr), nv_mirror + addr, len) == ESP_OK;
+	if (ok) ok = memcmp(nv_mirror + addr, want, len) == 0;
+	nv_state = ok ? HAL_NV_OK : HAL_NV_ERR;
+	return ok;
+}
+
 bool hal_nv_write(uint16_t addr, const void *buf, uint16_t len)
 {
-	if (!nv_ok || (uint32_t)addr + len > HAL_NV_SIZE) return false;
-	if (memcmp(nv_mirror + addr, buf, len) == 0) return true;   /* 같은 값이면 Flash 를 쓰지 않는다 */
-	memcpy(nv_mirror + addr, buf, len);
-	return nvs_set_blob(nv_handle, HAL_ESP32_NV_KEY, nv_mirror, sizeof nv_mirror) == ESP_OK
-	    && nvs_commit(nv_handle) == ESP_OK;
+	uint8_t want[8];
+	if (!nv_ok || (addr & 1) || (len & 1) || len == 0 || len > sizeof want || (uint32_t)addr + len > HAL_NV_SIZE ||
+	    addr % HAL_NV_SECTOR + len > HAL_NV_SECTOR) {
+		nv_state = HAL_NV_ERR;
+		return false;
+	}
+	for (uint16_t i = 0; i < len; i++) want[i] = nv_mirror[addr + i] & ((const uint8_t *)buf)[i];
+	return nv_check(addr, len, want, esp_partition_write(nv_part, nv_off(addr), want, len) == ESP_OK);
 }
+
+bool hal_nv_erase(uint16_t addr)
+{
+	static uint8_t blank[HAL_NV_SECTOR];
+	if (!nv_ok || addr >= HAL_NV_SIZE) { nv_state = HAL_NV_ERR; return false; }
+	addr = (uint16_t)(addr - addr % HAL_NV_SECTOR);
+	memset(blank, 0xFF, sizeof blank);
+	return nv_check(addr, HAL_NV_SECTOR, blank, esp_partition_erase_range(nv_part, nv_off(addr), HAL_ESP32_NV_STRIDE) == ESP_OK);
+}
+
+hal_nv_state hal_nv_poll(void) { return nv_state; }
+void hal_nv_ecc_clear(uint8_t mask) { (void)mask; }   /* ECC 표시 없음 */
+uint8_t hal_nv_ecc(void) { return 0; }
 
 /* ---------------------------------------------------------------- 워치독 */
 
