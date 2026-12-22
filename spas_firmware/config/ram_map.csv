@@ -20,7 +20,7 @@ addr,size,c_name,kind,note
 118A,1,nv.scan,a,블록 찾기 순번
 118C,15,mod.118c,a,F5:992A  21 C8
 11A3,6,diag.jobs,a,3B 뒤처리 요청 (F6:895E)
-11B3,2,diag.sec_delay,a,27 보안 지연 (F6:A382 1000)
+11AB,10,diag.sec,a,27 시드 11AB·11AD; 11B0 풀림·시드 표시; 11B1 남은 횟수; 11B3 지연 (F6:A08A 9ADD 9B50 A382)
 11F6,14,nv.mgr,a,F6 NV 관리자
 1264,98,mod.1264,a,F8:934F  21 BF
 12C6,12,mod.12c6,a,F8:96A1  21 BD

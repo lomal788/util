@@ -92,14 +92,14 @@ static int ram_diff(const char *ctx)
 
 static int is_diag_h(uint32_t fn)
 {
-	return fn == EXT_F6_A08A || fn == EXT_F6_A1B8;
+	return fn == EXT_F6_A1B8;
 }
 static int is_b_arg(uint32_t fn) { return fn == EXT_E1_82DE || fn == EXT_E1_82FA; }
 
 static const uint32_t stub_fns[] = {
 	EXT_F4_AC9B, DIAG_ASSERT,
-	EXT_F6_A08A, EXT_F6_A1B8,   /* 진단 처리기 안쪽 */
-	EXT_F5_BF3C, EXT_F6_9BF2, EXT_F6_9B50, EXT_E1_82DE, EXT_E1_82FA,
+	EXT_F6_A1B8,   /* 진단 처리기 안쪽 */
+	EXT_F5_BF3C, EXT_F6_9BF2, EXT_E1_82DE, EXT_E1_82FA,
 	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_9B4E, EXT_F8_8236,
 	EXT_F9_911E, EXT_F8_84AB,
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
@@ -1078,7 +1078,7 @@ static void test_diag_tables(void)
 	/* 1A 21 3B 와 대역으로 둔 처리기의 원본 주소 */
 	static const struct { int i; diag_handler h; uint32_t g; } st[] = {
 		{ 9, diag_h_1a, 0x7E45B5 }, { 11, diag_h_21, 0x7DF74D }, { 23, diag_h_3b, 0x7D8894 },
-		{ 13, diag_h_27, EXT_F6_A08A }, { 18, diag_h_30, EXT_F6_A1B8 },
+		{ 13, diag_h_27, 0x7DA08A }, { 18, diag_h_30, EXT_F6_A1B8 },
 	};
 	for (unsigned k = 0; k < sizeof st / sizeof st[0]; k++) {
 		TEST_ASSERT_TRUE(diag_handlers[st[k].i] == st[k].h);
@@ -1498,9 +1498,9 @@ static void test_diag(void)
 		{ { 0x32, 0x00, 0x00 } }, { { 0x3F, 0x00, 0x00 } }, { { 0x30, 0x08, 0xF0 } }, { { 0x30, 0x08, 0xFA } },
 	};
 	static const uint16_t lr[] = { 7, 8, 9, 20, 62, 63, 70, 200, 254 };
-	static const uint8_t r2701[] = { 0x27, 0x01 }, r2702[] = { 0x27, 0x02, 0x12, 0x34 }, r3001[] = { 0x30, 0x01, 0x00 }, r1700[] = { 0x17, 0xFF, 0x00 };
-	const uint8_t *lreq[] = { r2701, r2702, r3001, r1700 };
-	static const uint16_t lreqn[] = { 2, 4, 3, 3 };
+	static const uint8_t r3001[] = { 0x30, 0x01, 0x00 }, r3000[] = { 0x30, 0x00, 0x00 }, r3002[] = { 0x30, 0x02, 0x12, 0x34 }, r1700[] = { 0x17, 0xFF, 0x00 };
+	const uint8_t *lreq[] = { r3000, r3002, r3001, r1700 };
+	static const uint16_t lreqn[] = { 3, 4, 3, 3 };
 	int n_lr = 0, l0 = d_long;
 	for (int si = 0; si < 3; si++)
 		for (unsigned q = 0; q < 4; q++)
@@ -1542,7 +1542,7 @@ static void test_diag(void)
 		for (int k = 0; k < 4; k++) {
 			dcase_init(&c, "", 0x7B1, 120);
 			snprintf(c.name, sizeof c.name, "%s 응답 중 끼어들기 %d", sname[si], k);
-			c.req[0] = r2701; c.n[0] = 2; c.nreq = 1; c.long_rsp = 100;
+			c.req[0] = r3001; c.n[0] = 3; c.nreq = 1; c.long_rsp = 100;
 			static const rawf in[4] = { { 4, 0x7B1, { 0x02, 0x3E, 0x00 } }, { 5, 0x7DF, { 0x02, 0x3E, 0x00 } },
 			                            { 5, 0x7B1, { 0x10, 0x0A, 0x3B, 1, 2, 3, 4, 5 } }, { 6, 0x7B1, { 0x30, 0x08, 0x14 } } };
 			c.raw[0] = in[k]; c.nraw = 1;
@@ -2058,6 +2058,7 @@ static uint8_t *load(const char *path, size_t n)
 
 #include "nv_cases.inc"
 #include "id_cases.inc"
+#include "sec_cases.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2114,6 +2115,13 @@ int main(void)
 	RUN_IF(test_id_funcs);
 	RUN_IF(test_id_e1);
 	RUN_IF(test_id_reset);
+	RUN_IF(test_sec_funcs);
+	RUN_IF(test_sec_scan81);
+	RUN_IF(test_sec_scan85);
+	RUN_IF(test_sec_scan90);
+	RUN_IF(test_sec_scanFA);
+	RUN_IF(test_sec_key);
+	RUN_IF(test_sec_flow);
 	RUN_IF(test_tx_timing);
 	RUN_IF(test_bus_off_scenario);
 	int rc = UNITY_END();

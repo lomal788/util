@@ -13,6 +13,7 @@
 #include "cfg.h"        /* E0·E7·E3 사양 값 */
 #include "dem.h"        /* F0 진단 이벤트 */
 #include "diag_dtc.h"   /* F6 14·17·18, F4:A152 정지 화면, F1 운전 주기 */
+#include "diag_sec.h"   /* F6 27 */
 #include "diag_id.h"    /* F9·F7·F6 1A·21·3B, F9:A697 */
 #include "nv.h"         /* F6 비휘발 저장 */
 
@@ -25,11 +26,9 @@ void f5_b290(void);                           /* F5:B290  앱 초기화: 전원�
 uint16_t spas_tcnt(void);
 
 /* ---- 진단 서비스 안쪽 (아직 옮기지 않음). 처리기는 D = 2CF3(인자 구조체) 로 불린다 */
-void diag_h_27(uint16_t arg);                 /* F6:A08A  securityAccess */
 void diag_h_30(uint16_t arg);                 /* F6:A1B8  ioControlByLocalId */
 uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n); /* F5:BF3C  응답 이어 붙이기(이 펌웨어에서는 닿지 않음) */
 void diag_io_stop(void);                      /* F6:9BF2  [11AA]=0, F3:8D5E */
-void diag_sec_reset(void);                    /* F6:9B50  [11B0] &= ~22h, [11B1]=2 */
 void e1_82de(uint8_t b);                      /* E1:82DE */
 void e1_82fa(uint8_t b);                      /* E1:82FA */
 

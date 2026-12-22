@@ -32,7 +32,7 @@ const can_ram_entry can_ram_map[] = {
 	{ 0x118A, 1, nv_scan, 2, "nv.scan" },
 	{ 0x118C, 15, mod_ram.r118C, 2, "mod.118c" },
 	{ 0x11A3, 6, diag_jobs, 2, "diag.jobs" },
-	{ 0x11B3, 2, diag_sec_delay, 2, "diag.sec_delay" },
+	{ 0x11AB, 10, diag_sec_ram, 2, "diag.sec" },
 	{ 0x11F6, 14, nv_mgr, 2, "nv.mgr" },
 	{ 0x1264, 98, mod_ram.r1264, 2, "mod.1264" },
 	{ 0x12C6, 12, mod_ram.r12C6, 2, "mod.12c6" },

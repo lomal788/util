@@ -75,7 +75,6 @@ uint16_t spas_tcnt(void)
 	return (uint16_t)(hal_time_us() / 2u);
 }
 
-void diag_h_27(uint16_t arg) { rec(EXT_F6_A08A, arg, 0); }
 void diag_h_30(uint16_t arg) { rec(EXT_F6_A1B8, arg, 0); }
 uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
 {
@@ -84,7 +83,6 @@ uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
 	return 0;
 }
 void diag_io_stop(void) { rec(EXT_F6_9BF2, 0, 0); }
-void diag_sec_reset(void) { rec(EXT_F6_9B50, 0, 0); }
 void e1_82de(uint8_t b) { rec(EXT_E1_82DE, b, 0); }
 void e1_82fa(uint8_t b) { rec(EXT_E1_82FA, b, 0); }
 
