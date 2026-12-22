@@ -35,6 +35,8 @@ static const struct { void (*fn)(void); uint32_t g; } sch_real[] = {
 	{ adc_read, 0x7D8047 }, { pwr_judge, 0x7E412D }, { pwr_dem_mask, 0x7E4266 }, { adc_start, 0x7D8029 }, { pas_common, 0x7D68D2 }, { pwr_dem, 0x7E42A8 },
 	{ slot_8001, 0x7E4001 }, { slot_8012, 0x7E4012 }, { slot_8023, 0x7E4023 }, { warn_slot3, 0x7D3866 }, { pas_slot4, 0x7D69B5 }, { st_slot4, 0x7E43AD },
 	{ led_step, 0x7841AD }, { pas_slot13, 0x7D6A26 },
+	{ sw_sample, 0x7E02E9 }, { sw_step, 0x7E0389 }, { sw_slot13, 0x7E038E }, { way_slot1, 0x7DF90D }, { way_slot13, 0x7DF949 }, { steer_test, 0x7E6996 }, { turn_slot3, 0x7C8042 },
+	{ park_slot5, 0x7E7177 }, { comm_dtc_wait, 0x7D2604 },
 	{ cfg_defaults_step, 0x7810D7 }, { cfg_idle, 0x7810C7 },
 #define X(n, g) { n, g },
 	SPAS_EXT_SLOTS(X)

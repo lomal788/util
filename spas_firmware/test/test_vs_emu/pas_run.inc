@@ -89,7 +89,7 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 	stubs_reset();
 	memset(pr_cnt, 0, sizeof pr_cnt); memset(pr_ext, 0, sizeof pr_ext); memset(pr_only, 0, sizeof pr_only); memset(&pr_s, 0, sizeof pr_s);
 	int bad = 0, tick = -1, fi = -1, started = 0;
-	uint16_t fsp = 0, q[3] = { 0 };
+	uint16_t fsp = 0, q[2] = { 0 };
 	uint32_t bg = 0;
 	static pas_ram_t shadow;
 	char ctx[96] = "";
@@ -115,7 +115,7 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 			for (int i = 0; i < PR_N && fi < 0; i++) if (r.pc == pr_f[i].pc && r.ppage == pr_f[i].pg) fi = i;
 			if (fi < 0) continue;
 			if (pr_f[fi].fn == park_8dce && eb(0xAC5F) != 0) { fi = -1; continue; }                    /* 단계 1 부터는 주차 모듈의 몫 */
-			fsp = r.sp; pr_b = r.b; q[0] = q[1] = q[2] = 0;
+			fsp = r.sp; pr_b = r.b; q[0] = q[1] = 0;
 			snprintf(ctx, sizeof ctx, "%s 틱 %d %02X:%04X", name, tick, r.ppage, r.pc);
 			size_t bn;
 			emu_bgnd_log(e, &bn, &bg);
@@ -126,27 +126,18 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 			c_from_emu();
 			pas_ram = own;
 			pr_take(pr_in);
-			hal_pc_ain_set(HAL_AIN_POWER, emu_read_global(e, 0x2D0)); hal_pc_ain_set(HAL_AIN_VOLT, emu_read_global(e, 0x2D4));
+			hal_pc_ain_set(HAL_AIN_POWER, emu_read_global(e, 0x2D0)); hal_pc_ain_set(HAL_AIN_VOLT, emu_read_global(e, 0x2D4)); hal_pc_ain_set(HAL_AIN_PAS_LED, emu_read_global(e, 0x2DC)); hal_pc_ain_set(HAL_AIN_SPAS_LED, emu_read_global(e, 0x2E0));
 			hal_pc_din_set(HAL_IN_PAS_SWITCH, !pr_pe3);
 			continue;
 		}
 		if (r.ppage == 0xF3 && (r.pc == 0x8E76 || r.pc == 0x8E65)) q[r.pc == 0x8E65] = 1;          /* 소리 모듈의 대답은 나올 때 읽는다 */
 		else if (q[0] == 1 && r.ppage == 0xF4) { set_ret(EXT_F3_8E76, r.b); q[0] = 2; }
 		else if (q[1] == 1 && r.ppage == 0xF4) { set_ret(EXT_F3_8E65, r.b); q[1] = 2; }
-		if (pr_f[fi].fn == led_step && r.ppage == 0xE1 && r.pc == 0x81B3) {      /* 구동부 F9:B09B(대역)를 부르고 돌아왔다: 그것이 쓴 값과 DEM 을 받는다 */
-			pas_ram_t own = pas_ram, o;
-			pr_orig(&o);
-			for (size_t i = 0; i < sizeof o; i++) if (((uint8_t *)&o)[i] != ((uint8_t *)&own)[i]) { ((uint8_t *)&own)[i] = ((uint8_t *)&o)[i]; pr_ext[pr_addr(i)]++; }
-			c_from_emu();
-			pas_ram = own;
-			pr_take(pr_in);
-		}
-		if (r.ppage == 0xF7 && r.pc == 0xB8B2) q[2] = 1;
-		else if (q[2] == 1 && r.ppage == 0xF1) { set_ret(EXT_F7_B8B2, r.b); q[2] = 2; }
+		if (r.ppage == 0xF1 && r.pc == 0x8C12) park_stale[0] = eb((uint16_t)(r.sp + 3));           /* 넣지 않은 지역 변수 (park.h) */
+		if (r.ppage == 0xF1 && r.pc == 0x98C7) { park_stale[1] = (int16_t)ew((uint16_t)(r.sp + 5)); park_stale[2] = (int16_t)ew((uint16_t)(r.sp + 7)); park_stale[3] = (int16_t)ew((uint16_t)(r.sp + 1)); }
 		if (r.sp != (uint16_t)(fsp + 3)) continue;
 		ext_stub_log_clear();
 		pr_f[fi].fn();
-		if (pr_f[fi].fn == adc_read) { psb(0x2E30, eb(0x2E30)); psb(0x2E2E, eb(0x2E2E)); }     /* AN6 AN8: 읽는 곳이 구동부(대역)뿐이라 HAL 에 아직 없다 */
 		uint32_t bt;
 		size_t bn;
 		emu_bgnd_log(e, &bn, &bt);
@@ -310,10 +301,9 @@ static void po_orig(int ticks, void (*input)(int tick))
 	nv_run_to(0x7E4F0F);
 	memset(&pr_s, 0, sizeof pr_s);
 	po_ready = nr_oready = -1;
-	memset(nr_late, 0, sizeof nr_late);
-	emu_set_trace(e, nr_trace, NULL);
+	rt_reset();
+	emu_set_trace(e, rt_trace, NULL);
 	for (int t = 0; t < ticks; t++) {
-		if (t == NR_TICKS) emu_set_trace(e, NULL, NULL);
 		input(t);
 		emu_run_ticks(e, 1, 1000000000ull);
 		if (po_ready < 0 && eb(0xAC5F)) po_ready = t;
@@ -322,6 +312,7 @@ static void po_orig(int ticks, void (*input)(int tick))
 		while (emu_can_pop_tx(e, &f, NULL)) if (f.id == 0x505) { pr_s.frames += t - 1 < po_end; pr_505(pr_s.seq[0], &pr_s.n505, pr_s.at, f.data, t); }
 		if (getenv("PO_TRACE")) po_trace("원본", t, eb, was);
 	}
+	memcpy(nr_late, rt_nv, sizeof nr_late);
 	{ size_t n; uint32_t tot; const emu_bgnd_event *ev = emu_bgnd_log(e, &n, &tot); if (getenv("PO_TRACE")) printf("  원본 BGND %u, 처음 %06X\n", tot, tot ? (unsigned)ev[0].pc : 0); }
 	emu_destroy(e);
 	e = keep;
@@ -354,14 +345,18 @@ static int po_c(int ticks, int feed, int *n505, int *frames)
 	TEST_ASSERT_EQUAL_UINT8(4, sched_step());              /* 원본처럼 첫 틱 앞에 슬롯 4 (test_tx_timing 과 같다) */
 	hal_pc_advance_us(2);
 	so_us = 2;
+	if (feed) { rt_begin(); rt_end = (uint64_t)po_end * 5000u; }
 	so_ops();
 	for (int ms = 0; ms < ticks * 5; ms++) {
 		int next = (int16_t)(sched_tick[0] << 8 | sched_tick[1]) + 1;
 		u_can_c = true;
 		if (ms % 5 == 0) in_own(ms / 5);
-		ext_stub_ret(EXT_F7_B8B2, po_ready >= 0 && ms / 5 >= po_ready);
+		if (feed && ms % 5 == 0) rt_tick(ms / 5);
+		ext_ready_ram = 1;
+		{ static const uint16_t rd[] = { 0xA42A, 0xBB61, 0xAEB3, 0xBB47, 0xBB44, 0xBB4C, 0xAE86 }; for (int i = 0; i < 7; i++) *mod_mem(rd[i]) = po_ready >= 0 && ms / 5 >= po_ready; }
 		u_can_c = false;
 		nv_reach_fix = feed && next < NR_TICKS ? nr_late[next] : 0;
+		so_lamps();
 		spas_tick(hal_tick_ms());
 		if (ready < 0 && n8(NV_ST) == 6) ready = ms / 5;
 		so_ops();
@@ -372,6 +367,8 @@ static int po_c(int ticks, int feed, int *n505, int *frames)
 		while (hal_pc_can_take_tx(&f, &at)) if (f.id == 0x505) { *frames += ms / 5 < po_end; pr_505(po_cs[0], n505, po_ct, f.data, ms / 5); }
 	}
 	nv_reach_fix = 0;
+	so_fire_fix = NULL;
+	so_bgnd("C 혼자");
 	return ready;
 }
 #define PO_LABEL 1                            /* 원본 쪽 틱 번호는 첫 틱 앞의 부팅 구간을 0 으로 세어 늘 1 크다 */
@@ -410,7 +407,8 @@ static void test_pas_run_own(void)
 		wrong = po_cmp((const uint8_t (*)[8])os, ot, on_, cn_, end, 1, &late);
 		printf("C 단독 %d (원본의 틱별 늦음): 505 원본 %d C %d 장, 0–%d틱 값이 다름 %d, 틱 차이 최대 %d, NV 준비 원본 %d C %d, 쏨 %d, 모드 %u, BGND %d, 원본의 주차 준비 틱 %d\n",
 		       po_k, pr_s.frames, frames, end, wrong, late, oready, ready, so.shots, pb(P_MODE), ur_count(EXT_BGND, EXT_BGND), po_ready);
-		bad += wrong + late + (ready != oready) + (frames != pr_s.frames) + (ur_count(EXT_BGND, EXT_BGND) != 0);
+		if (rt_slip) printf("  초음파 타이머 어긋남 %d\n", rt_slip);
+		bad += rt_slip + wrong + late + (ready != oready) + (frames != pr_s.frames) + (ur_count(EXT_BGND, EXT_BGND) != 0);
 		kinds += cn_;
 		/* 제품처럼 늦음도 C 의 고정값으로: NV 준비가 몇 틱 어긋나고, 505 는 10틱마다라 한두 장까지 밀린다. 얼마나인지 적고 NV 준비만 판정한다 */
 		ready = po_c(TK, 0, &cn_, &frames);

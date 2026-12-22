@@ -28,11 +28,11 @@ void spas_init(void)
 	cfg_format_init();       /* E7:80B1 */
 	/* F9:8000 은 빈 함수 */
 	pwr_dem_init();          /* F9:8250 */
-	f7_b865();
-	f8_82b1();
+	way_init();                /* F7:B865 */
+	sw_init();                 /* F8:82B1 */
 	st_init();               /* F9:8381 */
 	pas_init();              /* F5:A843 */
-	f1_87a2();
+	park_init();               /* F1:87A2 */
 	/* E6:8000 은 빈 함수 */
 	e3_809b();
 	cyc_init();              /* F1:8002 */

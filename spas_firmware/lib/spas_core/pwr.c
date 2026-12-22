@@ -33,6 +33,8 @@ void adc_read(void)
 	if (pb(0x2E25) != 1) return;
 	psb(0x2E36, hal_ain(HAL_AIN_POWER));
 	psb(0x2E34, hal_ain(HAL_AIN_VOLT));
+	psb(0x2E30, hal_ain(HAL_AIN_PAS_LED));
+	psb(0x2E2E, hal_ain(HAL_AIN_SPAS_LED));
 	psb(0x2E25, 0);
 }
 

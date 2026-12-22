@@ -46,8 +46,7 @@ void us_drv_init(uint16_t pat, uint8_t rows, uint16_t map, uint16_t mask)
 	sw(T_OUT, 0);
 	sb(D_BURST, 0x51);
 	us_out = 0;
-	hal_us_start(us_timer_isr, us_capture_isr);
-	hal_us_period(IDLE);
+	hal_us_start(us_timer_isr, us_capture_isr, IDLE);
 }
 
 /* F9:93AD 같은 결과가 이어진 횟수. p +0 결과 +1 횟수(FF 까지) */

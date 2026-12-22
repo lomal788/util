@@ -72,7 +72,7 @@ ECT6·7 은 PTT b6·b7 이고, PORTB 로 읽는 네 센서의 에코도 이 둘�
 
 | 함수 | 원본 | 까닭 |
 | --- | --- | --- |
-| `hal_us_start(timer, capture)` | F9:9333 의 포트·PWM 설정 | 인터럽트 두 종류를 콜백으로 받는다. 다시 불러도 캡처는 그대로 둔다(원본도 그렇다) |
+| `hal_us_start(timer, capture, first)` | F9:9333 의 포트·PWM 설정 | 인터럽트 두 종류를 콜백으로 받는다. 첫 주기 first × 4 us. 이미 돌고 있으면 타이머를 다시 시작하지 않는다(원본은 주기 레지스터만 쓰고 계수기는 그대로 둔다). 캡처도 그대로 둔다 |
 | `hal_us_period(n)` | PWMPER23·DTY23 쓰기 + PWMCNT = 0 | n × 4 µs 뒤에 한 번 |
 | `hal_us_drive(out)` | PORTA·PTS | 16비트 하나. 원본이 포트를 되읽던 것은 `us_out` |
 | `hal_us_sense(v)` | PORTB·DDRB | 듣는 선 고르기 |

@@ -153,11 +153,12 @@ static void us_rec(hal_pc_us_kind k, uint16_t a, uint16_t b)
 	us_log_n++;
 }
 
-void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt))
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt), uint16_t first)
 {
+	bool idle = us_timer == NULL;
 	us_timer = timer;
 	us_cap = capture;
-	us_rec(HAL_PC_US_START, 0, 0);
+	us_rec(HAL_PC_US_START, first, idle);
 }
 void hal_us_period(uint16_t n) { us_rec(HAL_PC_US_PERIOD, n, 0); }
 void hal_us_drive(uint16_t out) { us_rec(HAL_PC_US_DRIVE, out, 0); }

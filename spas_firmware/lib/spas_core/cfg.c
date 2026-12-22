@@ -4,6 +4,7 @@
 #include <string.h>
 
 #include "nv.h"
+#include "park.h"
 #include "nv_mem.h"
 #include "spas_ext.h"
 
@@ -300,7 +301,7 @@ static void finish_load(void)
 	if (v) R(0x1362) = mode_a8b3();
 	if (!v) return;
 	R(0x1360) = R(0x1361) = 0;
-	if (R(0x136A) != 0) up_84ab();
+	if (R(0x136A) != 0) reload_all();
 	else R(0x136A) = 1;
 	ST = 9;
 }
@@ -634,3 +635,40 @@ uint8_t cfg_a2fe(void)
 }
 uint16_t cfg_aad0(void) { return (uint16_t)(5u * (READY == 0 ? 0x0A : nvv(0x203))); }
 uint16_t cfg_aaeb(void) { return (uint16_t)(5u * (READY == 0 ? 0x0A : nvv(0x204))); }
+
+/* ---- 주차가 읽는 값 */
+static uint8_t nvd(uint16_t o, uint8_t dflt) { return READY == 0 ? dflt : nvv(o); }
+static uint8_t plus3(uint8_t v) { return v >= 0xFC ? 0xFF : (uint8_t)(v + 3u); }
+uint8_t cfg_8140(void) { return 0; }
+/* 앞뒤 가까움 문턱 cm: [136F] = 2 이거나 [1377] = 0 이면 앞의 것 */
+static uint8_t near_cm(uint16_t o, uint32_t g)
+{
+	if (cfg_976d() == 2) return nvv(o);
+	switch (cfg_833f()) {
+	case 0: break;
+	case 1: return nvv((uint16_t)(o + 1));
+	default: spas_bgnd(g); break;
+	}
+	return nvv(o);
+}
+uint8_t cfg_84ed(void) { return near_cm(0x5DC, 0x780508u); }
+uint8_t cfg_851e(void) { return near_cm(0x5DE, 0x780539u); }
+uint8_t cfg_995a(void) { return nvd(0x33B, 0x1B); }
+uint8_t cfg_9972(void) { return nvd(0x33C, 0x11); }
+uint8_t cfg_99ea(void) { return plus3(cfg_995a()); }
+uint8_t cfg_9a00(void) { return plus3(cfg_9972()); }
+uint8_t cfg_9a58(void) { return nvd(0x33E, 0x0A); }
+uint8_t cfg_9a70(void) { return nvd(0x33F, 7); }
+uint8_t cfg_9a88(void) { return nvd(0x340, 5); }
+uint16_t cfg_9aa0(void) { return (uint16_t)(0x32u * nvd(0x341, 0xFF)); }
+uint8_t cfg_9abd(void) { return nvd(0x342, 0x14); }
+uint16_t cfg_9ad5(void) { return (uint16_t)(0x64u * nvd(0x343, 0x1E)); }
+uint8_t cfg_9b16(void) { return nvv(0x345); }                         /* 준비 전에는 부르지 않는다 */
+uint8_t cfg_9b28(void) { return nvd(0x347, 2); }
+uint8_t cfg_9b40(void) { return nvd(0x348, 0x32); }
+uint8_t cfg_9bee(void) { return 0; }
+uint8_t cfg_9bf0(void) { return 0; }
+uint8_t cfg_9bf2(void) { return 0; }
+uint8_t cfg_9bf4(void) { return R(0x134A); }
+void cfg_9ee1(uint8_t v) { R(0x134A) = v; }
+uint8_t cfg_a2a1(void) { return nvd(0x22A, 5); }

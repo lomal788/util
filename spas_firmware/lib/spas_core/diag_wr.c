@@ -7,6 +7,7 @@
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "mod_ram.h"
+#include "park_mem.h"
 #include "pas_mem.h"
 #include "nv.h"
 #include "nv_mem.h"
@@ -35,9 +36,9 @@ enum { F_A42A = 1, F_AEB3 = 2, F_BB47 = 4, F_BB4C = 8, F_1182 = 16, F_AE86 = 32,
 static void reload(uint16_t f)
 {
 	uint8_t *const p[] = { mod_ram.rA42A, mod_ram.rAEB3, mod_ram.rBB47, mod_ram.rBB4C, pm(0x1182), mod_ram.rAE86,
-	                       &mod_ram.rBB73[1], mod_ram.rBB44, mod_ram.rBB61, mod_ram.rAC64, mod_ram.rBB73 };
+	                       km(0xBB74), mod_ram.rBB44, mod_ram.rBB61, km(0xAC64), mod_ram.rBB73 };
 	for (unsigned i = 0; i < sizeof p / sizeof p[0]; i++)
-		if ((f >> i & 1) && (*p[i] == 1 || (p[i] == mod_ram.rAC64 && *p[i] == 2))) *p[i] = 0;
+		if ((f >> i & 1) && (*p[i] == 1 || (p[i] == km(0xAC64) && *p[i] == 2))) *p[i] = 0;
 }
 
 typedef struct row row;
@@ -177,7 +178,7 @@ static uint8_t w_row(const row *r, uint16_t d, uint8_t len)
 
 /* ------------------------------------------------------------ 390 시험 요청 (F9:A697, A76F) */
 
-#define T390 mod_ram.r1332
+#define T390 park_ram.test
 #define T390_W(a) (&mod_ram.r35C6[(a) - 0x35C6u])
 
 void up_a697(uint8_t b)
@@ -347,7 +348,7 @@ void diag_job_87e6(void)                       /* D1 E0: 부호 확인 → NV �
 		w8(J_CODE, 2);
 		return;
 	case 2:
-		w8(CODE + 2u, mod_ram.r1176[0] != 2 ? 0 : mod_ram.r1176[1] == 1 ? 1 : 2);   /* F4:ACA7 */
+		w8(CODE + 2u, kb(0x1176) != 2 ? 0 : kb(0x1177) == 1 ? 1 : 2);   /* F4:ACA7 */
 		for (uint8_t i = 0; i < 3; i++) v[i] = m8((uint16_t)(CODE + i));
 		st = m8(CODE_ST);
 		cfg_code_change(v, &st);

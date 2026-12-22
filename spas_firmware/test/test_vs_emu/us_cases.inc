@@ -693,7 +693,7 @@ static void ur_c(us_regs *u)
 	const hal_pc_us_op *o = hal_pc_us_log(&n);
 	char t[8];
 	for (uint32_t i = 0; i < n; i++) switch (o[i].kind) {
-	case HAL_PC_US_START: break;
+	case HAL_PC_US_START:                      /* 주기 레지스터는 늘 쓴다. 다음 시각을 정하는지(b)는 시간을 재는 시험이 본다 */
 	case HAL_PC_US_PERIOD: u->per = o[i].a; ur_add(u, "P"); break;
 	case HAL_PC_US_DRIVE: u->drive = o[i].a; ur_drive(u); break;
 	case HAL_PC_US_SENSE: u->sense = (uint8_t)o[i].a; snprintf(t, sizeof t, "S%02X", o[i].a); ur_add(u, t); break;

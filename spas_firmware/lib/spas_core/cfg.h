@@ -86,6 +86,27 @@ uint8_t cfg_a2e8(void);                     /* E0:A2E8  전원 문턱 (+22E, 65)
 uint8_t cfg_a2fe(void);                     /* E0:A2FE  +22F × 2 (4) */
 uint16_t cfg_aad0(void);                    /* E0:AAD0  +203 × 5 */
 uint16_t cfg_aaeb(void);                    /* E0:AAEB  +204 × 5 */
+/* ---- 주차(park_*.c)가 읽는 값. +xxx 는 NV 자리, 뒤의 값은 준비 전 */
+uint8_t cfg_8140(void);                     /* E0:8140  버튼 하나로 PAS·SPAS 를 겸하나. 이 ROM 은 늘 0 */
+uint8_t cfg_84ed(void);                     /* E0:84ED  가운데 센서의 가까움 cm (+5DC 5DD) */
+uint8_t cfg_851e(void);                     /* E0:851E  바깥 센서의 가까움 cm (+5DE 5DF) */
+uint8_t cfg_995a(void);                     /* E0:995A  들어가기 찾기 차속 km/h (+33B, 1B) */
+uint8_t cfg_9972(void);                     /* E0:9972  나가기 찾기 차속 (+33C, 11) */
+uint8_t cfg_99ea(void);                     /* E0:99EA  +33B 에 3 을 더한 값 */
+uint8_t cfg_9a00(void);                     /* E0:9A00  +33C 에 3 을 더한 값 */
+uint8_t cfg_9a58(void);                     /* E0:9A58  조향 중 차속 한계: 목표 앞 (+33E, 0A) */
+uint8_t cfg_9a70(void);                     /* E0:9A70  목표 뒤 (+33F, 7) */
+uint8_t cfg_9a88(void);                     /* E0:9A88  +340, 5 */
+uint16_t cfg_9aa0(void);                    /* E0:9AA0  멈춘 뒤 기다리는 시간 (+341 × 50, FF = 세지 않음) */
+uint8_t cfg_9abd(void);                     /* E0:9ABD  바퀴 펄스가 멈췄다고 보는 횟수 (+342, 14) */
+uint16_t cfg_9ad5(void);                    /* E0:9AD5  조향 전체 시간 (+343 × 100, 1E) */
+uint8_t cfg_9b16(void);                     /* E0:9B16  방향지시등으로 쪽 고르기: 0 켜진 동안만 (+345) */
+uint8_t cfg_9b28(void);                     /* E0:9B28  조향 다시 시작 횟수 (+347, 2) */
+uint8_t cfg_9b40(void);                     /* E0:9B40  길게 누름 (+348, 32) */
+uint8_t cfg_9bee(void);  uint8_t cfg_9bf0(void);  uint8_t cfg_9bf2(void);   /* E0:9BEE 9BF0 9BF2  늘 0 */
+uint8_t cfg_9bf4(void);                     /* E0:9BF4  [134A] 초음파 구역 표 바꿈 */
+void cfg_9ee1(uint8_t v);                   /* E0:9EE1 */
+uint8_t cfg_a2a1(void);                     /* E0:A2A1  통신 DTC 를 보기 전 기다림 (+22A, 5) */
 uint8_t boot_req_80cf(void);                /* E7:80CF → F6:BF91  85 진입 1단계 */
 uint8_t boot_req_80d4(void);                /* E7:80D4 → F6:BFB3  2단계: 백업이 끝나 다시 준비됨 */
 

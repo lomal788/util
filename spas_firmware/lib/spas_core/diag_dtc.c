@@ -1,5 +1,7 @@
 #include "diag_dtc.h"
 
+#include "park_mem.h"
+
 #include "can_net.h"
 #include "dem.h"
 #include "diag_mem.h"
@@ -146,7 +148,6 @@ void diag_h_18(uint16_t arg)
 
 /* ------------------------------------------------------------ 정지 화면 값 */
 
-ff_source ff_src;
 uint8_t ff_seq[4];
 
 static uint32_t seq_get(void) { return (uint32_t)ff_seq[0] << 24 | (uint32_t)ff_seq[1] << 16 | (uint32_t)ff_seq[2] << 8 | ff_seq[3]; }
@@ -158,7 +159,7 @@ void ff_capture(uint8_t *dst)
 	dst[1] = (uint8_t)((uint16_t)(pwr_8156() * 0xC8u) / 0xFDu);
 	uint8_t f = dst[2] & 0xF0;                                 /* 위 4비트는 그대로 둔다 */
 	if (can_a2a6() == 1) f |= 4;
-	if (ff_src.v338a == 1) f |= 8;
+	if (kb(0x338A) == 1) f |= 8;
 	if (pas_b1e5() == 1) f |= 2;                             /* F5:B1E5 */
 	if (pb(0x2ABB) == 1) f |= 1;
 	dst[2] = f;

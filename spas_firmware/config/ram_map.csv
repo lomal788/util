@@ -9,6 +9,7 @@ addr,size,c_name,kind,note
 103E,20,us.dtc,a,센서 10개의 고장 비트: 103E 판정한 비트 · 1048 고장 비트
 1052,6,us.grp,a,1052 측정 차례 종류 · 1053 지금 상태 · 1054 거리 · 1055 앞 패턴 · 1056 패턴 주소
 105C,26,mod.105c,a,E6:BDF5  21 C8
+1086,2,park.hold,a,앞뒤 가까움 표시(AC56 b0 b1)를 붙잡는 세기. 리셋 뒤에도 남는다
 1088,109,mod.1088,a,F1:BAA7  21 BE
 1104,21,us.near,a,처음 값이 있는 표: 구역 21개 → 249F 번호. 쓰는 곳이 없다
 1120,15,us.tri,a,이웃 센서 차이로 구한 자리 5벌 × 3
@@ -20,9 +21,11 @@ addr,size,c_name,kind,note
 1170,1,can_net.flag220,u,F4:A3D2 가 220 에서 세운다
 1171,4,ff.seq,a,정지 화면 차례 번호 (F4:A1CB)
 1175,1,can_net.bfd5_done,u,
-1176,2,mod.1176,a,F4:ACA7 이 보는 값
+1176,3,park.look,a,사양 부호 받아들이기 (F4:9BC7): 단계·428 있음·기다림
 1179,1,can_net.cnt428,u,428 수신 횟수
+117A,7,park.sel,a,117A–117E 바퀴 펄스 멈춤 (F4:9B4E) · 117F 1180 부호 바꾸기 단계와 답
 1182,7,pas.warn,a,경고 사양 표시 (F4:B77D)  1186–1188
+1189,1,park.hmi1,a,말을 505 로 내는 횟수 (F4:BECB)
 118A,1,nv.scan,a,블록 찾기 순번
 118C,15,mod.118c,a,F5:992A  21 C8
 11A0,1,pas.wait,a,F5:A70C 기다림 표시
@@ -31,11 +34,11 @@ addr,size,c_name,kind,note
 11AB,10,diag.sec,a,27 시드 11AB·11AD; 11B0 풀림·시드 표시; 11B1 남은 횟수; 11B3 지연 (F6:A08A 9ADD 9B50 A382)
 11F6,14,nv.mgr,a,F6 NV 관리자
 1264,98,mod.1264,a,F8:934F  21 BF
-12C6,12,mod.12c6,a,F8:96A1  21 BD
+12C6,12,park.lim,a,멈춤 판정 기준값 12개 (F8:9685 가 받아 둔다)
 12D2,60,us.prof,a,앞(12D2)·뒤(12F0) 줄맞춤 계수
 1312,1,pas.pwr1,a,F9:8266 첫 번째 뒤
 1320,2,sched.tick,a,틱 계수 5 ms (F9:8D3B)
-1332,2,mod.1332,a,F9: 390 시험 요청 상태
+1332,4,park.test,a,조향 시험(3B E1): 1332 깃발 1333 단계 1334 낼 각도
 1336,5,pas.lim,a,경고 거리 cm (F9:ACF6)
 133C,1,pas.lamp0,a,표시등 구동부 (F9:AD47)
 1348,1,mod.1348,a,E0:865B 가 남기는 값
@@ -45,7 +48,10 @@ addr,size,c_name,kind,note
 1498,9,cfg.copy,a,E3 사양 묶음 옮기기 (남은 길이·NV 자리·원본 자리·레코드 자리·쓸 바이트)
 159F,3,cfg.set,a,E3 사양 묶음 번호
 15A2,702,us.main,a,상태·사양·패턴·기록. 15A2–185F
+1860,4,mod.1860,a,E5:BF5A 측면 센서 고장 결과. F8:8269 가 본다
+18C9,13,mod.18c9,a,E6 나가기 결과: 18C9 18CA 18D1 18D4
 1A1E,1,cfg.e7_st,a,E7:8024 단계
+1B85,101,mod.1b85,a,E7 나가기 결과: 1B85 1BC7 1BDA 1BE8 1BE9
 1BF4,52,mod.1bf4,a,E7:BC7D  21 C8
 1C28,984,us.sens,a,센서 36개의 에코 추적. 1C28–1FFF
 2000,52,us.side,a,앞·뒤 줄 상태 2000 2010 · 2020–2033
@@ -57,9 +63,11 @@ addr,size,c_name,kind,note
 225F,147,dem.st0,a,행 0–48 계수·상태
 22F2,147,dem.st49,a,행 49–97 계수·상태
 2386,2,cyc,a,운전 주기 번호 (F1)
-2388,1,mod.2388,a,F1:8DCE 주차
-238C,1,mod.238c,a,F1:8DCE 주차
+2388,16,park.out,a,화면으로 넘기는 값 16개 (F4:BD65 가 2ABB 로 옮긴다)
+2398,169,mod.2398,a,F1 길 만들기: 끝점과 그 주소 2435–243C; 2404 쪽; 242E 만들었다
 2444,652,us.zone,a,구역 거리. 2444–26CF
+2A33,1,mod.2a33,a,F4:99A2
+2A46,3,park.code,a,지금 사양 부호 (F4:9BC7)
 2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
 2A4A,1,can_net.sens_off,u,4F1 B3 b0
 2A4B,1,can_net.v47f,u,47F B0 b2–4
@@ -127,7 +135,10 @@ addr,size,c_name,kind,note
 2E58,37,diag.tp,a,ISO-TP (diag_tp.c)
 2F0E,3,nv.sta,a,F6 NV 상태
 2F12,152,mod.2f12,a,F7:874A  21 C0
-338A,1,ff_src.v338a,u,정지 화면 값 (F8:83A0)
+30AE,726,mod.30ae,a,F7 탐지 결과 줄 30AF–3384
+3388,14,park.sw,a,스위치 (F8:80E2 82E9)
+33BB,1,mod.33bb,a,F8:8C4B
+3400,47,park.stop,a,조향 진행과 멈춤 까닭 (F8:941F–9790)
 348A,36,us.flat,a,줄맞춤 판정 뒤(348A)·앞(349C)
 34B0,70,mod.34b0,a,F8:B6D7  21 C5
 34F6,4,nv.fmt,a,F8 마운트·형식화
@@ -143,10 +154,11 @@ addr,size,c_name,kind,note
 354C,16,sched.ram,a,F9:8D28 354C 부른 슬롯 3550–3553 차례 3554–3556 지난 틱 3557 다음 틱 시각 3559–355B ROM 검사
 356E,46,us.drv,a,구동 상태 356E–3581 · 선 검사 결과 3582–3599 · 기동 명령 자리 359A
 35A0,8,nv.raw,a,F9 고정 블록 쓰기
+35A8,7,park.link,a,MDPS 와 주고받는 단계 (F9:A027)
 35B0,21,us.seq,a,측정 차례
 35C6,46,mod.35c6,a,F9: 3B E1 이 채우는 시간·각도 표
 35F4,27,pas.lvl,a,경고 단계 F9:A9A3–
-3611,13,pas.lamp,a,표시등 구동부 3611–361D
+3610,14,pas.lamp,a,표시등 구동부 3610–361D
 3640,54,mod.3640,a,F3:BEE4 BEFE  21 C2 C3 C4
 3676,158,can_buf,a,수신·송신 버퍼 (주소는 can_drv.c 표)
 3714,2,can_drv.mode,u,0 = 인터럽트 방식
@@ -165,18 +177,22 @@ addr,size,c_name,kind,note
 A000,58,mod.a000,a,E7:9A50  21 C8
 A3F4,6,mod.a3f4,a,21 C2
 A42A,1,mod.a42a,a,다시 읽기 표시 (E2:843F)
-AC48,1,mod.ac48,a,F1 주차 화면 부호
-AC56,1,mod.ac56,a,F1 주차 깃발
-AC5E,2,mod.ac5e,a,F1 주차 앞 단계와 단계 (F1:8DCE 978D)
-AC64,1,mod.ac64,a,다시 읽기 표시 (F2:806E; 1 또는 2)
+AC47,26,park.mode,a,모드 상태 기계 (F1)
+AC61,4,park.turn,a,F2 회전 반경 사양과 준비 표시 AC64
 AE7B,8,mod.ae7b,a,F3:A2B3 A2D3  21 C5
-AE86,1,mod.ae86,a,다시 읽기 표시 (F4:930D)
+AE86,10,mod.ae86,a,다시 읽기 표시 (F4:930D); 나가기 결과 AE87 AE88 AE8E AE8F
 AE90,1,mod.ae90,a,21 C8 끝
 AE91,34,pas.tone,a,소리 시간·깃발 F4:B866
 AEB3,2,mod.aeb3,a,다시 읽기 표시 (F5:A04D); 21 BE 끝
 AEBC,7,mod.aebc,a,21 BE
+AEC6,1,mod.aec6,a,F5:A033
+BB38,1,mod.bb38,a,F6:A8E0
+BB43,1,mod.bb43,a,F6 정밀 탐지 단계
 BB44,1,mod.bb44,a,다시 읽기 표시 (F6:A94E)
-BB47,1,mod.bb47,a,(F7:831F)
+BB47,5,mod.bb47,a,(F7:831F); 조향각 BB48 BB4A
 BB4C,1,mod.bb4c,a,(F7:AB49)
+BB4F,7,mod.bb4f,a,F7 탐지 결과 줄 번호
+BB58,9,park.way,a,주차 종류·차속·시간 (F7:B7CD–BFA3)
 BB61,1,mod.bb61,a,(F8:B50A)
-BB73,3,mod.bb73,a,(F9:968E); (F9:B39E); 21 BD 끝
+BB73,1,mod.bb73,a,F9:95F0 단계
+BB74,5,park.lnk,a,F9: BB74 준비; BB75 사양; BB76; BB77 멈춤 까닭; BB78 조향 허락

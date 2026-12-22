@@ -16,6 +16,11 @@
  */
 #define HAL_ESP32_AIN_POWER_CH   ADC_CHANNEL_0   /* GPIO1 */
 #define HAL_ESP32_AIN_VOLT_CH    ADC_CHANNEL_1   /* GPIO2 */
+/* 표시등 전류(원본 AN6 AN8). ADC1 핀 열 개(GPIO1–10)를 다른 데 다 써서 아직 붙이지 않았다: -1 이면 hal_ain 이 28h 를 돌려준다.
+ * 켜져 있을 때(28h 이상)도 꺼져 있을 때(28h 이하)도 정상으로 보는 값이라 표시등 고장(이벤트 34–39)이 나지 않는다 */
+#define HAL_ESP32_AIN_PAS_LED_CH  (-1)
+#define HAL_ESP32_AIN_SPAS_LED_CH (-1)
+#define HAL_ESP32_AIN_NC_CODE     0x28
 #define HAL_ESP32_AIN_DIV_NUM    5000            /* 자리값: 3.1 V 를 원본 5 V 로 늘린다 */
 #define HAL_ESP32_AIN_DIV_DEN    3100
 

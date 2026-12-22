@@ -10,7 +10,8 @@
 #include "dem.h"
 #include "diag_mem.h"
 #include "hal.h"
-#include "mod_ram.h"
+#include "park.h"
+#include "park_mem.h"
 #include "nv.h"
 #include "nv_mem.h"
 #include "pas.h"
@@ -42,7 +43,7 @@ uint32_t mask_80da(void) { return mask_80a3() & park_978d(); }
 
 uint32_t park_978d(void)
 {
-	uint8_t s = mod_ram.rAC5E[1];
+	uint8_t s = kb(0xAC5F);
 	switch (s) {
 	case 0: case 1: case 3: return ALL;
 	case 2:
@@ -62,27 +63,6 @@ uint32_t park_978d(void)
 		return ALL;
 	}
 	return mask_make(0xFFFF, 0x0800, 0xFF00);
-}
-
-/* F1:8DCE  슬롯 2. 단계 0(다른 모듈이 모두 준비되기를 기다림)만 옮겼다: 기다리는 동안 부를 때마다 PAS 경고를 처음으로 되돌린다.
- * 그래서 이때는 거리 소리·안내 소리 시간이 이어지지 않는다. 단계 1 부터는 주차 모듈(대역)이 한다. */
-void park_8dce(void)
-{
-	uint8_t *s = mod_ram.rAC5E;
-	if (s[1] != 0) { f1_8dce(); return; }
-	s[0] = 0;
-	mod_ram.r2388[0] = 0;
-	mod_ram.r238C[0] = 0;
-	if (cfg_92d4() != 0) {
-		warn_init();
-		if (f7_b8b2() != 0) s[1] = 1;
-	}
-	warn_tmr(2, 0x64);
-	if ((mask_80a3() & 0x02000800u) != 0x02000800u) {        /* 전원이나 PAS 가 주차를 막으면 도로 0 */
-		s[1] = 0;
-		mod_ram.rAC56[0] &= (uint8_t)~4u;
-	}
-	mod_ram.rAC48[0] = s[1];
 }
 
 /* ------------------------------------------------------------ 초음파 요청 (E4) */
@@ -233,7 +213,7 @@ void led_init(void)
 /* 이벤트 34(PAS)·37(SPAS) 표시등 고장이면 까닭 1 을 켠다. 지우고 켜는 비트: 1382 b0 정상, b1 고장 */
 void led_step(void)
 {
-	f9_b09b();
+	lamp_step();
 	for (uint8_t i = 0; i < 2; i++) {
 		pclr(LI(L_BAD, i), 0x0F);
 		if (dem_state(i ? 0x37 : 0x34) == 2) {

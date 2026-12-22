@@ -3,6 +3,7 @@
 #include <string.h>
 
 #include "hal.h"
+#include "mod_ram.h"
 #include "spas_ext.h"
 #include "spas_ext_stub.h"
 
@@ -20,17 +21,19 @@ static uint16_t md_v, md_r;                   /* 가상 시각과 넣어 둔 시
 static int md_n, md_max;
 static uint8_t six[8][8];
 
+void (*ext_stub_hook)(uint32_t fn);
 static void rec(uint32_t fn, uint32_t a, uint32_t b)
 {
 	if (log_n < EXT_LOG_MAX) log_[log_n] = (ext_call){ fn, a, b };
 	log_n++;
+	if (ext_stub_hook) ext_stub_hook(fn);
 }
 
 static uint32_t rv(uint32_t fn)
 {
 	for (unsigned i = 0; i < rets_n; i++)
 		if (rets[i].fn == fn) return rets[i].v;
-	return fn == EXT_F9_911B || fn == EXT_F7_B8B2 ? 1u : 0u;
+	return fn == EXT_F9_911B ? 1u : 0u;
 }
 
 static uint32_t ret(uint32_t fn, uint32_t a)
@@ -47,6 +50,7 @@ void ext_stub_reset(void)
 	tq_under = 0;
 	md_n = md_max = 0;
 	memset(six, 0, sizeof six);
+	ext_ready_ram = 0;
 }
 
 void ext_stub_ret(uint32_t fn, uint32_t value)
@@ -74,9 +78,19 @@ SPAS_EXT_SLOTS(X)
 #undef X
 void f3_8a8b(uint8_t b, uint8_t s) { rec(EXT_F3_8A8B, b, s); }
 
-void up_84ab(void) { rec(EXT_F8_84AB, 0, 0); }
-uint8_t f7_b8b2(void) { return (uint8_t)ret(EXT_F7_B8B2, 0); }
-void f9_b09b(void) { rec(EXT_F9_B09B, 0, 0); }
+void up_b8c1(void) { rec(EXT_F8_B8C1, 0, 0); }
+void up_85dd(void) { rec(EXT_E2_85DD, 0, 0); }
+void up_87a3(void) { rec(EXT_E2_87A3, 0, 0); }
+void up_87ae(void) { rec(EXT_E2_87AE, 0, 0); }
+void up_8619(uint8_t n) { rec(EXT_E2_8619, n, 0); }
+uint8_t up_9f0b(void) { return (uint8_t)ret(EXT_F5_9F0B, 0); }
+void up_9fb4(void) { rec(EXT_F5_9FB4, 0, 0); }
+void up_a059(void) { rec(EXT_F5_A059, 0, 0); }
+void up_9319(void) { rec(EXT_F4_9319, 0, 0); }
+void up_bd61(uint8_t v) { rec(EXT_E7_BD61, v, 0); }
+void up_95d4(void) { rec(EXT_F9_95D4, 0, 0); }
+int ext_ready_ram;
+uint8_t up_ready(uint16_t flag) { return ext_ready_ram ? *mod_mem(flag) == 1 : 1; }
 void f3_8b61(uint8_t on) { rec(EXT_F3_8B61, on, 0); }
 void f3_8b7a(void) { rec(EXT_F3_8B7A, 0, 0); }
 void f3_8b88(void) { rec(EXT_F3_8B88, 0, 0); }
@@ -123,14 +137,7 @@ uint8_t comm_rx_accept(void) { return (uint8_t)ret(EXT_F9_911B, 0); }
 void comm_rx_unknown(void) { rec(EXT_F9_911A, 0, 0); }
 void comm_error(uint8_t code) { rec(EXT_F9_911E, code, 0); }
 
-uint8_t up_390_state(void) { return (uint8_t)ret(EXT_F9_A69F, 0); }
-uint16_t up_390_steer(void) { return (uint16_t)ret(EXT_F9_A6E5, 0); }
-uint8_t up_390_mode(void) { return (uint8_t)ret(EXT_F9_A68F, 0); }
 void up_6xx_build(uint8_t n, uint8_t out[8]) { rec(EXT_E3_6XX, n, 0); memcpy(out, six[n & 7], 8); }
-void up_choices_poll(void) { rec(EXT_F4_9BC7, 0, 0); }
-void up_hmi(void) { rec(EXT_F4_9F70, 0, 0); }
-void up_9b4e(void) { rec(EXT_F4_9B4E, 0, 0); }
-void up_8236(void) { rec(EXT_F8_8236, 0, 0); }
 
 void up_park_echo(uint8_t n, uint32_t widths, uint16_t wraps, uint16_t t0) { rec(EXT_E2_8E99 + 0x1Fu * n, widths, (uint32_t)wraps << 16 | t0); }
 

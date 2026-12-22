@@ -1,7 +1,7 @@
 /* 전압 판정·PAS 켜기 요청·PAS 경고(pwr.c, pas_mode.c, pas_warn.c) ↔ 원본 비교 (test_main.c 가 포함한다)
  *
  * 함수 단위: 이 모듈의 RAM 과 읽는 값(초음파 구역 거리·모드, 기어·차속, 사양, DEM, ADC, 스위치)을 무작위로 만들어 원본과 C 에 똑같이 넣고
- * RAM 대응표 전체·돌려준 값·부른 대역(소리 F3, 표시등 F9:B09B, 주차 F1)과 인자·BGND 주소를 견준다.
+ * RAM 대응표 전체·돌려준 값·부른 대역(소리 F3, 탐지·조향)과 인자·BGND 주소를 견준다.
  */
 #include "hal_pc.h"
 #include "slots.h"
@@ -9,14 +9,6 @@
 static void test_pas_tables(void)
 {
 	for (unsigned i = 0; i < sizeof lvl_rom; i++) TEST_ASSERT_EQUAL_HEX8(fd((uint16_t)(0x7CA7 + i))[0], lvl_rom[i]);
-	/* 주차 단계 1 부터는 대역을 부르고 아무것도 건드리지 않는다 */
-	stubs_reset();
-	mod_ram.rAC5E[0] = 0; mod_ram.rAC5E[1] = 1; psb(0x2AB9, 0x5A);
-	park_8dce();
-	TEST_ASSERT_EQUAL_HEX8(0x5A, pb(0x2AB9));
-	size_t n;
-	TEST_ASSERT_EQUAL_HEX32(0x7C4DCE, ext_stub_log(&n)[0].fn);
-	TEST_ASSERT_EQUAL_INT(1, (int)n);
 	printf("경고 단계 표 %u 바이트 같음\n", (unsigned)sizeof lvl_rom);
 }
 
@@ -101,7 +93,6 @@ static void p_base(int k)
 	for (uint16_t a = 0x1382; a <= 0x1383; a++) ew8(a, (uint8_t)(rnd() % 3 ? rnd() % 3 : (rnd() % 3) << 4 | rnd() % 3));
 	for (uint16_t a = 0x1384; a <= 0x1389; a++) ew8(a, (uint8_t)(rnd() % 3 ? 0 : a < 0x1388 ? rnd() % 3 : 4));
 	ew8(0xAC5E, (uint8_t)(rnd() % 14)); ew8(0xAC5F, (uint8_t)(rnd() % 14)); ew8(0x2388, (uint8_t)rnd()); ew8(0x238C, (uint8_t)rnd()); ew8(0xAC48, (uint8_t)rnd()); ew8(0xAC56, (uint8_t)rnd());
-	set_ret(EXT_F7_B8B2, (uint16_t)(rnd() % 2));
 	/* 경고 */
 	ew8(W_READ, (uint8_t)(rnd() % 10 ? 1 : rnd() % 3)); ew8(0x1183, (uint8_t)(rnd() % 3 == 0)); ew8(0x1184, (uint8_t)(rnd() % 2)); ew8(0x1186, (uint8_t)(rnd() % 4 == 0)); ew8(0x1187, (uint8_t)(rnd() % 2));
 	ew8(W_ON, (uint8_t)(rnd() % 4 != 0)); ew8(P_REV, (uint8_t)(rnd() % 3 != 0));
@@ -122,6 +113,7 @@ static void p_ports(void)
 	for (uint32_t c = 0; c < 16; c++) emu_write_global(e, 0x2D0 + 2 * c, c == 0 ? p_ain[0] : c == 2 ? p_ain[1] : 0);      /* 앞 틱에 끝난 변환 결과 (왼쪽 정렬 8비트) */
 	emu_write_global(e, 0x2C6, 0x80);
 	emu_port_input(e, 0x08, 0x08, p_open ? 0x08 : 0);
+	hal_pc_ain_set(HAL_AIN_PAS_LED, 0); hal_pc_ain_set(HAL_AIN_SPAS_LED, 0);
 	hal_pc_ain_set(HAL_AIN_POWER, p_ain[0]); hal_pc_ain_set(HAL_AIN_VOLT, p_ain[1]);
 	hal_pc_din_set(HAL_IN_PAS_SWITCH, !p_open);
 }
@@ -221,14 +213,16 @@ static ufn pas_t5[] = { E(B866), E(B2E7), E(B5CD) };
 #undef E
 
 /* 원본을 먼저 돌리고(TCNT 를 읽은 차례를 얻으려고) C 를 돌린다 */
+static void (*p_state)(int) = p_base, (*p_port)(void) = p_ports;
+static int (*p_after)(const char *ctx);
 static int p_one(ufn *f, int k)
 {
 	char ctx[64];
 	memset(&uc, 0, sizeof uc);
 	stubs_reset();
-	p_base(k);
+	p_state(k);
 	f->set();
-	p_ports();
+	p_port();
 	snprintf(ctx, sizeof ctx, "%02X:%04X #%d", uc.pg, uc.ad, k);
 	emu_write_global(e, 0x146, 0x07);
 	c_from_emu();
@@ -237,8 +231,9 @@ static int p_one(ufn *f, int k)
 	int r = ocall(uc.pg, uc.ad, uc.d, 0, uc.ar, (size_t)uc.n, &o), bad = 0;
 	if (r != EMU_CALL_RETURNED) { printf("  [%s] 원본 실행 실패 %d\n", ctx, r); return 1; }
 	bad += after_ocall(ctx);
+	park_stale[4] = (int16_t)ew(0x3EFD - 0x26 + 0x10);             /* F9:B177 의 10,SP */
 	f->run();
-	bad += u_bgnd(ctx) + l_cmp(ctx);
+	bad += u_bgnd(ctx) + l_cmp(ctx) + (p_after ? p_after(ctx) : 0);
 	if (us_far_n) { printf("  [%s] 목록 밖 %u\n", ctx, us_far_n); bad++; }
 	uint16_t od = (uint16_t)(o.a << 8 | o.b);
 	uint32_t ol = (uint32_t)o.x << 16 | od;

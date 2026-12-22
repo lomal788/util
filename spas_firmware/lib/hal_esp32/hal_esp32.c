@@ -34,7 +34,7 @@ static bool recovering;
 
 static adc_oneshot_unit_handle_t adc;
 static adc_cali_handle_t adc_cali;
-static const adc_channel_t ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL_ESP32_AIN_VOLT_CH };
+static const int ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL_ESP32_AIN_VOLT_CH, HAL_ESP32_AIN_PAS_LED_CH, HAL_ESP32_AIN_SPAS_LED_CH };
 static const gpio_num_t din_pin[HAL_IN_COUNT] = { HAL_ESP32_IN_PAS_SWITCH, HAL_ESP32_IN_SPAS_SWITCH, HAL_ESP32_IN_PJ7 };
 
 static uint8_t nv_mirror[HAL_NV_SIZE];
@@ -80,7 +80,7 @@ static bool io_init(void)
 	if (adc_oneshot_new_unit(&u, &adc) != ESP_OK) return false;
 	adc_oneshot_chan_cfg_t c = { .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12 };
 	for (int i = 0; i < HAL_AIN_COUNT; i++)
-		if (adc_oneshot_config_channel(adc, ain_ch[i], &c) != ESP_OK) return false;
+		if (ain_ch[i] >= 0 && adc_oneshot_config_channel(adc, (adc_channel_t)ain_ch[i], &c) != ESP_OK) return false;
 	adc_cali_curve_fitting_config_t k = { .unit_id = ADC_UNIT_1, .atten = ADC_ATTEN_DB_12, .bitwidth = ADC_BITWIDTH_12 };
 	if (adc_cali_create_scheme_curve_fitting(&k, &adc_cali) != ESP_OK) adc_cali = NULL;  /* 보정 없으면 원시값 환산 */
 
@@ -251,7 +251,7 @@ static void us_gpio_isr(void *arg)
 	if (us_on && us_edge_cb) us_edge_cb((uint8_t)(uintptr_t)arg, t);
 }
 
-void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt))
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt), uint16_t first)
 {
 	us_timer_cb = timer;
 	us_edge_cb = capture;
@@ -276,7 +276,8 @@ void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt
 	if (err == ESP_OK) err = gptimer_register_event_callbacks(us_tmr, &cb, NULL);
 	if (err == ESP_OK) err = gptimer_enable(us_tmr);
 	if (err == ESP_OK) err = gptimer_start(us_tmr);
-	if (err != ESP_OK) { ESP_LOGE(TAG, "us timer: %s", esp_err_to_name(err)); us_tmr = NULL; }
+	if (err != ESP_OK) { ESP_LOGE(TAG, "us timer: %s", esp_err_to_name(err)); us_tmr = NULL; return; }
+	hal_us_period(first);
 }
 
 void hal_us_period(uint16_t n)
@@ -322,7 +323,8 @@ void hal_us_capture(bool on)
 uint8_t hal_ain(hal_ain_ch ch)
 {
 	int raw, mv;
-	if (ch >= HAL_AIN_COUNT || !adc || adc_oneshot_read(adc, ain_ch[ch], &raw) != ESP_OK) return 0;
+	if (ch < HAL_AIN_COUNT && ain_ch[ch] < 0) return HAL_ESP32_AIN_NC_CODE;
+	if (ch >= HAL_AIN_COUNT || !adc || adc_oneshot_read(adc, (adc_channel_t)ain_ch[ch], &raw) != ESP_OK) return 0;
 	if (!adc_cali || adc_cali_raw_to_voltage(adc_cali, raw, &mv) != ESP_OK) mv = raw * 3100 / 4095;
 	uint32_t ecu_mv = (uint32_t)mv * HAL_ESP32_AIN_DIV_NUM / HAL_ESP32_AIN_DIV_DEN;
 	uint32_t code = ecu_mv * 255u / 5000u;

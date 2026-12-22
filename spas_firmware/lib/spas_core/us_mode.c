@@ -112,26 +112,17 @@ void us_want(uint8_t *a, uint8_t *b)
 
 void us_spec_read(void)
 {
-	for (uint8_t i = 0; i < 3; i++) {
-		sb(AT(0x15DA, i), us_cfg_a(i));
-		sb(AT(0x15DD, i), us_cfg_b(i));
-		sb(AT(0x15E8, i), us_cfg_c(i));
-		sb(AT(0x15E5, i), us_cfg_d(i));
-		sb(AT(0x15E2, i), us_cfg_e(i));
-		sb(AT(0x15C7, i), us_cfg_a((uint8_t)(i + 4u)));
-		sb(AT(0x15CA, i), us_cfg_b((uint8_t)(i + 4u)));
-		sb(AT(0x15D5, i), us_cfg_c((uint8_t)(i + 4u)));
-		sb(AT(0x15D2, i), us_cfg_d((uint8_t)(i + 4u)));
-		sb(AT(0x15CF, i), us_cfg_e((uint8_t)(i + 4u)));
-	}
-	for (uint8_t i = 0; i < 2; i++) {
-		sb(AT(0x15E0, i), us_cfg_f(i, 0));
-		sb(AT(0x15EB, i), us_cfg_f(i, 1));
-		sb(AT(0x15CD, i), us_cfg_f((uint8_t)(i + 2u), 0));
-		sb(AT(0x15D8, i), us_cfg_f((uint8_t)(i + 2u), 1));
-		sb(AT(0x15EF, i), us_cfg_g((uint8_t)(i + 2u)));
-		sb(AT(0x15ED, i), us_cfg_g(i));
-	}
+	static uint8_t (*const get[5])(uint8_t) = { us_cfg_a, us_cfg_b, us_cfg_c, us_cfg_d, us_cfg_e };
+	static const uint16_t to[2][5] = { { 0x15DA, 0x15DD, 0x15E8, 0x15E5, 0x15E2 }, { 0x15C7, 0x15CA, 0x15D5, 0x15D2, 0x15CF } };
+	for (uint8_t r = 0; r < 2; r++)               /* 읽는 차례도 원본대로: 사양이 준비되지 않으면 값마다 BGND 가 난다 */
+		for (uint8_t k = 0; k < 5; k++)
+			for (uint8_t i = 0; i < 3; i++) sb(AT(to[r][k], i), get[k]((uint8_t)(i + 4u * r)));
+	for (uint8_t i = 0; i < 2; i++) sb(AT(0x15E0, i), us_cfg_f(i, 0));
+	for (uint8_t i = 0; i < 2; i++) sb(AT(0x15EB, i), us_cfg_f(i, 1));
+	for (uint8_t i = 0; i < 2; i++) sb(AT(0x15CD, i), us_cfg_f((uint8_t)(i + 2u), 0));
+	for (uint8_t i = 0; i < 2; i++) sb(AT(0x15D8, i), us_cfg_f((uint8_t)(i + 2u), 1));
+	for (uint8_t i = 0; i < 2; i++) sb(AT(0x15EF, i), us_cfg_g((uint8_t)(i + 2u)));
+	for (uint8_t i = 0; i < 2; i++) sb(AT(0x15ED, i), us_cfg_g(i));
 	sb(0x15C5, cfg_9779() ? nv(0x32D) : 0);      /* E0:BFAC */
 }
 

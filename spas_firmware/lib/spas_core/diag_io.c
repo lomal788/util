@@ -3,11 +3,11 @@
 
 #include "diag_mem.h"
 #include "diag_svc.h"
-#include "mod_ram.h"
+#include "park_mem.h"
 #include "spas_ext.h"
 
 #define IO_ST 0x11AAu        /* 출력 시험: 0 꺼짐, 1 켬, 2 끔 */
-#define T390  mod_ram.r1332  /* [1332] 표시, [1333] 단계 */
+#define T390  park_ram.test  /* [1332] 표시, [1333] 단계 */
 
 void diag_io_set(uint8_t on)
 {

@@ -74,8 +74,9 @@ typedef enum {
 	HAL_US_EDGE_BOTH,
 } hal_us_edge_t;
 
-/* 콜백을 정하고 구동 출력을 모두 끈다. 도는 중에 다시 부를 수 있고(DTC 지우기 뒤 다시 초기화), 그때 켜져 있던 캡처는 원본처럼 그대로 둔다. 콜백은 서로, 또 자기 자신과 겹쳐 불리지 않는다 (원본: 인터럽트 우선순위) */
-void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt));
+/* 콜백을 정하고 구동 출력을 모두 끈다. 도는 중에 다시 부를 수 있고(DTC 지우기 뒤 다시 초기화), 그때 켜져 있던 캡처는 원본처럼 그대로 둔다. 콜백은 서로, 또 자기 자신과 겹쳐 불리지 않는다 (원본: 인터럽트 우선순위)
+ * 타이머가 서 있을 때만 first × 4 µs 뒤에 timer 를 처음 부르게 한다. 이미 돌고 있으면 정해진 다음 시각을 바꾸지 않는다: 원본 F9:9333 은 주기 레지스터만 쓰고 계수기는 0 으로 하지 않는다 */
+void hal_us_start(void (*timer)(void), void (*capture)(uint8_t ch, uint16_t tcnt), uint16_t first);
 void hal_us_period(uint16_t n); /* 지금부터 n × 4 µs 뒤에 timer 를 한 번 부른다 (원본 PWM 3 주기 + 계수기 0) */
 void hal_us_drive(uint16_t out);/* 구동 출력: b0–7 원본 PORTA, b8–15 원본 PTS. 1 = 켬 */
 void hal_us_sense(uint8_t v);   /* 원본 PORTB·DDRB 에 쓰는 값: 0 인 비트가 듣는 선 (6F = 측면 두 선까지 듣기) */
@@ -93,6 +94,8 @@ void hal_us_edge(uint8_t ch, hal_us_edge_t m);   /* 채널의 에지 종류 바�
 typedef enum {
 	HAL_AIN_POWER = 0,          /* 원본 PAD00(AN0). 전원 상태 [34FB]. 0 이면 센서·스위치 입력을 끈다 */
 	HAL_AIN_VOLT,               /* 원본 PAD02(AN2). 전압 상태 [34FA] */
+	HAL_AIN_PAS_LED,            /* 원본 AN6 [2E30]. PAS 표시등 전류. 켜져 있을 때 28h 보다 작으면 끊김 */
+	HAL_AIN_SPAS_LED,           /* 원본 AN8 [2E2E]. SPAS 표시등 전류 */
 	HAL_AIN_COUNT
 } hal_ain_ch;
 
@@ -115,7 +118,8 @@ bool hal_din(hal_input in);
 /* ------------------------------------------------------------ 디지털 출력 (종류 미정) */
 
 typedef enum {
-	HAL_OUT_SWITCH_LED = 0,     /* 스위치 표시등 (자리값) */
+	HAL_OUT_PAS_LED = 0,        /* 원본 PTP b7. PAS 스위치 표시등, 1 = 켬 */
+	HAL_OUT_SPAS_LED,           /* 원본 PTP b6. SPAS 스위치 표시등 */
 	HAL_OUT_POWER_HOLD,         /* 전원 유지 (자리값) */
 	HAL_OUT_TICK,               /* 원본 PE2: 스케줄러 틱(5 ms)마다 뒤집힌다. 바깥 감시 회로용으로 보이나 용도 미확인 */
 	HAL_OUT_COUNT

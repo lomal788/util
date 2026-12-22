@@ -305,11 +305,11 @@ void can_net_tx390(void)
 {
 	uint8_t *b = CAN_BUF(0x36D4);
 	b[4] = N.cnt390;
-	b[0] = (uint8_t)((b[0] & 0xF0) | (up_390_state() & 0x0F));
-	uint16_t s = up_390_steer();
+	b[0] = (uint8_t)((b[0] & 0xF0) | (f9_a69f() & 0x0F));
+	uint16_t s = f9_a6e5();
 	b[1] = (uint8_t)s;
 	b[2] = (uint8_t)(s >> 8);
-	b[0] = (uint8_t)((b[0] & ~0x30) | ((uint8_t)(up_390_mode() << 4) & 0x30));
+	b[0] = (uint8_t)((b[0] & ~0x30) | ((uint8_t)(f9_a68f() << 4) & 0x30));
 	b[7] = can_sum(b, 8);
 	if (can_drv_tx_request(TX_390) == 1) {
 		if (N.cnt390 < 0xFF) N.cnt390++;
@@ -382,7 +382,7 @@ void can_net_9f1c(uint8_t b0, uint8_t t)
 	} else if (N.hmi_116c == 1 && N.hmi_116d == 0) {
 		*CAN_BUF(0x368B) = 0;
 		N.b1_505 &= 0x01;
-		up_8236();
+		sw_8236();
 	} else {
 		*CAN_BUF(0x368B) = b0;
 	}
@@ -425,14 +425,14 @@ void can_net_slot7(void)
 		if (dem_bfd5() == 1) N.bfd5_done = 1;
 		ff_seq_init();           /* F4:A1CB */
 	}
-	up_9b4e();
+	wheel_stuck_step();
 }
 
 void can_net_slot8(void)
 {
 	can_net_a4b5();
-	up_choices_poll();
-	up_hmi();
+	code_step();
+	hmi_send();
 	can_drv_tx_request(TX_505);   /* F4:A623 */
 	if (cfg_92d4() != 1) return;
 	if (cfg_9775() == 0) {

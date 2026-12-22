@@ -28,6 +28,7 @@
 #include "hal_pc.h"
 #include "nv.h"
 #include "nv_mem.h"
+#include "park.h"
 #include "spas_ext.h"
 #include "spas_ext_stub.h"
 
@@ -109,15 +110,14 @@ static int ram_diff(const char *ctx)
 #define DIAG_ASSERT 0x7D9C1Fu   /* F6:9C1F 확인 실패: B = 코드, 스택 = 줄. C 는 spas_hang_info(F6:9C23, 코드 << 16 | 줄) */
 
 static int is_park(uint32_t fn) { return fn >= EXT_E2_8E99 && fn <= 0x788EF6u && (fn - EXT_E2_8E99) % 0x1Fu == 0; }
-static int is_b_arg(uint32_t fn) { return fn == EXT_F3_8CD1 || fn == EXT_F3_8B61 || fn == EXT_F3_8BD5 || fn == EXT_F3_8BF5; }
+static int is_b_arg(uint32_t fn) { return fn == EXT_F3_8CD1 || fn == EXT_F3_8B61 || fn == EXT_F3_8BD5 || fn == EXT_F3_8BF5 || fn == EXT_E2_8619 || fn == EXT_E7_BD61; }
 
 static const uint32_t stub_fns[] = {
 	EXT_F4_AC9B, DIAG_ASSERT,
 	EXT_F5_BF3C, EXT_F3_8CD1, EXT_F3_8CF5, EXT_F3_8D5E,   /* 진단이 부르는 다른 모듈 */
-	0x7C482E, EXT_F7_B8B2, 0x7C5587,   /* 주차 F1 */
-	EXT_F9_B09B, EXT_F3_8B61, EXT_F3_8B7A, EXT_F3_8B88, EXT_F3_8B8F, EXT_F3_8BD5, EXT_F3_8BEE, EXT_F3_8BF5, EXT_F3_8E65, EXT_F3_8E76,   /* 표시등·소리 구동 */
-	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_9B4E, EXT_F8_8236,
-	EXT_F9_911E, EXT_F8_84AB,
+	EXT_F8_B8C1, EXT_E2_85DD, EXT_E2_87A3, EXT_E2_87AE, EXT_E2_8619, EXT_F5_9F0B, EXT_F5_9FB4, EXT_F5_A059, EXT_F4_9319, EXT_E7_BD61, EXT_F9_95D4,   /* 주차가 부르는 탐지·조향 */
+	EXT_F3_8B61, EXT_F3_8B7A, EXT_F3_8B88, EXT_F3_8B8F, EXT_F3_8BD5, EXT_F3_8BEE, EXT_F3_8BF5, EXT_F3_8E65, EXT_F3_8E76,   /* 소리 구동 */
+	EXT_F9_911E,
 	0x788E99, 0x788EB8, 0x788ED7, 0x788EF6,   /* 주차 공간 판정이 받는 에코 */
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
 };
@@ -134,6 +134,7 @@ static void stubs_reset(void)
 {
 	memset(stub_ret, 0, sizeof stub_ret);
 	ext_stub_reset();
+	ext_ready_ram = 1;                        /* 옮기지 않은 모듈의 준비 표시는 원본에서 받은 RAM 대로 */
 }
 
 typedef struct { uint32_t fn, a, b; } call;
@@ -266,6 +267,15 @@ static int after_ocall(const char *ctx)
 				ext_stub_tcnt_push((uint16_t)(m[i].value << 8));
 			}
 			continue;
+		}
+		if (!m[i].write) {                                          /* 넣지 않은 지역 변수를 읽은 값 (park.h) */
+			int16_t w = i + 1 < n ? (int16_t)(m[i].value << 8 | m[i + 1].value) : 0;
+			if (m[i].pc == 0x7C4C12) park_stale[0] = m[i].value;
+			else if (i + 1 < n && m[i + 1].pc == m[i].pc && m[i + 1].addr == m[i].addr + 1) {
+				if (m[i].pc == 0x7C58CC) park_stale[2] = w;
+				if (m[i].pc == 0x7C58CF) park_stale[1] = w;
+				if (m[i].pc == 0x7C58D9) park_stale[3] = w;
+			}
 		}
 		if (m[i].write && i + 1 < n && m[i + 1].pc == m[i].pc) {     /* 첫 명령 PSHD 의 두 바이트 */
 			cov_nvr += m[i].pc == 0x7DBE1E;
@@ -755,9 +765,9 @@ static void test_slot7(void)
 	saved_cfg[0] = emu_read_global(e, G(0x136A));
 	for (int k = 0; k < 600; k++) {
 		stubs_reset();
-		set_ret(EXT_F9_A69F, (uint16_t)(rnd() & 0xFF));
-		set_ret(EXT_F9_A6E5, (uint16_t)rnd());
-		set_ret(EXT_F9_A68F, (uint16_t)(rnd() & 0xFF));
+		for (uint16_t a = 0x1332; a <= 0x1335; a++) emu_write_global(e, G(a), (uint8_t)(a == 0x1333 ? rnd() % 11 : rnd()));      /* 390 에 싣는 상태·각도 */
+		emu_write_global(e, G(0x35AD), (uint8_t)(rnd() % 8));
+		emu_write_global(e, G(0xBB48), (uint8_t)rnd()); emu_write_global(e, G(0xBB49), (uint8_t)rnd());
 		emu_write_global(e, G(0x2119), (uint8_t)(rnd() % 3));   /* F0:BFD5 가 읽는다 */
 		uint8_t a294 = (k % 3 == 0) ? (uint8_t)(1 + rnd() % 3) : 0;
 		emu_write_global(e, G(0x136A), k % 6 != 1);              /* E0:A294 = [136A] ? NV+227 : 0 */
@@ -2100,7 +2110,9 @@ static uint8_t *load(const char *path, size_t n)
 #include "pas_cases.inc"
 #include "sched_cases.inc"
 #include "us_run.inc"
+#include "sm_cases.inc"
 #include "pas_run.inc"
+#include "sm_run.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2187,6 +2199,32 @@ int main(void)
 	RUN_IF(test_us_run_spec);
 	RUN_IF(test_us_run_own);
 	RUN_IF(test_pas_tables);
+	RUN_IF(test_sm_fn_input);
+	RUN_IF(test_sm_fn_small);
+	RUN_IF(test_sm_fn_deny);
+	RUN_IF(test_sm_fn_mode);
+	RUN_IF(test_sm_fn_act);
+	RUN_IF(test_sm_fn_link);
+	RUN_IF(test_sm_fn_out);
+	RUN_IF(test_sm_run_basic);
+	RUN_IF(test_sm_run_press);
+	RUN_IF(test_sm_run_mix1);
+	RUN_IF(test_sm_run_mix2);
+	RUN_IF(test_sm_run_mix3);
+	RUN_IF(test_sm_run_speed);
+	RUN_IF(test_sm_run_lost);
+	RUN_IF(test_sm_run_wrong);
+	RUN_IF(test_sm_run_steer1);
+	RUN_IF(test_sm_run_steer2);
+	RUN_IF(test_sm_run_steer3);
+	RUN_IF(test_sm_run_rest);
+	RUN_IF(test_sm_run_fault);
+	RUN_IF(test_sm_run_fault_on);
+	RUN_IF(test_sm_run_sets1);
+	RUN_IF(test_sm_run_sets2);
+	RUN_IF(test_sm_run_spec);
+	RUN_IF(test_sm_run_diag);
+	RUN_IF(test_sm_run_search);
 	RUN_IF(test_pas_fn_power);
 	RUN_IF(test_pas_fn_req);
 	RUN_IF(test_pas_fn_mode);

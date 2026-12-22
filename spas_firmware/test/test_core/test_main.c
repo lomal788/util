@@ -88,7 +88,7 @@ static void test_us_multi_echo(void)
 	hal_pc_us_timer();                                      /* hal_us_start 전에는 아무 일도 없다 */
 	hal_pc_us_log(&n);
 	TEST_ASSERT_EQUAL_UINT32(0, n);
-	hal_us_start(us_on_timer, us_on_edge);
+	hal_us_start(us_on_timer, us_on_edge, 0x1400);
 	hal_us_drive(0x8001);
 	hal_pc_us_timer();
 	hal_pc_us_edge(7, 0x1234);
@@ -97,10 +97,16 @@ static void test_us_multi_echo(void)
 	const hal_pc_us_op *o = hal_pc_us_log(&n);
 	TEST_ASSERT_EQUAL_UINT32(4, n);
 	TEST_ASSERT_EQUAL_INT(HAL_PC_US_START, o[0].kind);
+	TEST_ASSERT_EQUAL_HEX16(0x1400, o[0].a);
+	TEST_ASSERT_EQUAL_UINT16(1, o[0].b);                    /* 서 있던 타이머를 건다 */
 	TEST_ASSERT_EQUAL_HEX16(0x8001, o[1].a);
 	TEST_ASSERT_EQUAL_HEX16(0x1400, o[2].a);
 	TEST_ASSERT_EQUAL_INT(HAL_PC_US_EDGE, o[3].kind);
 	TEST_ASSERT_EQUAL_UINT16(HAL_US_EDGE_BOTH, o[3].b);
+	hal_us_start(us_on_timer, us_on_edge, 0x1400);          /* 도는 중에 다시: 다음 시각을 바꾸지 않는다 */
+	o = hal_pc_us_log(&n);
+	TEST_ASSERT_EQUAL_UINT32(5, n);
+	TEST_ASSERT_EQUAL_UINT16(0, o[4].b);
 	TEST_ASSERT_EQUAL_HEX16(0xFFFF, hal_us_lines());
 	hal_pc_us_lines_set(0xFFFE);
 	TEST_ASSERT_EQUAL_HEX16(0xFFFE, hal_us_lines());
