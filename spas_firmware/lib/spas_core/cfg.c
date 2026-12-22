@@ -500,6 +500,88 @@ uint8_t cfg_8347(void) { return R(0x1378); }
 uint8_t cfg_834b(void) { return R(0x1379); }
 uint8_t cfg_98d4(void) { return R(0x1364); }
 void cfg_9956(uint8_t v) { R(0x1364) = v; }
+uint8_t cfg_row(void) { return R(0x1363); }
+void cfg_942a(uint8_t v) { R(0x137F) = v; }
+
+uint8_t cfg_row_put(uint8_t w, uint8_t o, uint8_t v)
+{
+	if (R(0x136A) == 0) BG(o ? 0x783075u : 0x782FFBu);
+	if (v == 0 || v > 9) { BG(o ? 0x7830E2u : 0x783068u); return 1; }
+	uint8_t i = R(0x1363);
+	if (i < 4) return nv_write(&v, (uint16_t)(NVA(0x213) + 5u * i + 2u * w + o), 1);
+	nw8((uint16_t)(NVA(0x332) + 2u * w + o), v);      /* 원본도 영상만 바꾼다: D-Flash 에는 남지 않는다 */
+	return 1;
+}
+
+uint8_t cfg_row_used(uint8_t i)
+{
+	if (i >= 8) BG(0x781747u);
+	return i == 1 || i == 2 || (i >= 4 && i <= 6);
+}
+
+uint16_t cfg_row_addr(uint8_t i, uint8_t d, uint8_t e)
+{
+	static const uint16_t a[7] = { 0x234, 0x244, 0x254, 0x254, 0x274, 0x284, 0x294 };
+	return (uint16_t)((i == 4 && e ? 0x264u : a[i]) + 8u * d);
+}
+
+static void code_take(const uint8_t c[3], const uint8_t o[13])
+{
+	memcpy(&R(0x136F), o, 13);
+	memcpy(&R(0x137C), c, 3);
+}
+
+uint8_t cfg_code_now(uint8_t out[3])
+{
+	uint8_t o[13];
+	if (R(0x1369) != 0 || R(0x136D) != 0 || R(0x136E) != 0) { memcpy(out, &R(0x137C), 3); return 0; }
+	switch (vote(out)) {
+	case 0:
+		return 1;
+	case 2:
+	case 3:
+	case 4:                                /* 한 사본이 다르다: 셋을 다시 쓰게 한다 (E0:89C7) */
+		if (!parse(out, o)) break;
+		code_take(out, o);
+		R(0x136E) = 1;
+		report(0);
+		return 0;
+	case 5:
+		if (!parse(out, o)) break;
+		memcpy(&R(0x136F), o, 13);
+		report(0);
+		return 0;
+	default:
+		break;
+	}
+	report(1);
+	return 2;
+}
+
+void cfg_code_change(const uint8_t c[3], uint8_t *st)
+{
+	uint8_t o[13], idle = R(0x136D) == 0 && R(0x136E) == 0 && R(0x136C) == 0 && ST == 9;
+	switch (*st) {
+	case 0:
+	case 1:
+	case 2:
+		if (!parse(c, o)) { *st = 1; return; }
+		if (!idle) { *st = 2; return; }
+		code_take(c, o);
+		R(0x136D) = 1;
+		*st = 3;
+		return;
+	case 3:
+		if (idle) *st = 4;
+		return;
+	case 4:
+		return;
+	default:
+		BG(0x7817A4u);
+		*st = 4;
+		return;
+	}
+}
 uint8_t cfg_a294(void) { return R(0x136A) != 0 ? n8(NVA(0x227)) : 0; }
 uint8_t cfg_8473(void) { return cfg_8347() != 1; }
 uint8_t boot_req_80cf(void) { return nv_req_backup(); }

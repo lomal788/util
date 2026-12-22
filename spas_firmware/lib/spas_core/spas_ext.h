@@ -13,6 +13,7 @@
 #include "cfg.h"        /* E0·E7·E3 사양 값 */
 #include "dem.h"        /* F0 진단 이벤트 */
 #include "diag_dtc.h"   /* F6 14·17·18, F4:A152 정지 화면, F1 운전 주기 */
+#include "diag_id.h"    /* F9·F7·F6 1A·21·3B, F9:A697 */
 #include "nv.h"         /* F6 비휘발 저장 */
 
 /* ---- 켤 때·사양을 다시 읽을 때의 다른 모듈 */
@@ -24,22 +25,13 @@ void f5_b290(void);                           /* F5:B290  앱 초기화: 전원�
 uint16_t spas_tcnt(void);
 
 /* ---- 진단 서비스 안쪽 (아직 옮기지 않음). 처리기는 D = 2CF3(인자 구조체) 로 불린다 */
-void diag_h_1a(uint16_t arg);                 /* F9:85B5  readEcuIdentification */
-void diag_h_21(uint16_t arg);                 /* F7:B74D  readDataByLocalId */
 void diag_h_27(uint16_t arg);                 /* F6:A08A  securityAccess */
 void diag_h_30(uint16_t arg);                 /* F6:A1B8  ioControlByLocalId */
-void diag_h_3b(uint16_t arg);                 /* F6:8894  writeDataByLocalId */
 uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n); /* F5:BF3C  응답 이어 붙이기(이 펌웨어에서는 닿지 않음) */
 void diag_io_stop(void);                      /* F6:9BF2  [11AA]=0, F3:8D5E */
 void diag_sec_reset(void);                    /* F6:9B50  [11B0] &= ~22h, [11B1]=2 */
-void up_a697(uint8_t b);                      /* F9:A697 */
 void e1_82de(uint8_t b);                      /* E1:82DE */
 void e1_82fa(uint8_t b);                      /* E1:82FA */
-void diag_job_8506(void);                     /* F6:8506  3B 뒤처리 ([11A3]) */
-void diag_job_829c(void);                     /* F6:829C  [11A4] */
-void diag_job_87e6(void);                     /* F6:87E6  [11A5] */
-void diag_job_8433(void);                     /* F6:8433  [11A6] */
-void diag_job_8349(void);                     /* F6:8349  [11A7] */
 
 /* ---- 통신 (F9) 빈 함수 자리 */
 uint8_t comm_rx_accept(void);                 /* F9:911B  원본은 늘 1 */

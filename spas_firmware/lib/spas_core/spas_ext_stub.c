@@ -75,11 +75,8 @@ uint16_t spas_tcnt(void)
 	return (uint16_t)(hal_time_us() / 2u);
 }
 
-void diag_h_1a(uint16_t arg) { rec(EXT_F9_85B5, arg, 0); }
-void diag_h_21(uint16_t arg) { rec(EXT_F7_B74D, arg, 0); }
 void diag_h_27(uint16_t arg) { rec(EXT_F6_A08A, arg, 0); }
 void diag_h_30(uint16_t arg) { rec(EXT_F6_A1B8, arg, 0); }
-void diag_h_3b(uint16_t arg) { rec(EXT_F6_8894, arg, 0); }
 uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
 {
 	rec(EXT_F5_BF3C, ch, (uint32_t)dst << 8 | n);
@@ -88,14 +85,8 @@ uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
 }
 void diag_io_stop(void) { rec(EXT_F6_9BF2, 0, 0); }
 void diag_sec_reset(void) { rec(EXT_F6_9B50, 0, 0); }
-void up_a697(uint8_t b) { rec(EXT_F9_A697, b, 0); }
 void e1_82de(uint8_t b) { rec(EXT_E1_82DE, b, 0); }
 void e1_82fa(uint8_t b) { rec(EXT_E1_82FA, b, 0); }
-void diag_job_8506(void) { rec(EXT_F6_8506, 0, 0); }
-void diag_job_829c(void) { rec(EXT_F6_829C, 0, 0); }
-void diag_job_87e6(void) { rec(EXT_F6_87E6, 0, 0); }
-void diag_job_8433(void) { rec(EXT_F6_8433, 0, 0); }
-void diag_job_8349(void) { rec(EXT_F6_8349, 0, 0); }
 
 uint8_t comm_rx_accept(void) { return (uint8_t)ret(EXT_F9_911B, 0); }
 void comm_rx_unknown(void) { rec(EXT_F9_911A, 0, 0); }

@@ -33,7 +33,7 @@
 static emu_t *e;
 static uint8_t *pf, *df;
 
-#define G(a) (0x0FC000u + (uint32_t)(a))     /* 로컬 RAM 1000–3FFF → 글로벌 */
+#define G(a) ((uint32_t)(a) + ((uint32_t)(a) >= 0x8000u ? 0x0F0000u : 0x0FC000u))   /* 로컬 RAM 1000–3FFF, 글로벌 RAM 0F:8000–BFFF */
 #define SCRATCH 0x3E00u                       /* getter 출력 자리 */
 
 static uint32_t rng = 0x5EED1234u;
@@ -92,16 +92,14 @@ static int ram_diff(const char *ctx)
 
 static int is_diag_h(uint32_t fn)
 {
-	return fn == EXT_F9_85B5 || fn == EXT_F7_B74D ||
-	       fn == EXT_F6_A08A || fn == EXT_F6_A1B8 || fn == EXT_F6_8894;
+	return fn == EXT_F6_A08A || fn == EXT_F6_A1B8;
 }
-static int is_b_arg(uint32_t fn) { return fn == EXT_F9_A697 || fn == EXT_E1_82DE || fn == EXT_E1_82FA; }
+static int is_b_arg(uint32_t fn) { return fn == EXT_E1_82DE || fn == EXT_E1_82FA; }
 
 static const uint32_t stub_fns[] = {
 	EXT_F4_AC9B, DIAG_ASSERT,
-	EXT_F9_85B5, EXT_F7_B74D, EXT_F6_A08A, EXT_F6_A1B8, EXT_F6_8894,   /* 진단 처리기 안쪽 */
-	EXT_F5_BF3C, EXT_F6_9BF2, EXT_F6_9B50, EXT_F9_A697, EXT_E1_82DE, EXT_E1_82FA,
-	EXT_F6_8506, EXT_F6_829C, EXT_F6_87E6, EXT_F6_8433, EXT_F6_8349,
+	EXT_F6_A08A, EXT_F6_A1B8,   /* 진단 처리기 안쪽 */
+	EXT_F5_BF3C, EXT_F6_9BF2, EXT_F6_9B50, EXT_E1_82DE, EXT_E1_82FA,
 	EXT_F9_A69F, EXT_F9_A6E5, EXT_F9_A68F, EXT_F4_9BC7, EXT_F4_9F70, EXT_F4_9B4E, EXT_F8_8236,
 	EXT_F9_911E, EXT_F8_84AB,
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
@@ -255,7 +253,10 @@ static int after_ocall(const char *ctx)
 		if (m[i].write && m[i].addr >= 0x0F0000u + NV_G_LO && m[i].addr < 0x0F0000u + NV_G_HI) nv_g_touched = 1;
 		if (m[i].write && m[i].addr >= 0x0F8000u && m[i].addr < G(0x1000) &&
 		    (m[i].addr < 0x0F0000u + NV_G_LO || m[i].addr >= 0x0F0000u + NV_G_HI)) {
-			if (stray++ < 4) printf("  [%s] 글로벌 RAM 밖 쓰기 %06X (PC %06X)\n", ctx, m[i].addr, m[i].pc);
+			int known = 0;
+			for (unsigned k = 0; k < can_ram_map_n; k++)
+				if (m[i].addr >= G(can_ram_map[k].addr) && m[i].addr < G(can_ram_map[k].addr) + can_ram_map[k].size) known = 1;
+			if (!known && stray++ < 4) printf("  [%s] 글로벌 RAM 밖 쓰기 %06X (PC %06X)\n", ctx, m[i].addr, m[i].pc);
 		}
 		if (!m[i].write || m[i].addr < G(0x1000) || m[i].addr > G(0x3FFF)) continue;
 		uint16_t a = (uint16_t)(m[i].addr - 0x0FC000u);
@@ -580,7 +581,15 @@ static int bgnd_diff(const char *ctx)
 	const ext_call *x = ext_stub_log(&n);
 	uint32_t c = 0;
 	for (size_t i = 0; i < n; i++) if (x[i].fn == EXT_BGND) c++;
-	if (o != c) { printf("  [%s] BGND 원본 %u, C %u\n", ctx, o, c); return 1; }
+	if (o != c) {
+		size_t en;
+		uint32_t t2;
+		const emu_bgnd_event *ev = emu_bgnd_log(e, &en, &t2);
+		printf("  [%s] BGND 원본 %u (끝 %06X), C %u:", ctx, o, o && en ? (unsigned)ev[en - 1].pc : 0, c);
+		for (size_t i = 0; i < n; i++) if (x[i].fn == EXT_BGND) printf(" %06X", (unsigned)x[i].a);
+		printf("\n");
+		return 1;
+	}
 	return 0;
 }
 
@@ -1066,10 +1075,10 @@ static void test_diag_tables(void)
 	for (unsigned i = 0; i < sizeof diag_rom; i++) TEST_ASSERT_EQUAL_HEX8(fd((uint16_t)(DIAG_ROM_BASE + i))[0], diag_rom[i]);
 	for (int i = 0; i < 25; i++) TEST_ASSERT_EQUAL_HEX32(fdp((uint16_t)(0x71EB + 10 * i)), diag_handler_orig[i]);
 	for (int i = 0; i < 3; i++) TEST_ASSERT_EQUAL_HEX32(fdp((uint16_t)(0x71D9 + 4 * i)), diag_callback_orig[i]);
-	/* 대역으로 둔 처리기는 대역 주소와 같은 원본 함수여야 한다 */
+	/* 1A 21 3B 와 대역으로 둔 처리기의 원본 주소 */
 	static const struct { int i; diag_handler h; uint32_t g; } st[] = {
-		{ 9, diag_h_1a, EXT_F9_85B5 },
-		{ 11, diag_h_21, EXT_F7_B74D }, { 13, diag_h_27, EXT_F6_A08A }, { 18, diag_h_30, EXT_F6_A1B8 }, { 23, diag_h_3b, EXT_F6_8894 },
+		{ 9, diag_h_1a, 0x7E45B5 }, { 11, diag_h_21, 0x7DF74D }, { 23, diag_h_3b, 0x7D8894 },
+		{ 13, diag_h_27, EXT_F6_A08A }, { 18, diag_h_30, EXT_F6_A1B8 },
 	};
 	for (unsigned k = 0; k < sizeof st / sizeof st[0]; k++) {
 		TEST_ASSERT_TRUE(diag_handlers[st[k].i] == st[k].h);
@@ -1079,15 +1088,15 @@ static void test_diag_tables(void)
 
 #define DS_LO 0x1000u
 #define DS_HI NV_IMG_HI
-typedef struct { uint8_t ram[DS_HI - DS_LO]; uint8_t reg[0x40]; uint8_t g[NV_G_HI - NV_G_LO]; uint8_t dfl[HAL_NV_SIZE]; } dsnap;
+typedef struct { uint8_t ram[DS_HI - DS_LO]; uint8_t reg[0x40]; uint8_t g[0x2000]; uint8_t dfl[HAL_NV_SIZE]; } dsnap;
 static void nv_load(void);
 static int nv_diff(const char *ctx, int full);
-static void snap_save(dsnap *s) { emu_read_block(e, G(DS_LO), s->ram, sizeof s->ram); emu_read_block(e, 0x140, s->reg, sizeof s->reg); emu_read_block(e, 0x0F0000u + NV_G_LO, s->g, sizeof s->g); emu_read_block(e, 0x100000u, s->dfl, sizeof s->dfl); }
+static void snap_save(dsnap *s) { emu_read_block(e, G(DS_LO), s->ram, sizeof s->ram); emu_read_block(e, 0x140, s->reg, sizeof s->reg); emu_read_block(e, 0x0FA000u, s->g, sizeof s->g); emu_read_block(e, 0x100000u, s->dfl, sizeof s->dfl); }
 static void snap_load(const dsnap *s)
 {
 	emu_write_block(e, G(DS_LO), s->ram, sizeof s->ram);
 	emu_write_block(e, 0x140, s->reg, sizeof s->reg);
-	emu_write_block(e, 0x0F0000u + NV_G_LO, s->g, sizeof s->g);
+	emu_write_block(e, 0x0FA000u, s->g, sizeof s->g);
 	emu_write_block(e, 0x100000u, s->dfl, sizeof s->dfl);
 	nv_load();
 	drain_tx();
@@ -1109,6 +1118,7 @@ static void dprep(void)
 
 typedef struct { uint8_t page; uint16_t addr; uint16_t d; } ostep;
 
+static void hole_fill(void);       /* id_cases.inc */
 /* 원본 함수들을 차례로 부르고(제자리 루프면 거기서 멈춤) 같은 일을 하는 C 함수를 부른 뒤 비교한다 */
 static int dop(const char *ctx, const ostep *os, int nos, void (*cfn)(void), int *hung)
 {
@@ -1129,6 +1139,7 @@ static int dop(const char *ctx, const ostep *os, int nos, void (*cfn)(void), int
 			bad++;
 		}
 	}
+	hole_fill();
 	jmp_buf jb;
 	volatile int ch = 0;
 	ext_stub_hang_escape(&jb);
@@ -1487,9 +1498,9 @@ static void test_diag(void)
 		{ { 0x32, 0x00, 0x00 } }, { { 0x3F, 0x00, 0x00 } }, { { 0x30, 0x08, 0xF0 } }, { { 0x30, 0x08, 0xFA } },
 	};
 	static const uint16_t lr[] = { 7, 8, 9, 20, 62, 63, 70, 200, 254 };
-	static const uint8_t r2101[] = { 0x21, 0x01 }, r1a87[] = { 0x1A, 0x87 }, r3b01[] = { 0x3B, 0x01, 0x00 }, r1700[] = { 0x17, 0xFF, 0x00 };
-	const uint8_t *lreq[] = { r2101, r1a87, r3b01, r1700 };
-	static const uint16_t lreqn[] = { 2, 2, 3, 3 };
+	static const uint8_t r2701[] = { 0x27, 0x01 }, r2702[] = { 0x27, 0x02, 0x12, 0x34 }, r3001[] = { 0x30, 0x01, 0x00 }, r1700[] = { 0x17, 0xFF, 0x00 };
+	const uint8_t *lreq[] = { r2701, r2702, r3001, r1700 };
+	static const uint16_t lreqn[] = { 2, 4, 3, 3 };
 	int n_lr = 0, l0 = d_long;
 	for (int si = 0; si < 3; si++)
 		for (unsigned q = 0; q < 4; q++)
@@ -1531,7 +1542,7 @@ static void test_diag(void)
 		for (int k = 0; k < 4; k++) {
 			dcase_init(&c, "", 0x7B1, 120);
 			snprintf(c.name, sizeof c.name, "%s 응답 중 끼어들기 %d", sname[si], k);
-			c.req[0] = r2101; c.n[0] = 2; c.nreq = 1; c.long_rsp = 100;
+			c.req[0] = r2701; c.n[0] = 2; c.nreq = 1; c.long_rsp = 100;
 			static const rawf in[4] = { { 4, 0x7B1, { 0x02, 0x3E, 0x00 } }, { 5, 0x7DF, { 0x02, 0x3E, 0x00 } },
 			                            { 5, 0x7B1, { 0x10, 0x0A, 0x3B, 1, 2, 3, 4, 5 } }, { 6, 0x7B1, { 0x30, 0x08, 0x14 } } };
 			c.raw[0] = in[k]; c.nraw = 1;
@@ -2046,6 +2057,7 @@ static uint8_t *load(const char *path, size_t n)
 }
 
 #include "nv_cases.inc"
+#include "id_cases.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2092,6 +2104,16 @@ int main(void)
 	RUN_IF(test_dtc_funcs);
 	RUN_IF(test_dtc_diag);
 	RUN_IF(test_dtc_reset);
+	RUN_IF(test_id_tables);
+	RUN_IF(test_id_read);
+	RUN_IF(test_id_scan3b);
+	RUN_IF(test_id_write1);
+	RUN_IF(test_id_write2);
+	RUN_IF(test_id_write3);
+	RUN_IF(test_id_jobs);
+	RUN_IF(test_id_funcs);
+	RUN_IF(test_id_e1);
+	RUN_IF(test_id_reset);
 	RUN_IF(test_tx_timing);
 	RUN_IF(test_bus_off_scenario);
 	int rc = UNITY_END();

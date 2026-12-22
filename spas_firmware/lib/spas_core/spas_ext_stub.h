@@ -6,22 +6,13 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define EXT_F9_85B5 0x7E45B5u
-#define EXT_F7_B74D 0x7DF74Du
 #define EXT_F6_A08A 0x7DA08Au
 #define EXT_F6_A1B8 0x7DA1B8u
-#define EXT_F6_8894 0x7D8894u
 #define EXT_F5_BF3C 0x7D7F3Cu   /* a = 채널, b = 대상 << 8 | 길이 */
 #define EXT_F6_9BF2 0x7D9BF2u
 #define EXT_F6_9B50 0x7D9B50u
-#define EXT_F9_A697 0x7E6697u   /* a = B */
 #define EXT_E1_82DE 0x7842DEu   /* a = B */
 #define EXT_E1_82FA 0x7842FAu   /* a = B */
-#define EXT_F6_8506 0x7D8506u
-#define EXT_F6_829C 0x7D829Cu
-#define EXT_F6_87E6 0x7D87E6u
-#define EXT_F6_8433 0x7D8433u
-#define EXT_F6_8349 0x7D8349u
 #define EXT_F4_AC9B 0x7D2C9Bu   /* spas_hang: a = 멈춘 주소, b = info */
 #define EXT_F9_911B 0x7E511Bu
 #define EXT_F9_911A 0x7E511Au

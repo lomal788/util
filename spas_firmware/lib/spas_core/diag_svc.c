@@ -271,7 +271,7 @@ static void pend_send(void)
 }
 
 /* F5:B651: 응답을 미룬다(85) */
-static void svc_pending(void)
+void diag_pending(void)
 {
 	if (!((m8(A_FL) & 3) & ((m8(A_FL) & 0x0C) >> 2))) diag_assert(0x24, 0xC09);
 	w8(CH_FL, (uint8_t)((m8(CH_FL) & ~3u) | 1u));
@@ -640,7 +640,7 @@ void diag_service(void)
 /* ------------------------------------------------------------ 처리기 */
 
 /* F6:A35A: 세션 d 하위 바이트에 들어 있는지(12), 보안(상위 바이트, 33) */
-static uint8_t sec_check(uint16_t d)
+uint8_t diag_sec_check(uint16_t d)
 {
 	uint16_t cur = sess();                     /* F6:A353 → B689 */
 	if (!((d & 0xFF) & (cur & 0xFF))) return 0x12;
@@ -656,7 +656,7 @@ static void sess_req(uint16_t t, uint8_t cur)
 	if (t == 2) {                              /* 85: 부트로더로 */
 		if (m8(BOOT_ST) != 0) { spas_bgnd(0x7DA323u); return; }   /* BGND 뒤 응답 없이 끝 */
 		w8(BOOT_ST, 1);
-		if (m8(FUNC_REQ) == 0) { svc_pending(); return; }         /* 물리: 78 먼저 */
+		if (m8(FUNC_REQ) == 0) { diag_pending(); return; }         /* 물리: 78 먼저 */
 		w8(BOOT_ST, 2);
 		diag_respond();
 		return;
@@ -674,7 +674,7 @@ static void h_sess_fa(uint16_t a) { (void)a; sess_req(0x10, sess()); }   /* F5:B
 /* F6:9C74: 11 ecuReset */
 static void h_11(uint16_t a)
 {
-	uint8_t r = sec_check(4);
+	uint8_t r = diag_sec_check(4);
 	if (r == 0) {
 		if (m16((uint16_t)(a + 2u)) != 1) r = 0x79;
 		else if (m8(m16((uint16_t)(a + 4u))) != 1) r = 0x12;

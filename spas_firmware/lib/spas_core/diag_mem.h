@@ -6,7 +6,8 @@
  *   2CEA–2E23  서비스 분배·세션·채널 (F5:B2D9–BFE3). 2D15–2E13 은 요청·응답 버퍼
  *   2E58–2E7C  ISO-TP (F6:922E–9C1E), 2E7B 기능 주소 표시, 2E7C 85 진입 단계
  *   1000       부트로더 진입 표시(85 → A5A5), 100A 앱 표시(11 01 → 0)
- *   11A3–11A7  3B 뒤처리 요청(F6:895E 가 읽는다), 11B3 27 보안 지연(F6:A38D 가 줄인다)
+ *   2E38–2E42  3B 뒤처리 자료: B1 의 네 값, 새 사양 부호 3바이트, B0·BB 자료 주소
+ *   11A3–11A7  3B 뒤처리 요청(F6:895E 가 읽는다), 11A8 사양 부호 바꾸기 상태, 11B3 27 보안 지연(F6:A38D 가 줄인다)
  */
 #ifndef SPAS_DIAG_MEM_H
 #define SPAS_DIAG_MEM_H
@@ -22,7 +23,8 @@ extern uint8_t diag_svc_ram[DIAG_SVC_HI - DIAG_SVC_LO];
 extern uint8_t diag_tp_ram[DIAG_TP_HI - DIAG_TP_LO];
 extern uint8_t diag_boot_flag[2];  /* 1000 */
 extern uint8_t diag_app_flag[4];   /* 100A 100C  켜져 있던 표시: C3A5, C814 (F9:8F0F) */
-extern uint8_t diag_jobs[5];       /* 11A3–11A7 */
+extern uint8_t diag_jobs[6];       /* 11A3–11A8 */
+extern uint8_t diag_wr_ram[11];    /* 2E38–2E42 */
 extern uint8_t diag_sec_delay[2];  /* 11B3 */
 
 uint8_t *dmem(uint16_t a);         /* 원본 로컬 주소 → 저장 위치 */

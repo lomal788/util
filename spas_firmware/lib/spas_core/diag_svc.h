@@ -4,7 +4,7 @@
  *   분배기는 NRC 를 11 → 22 → 80 → 79 → (하위 기능) 12 → 22 → 79 → 80 순서로 본 뒤 처리기를 부른다.
  *   처리기가 응답(F5:BA13)을 만들면 다음 감시가 ISO-TP 로 보내고, 송신이 끝나면(F5:B5F5 → BB0A) 그다음 감시가
  *   처리기 행 +5 의 콜백(11 리셋, 28·29 송신 끄기·켜기)과 +4 의 세션 전환을 한다.
- * - 처리기 안쪽 가운데 14 17 18 은 diag_dtc.c, 1A 21 27 30 3B 는 아직 대역(spas_ext.h diag_h_*)이다.
+ * - 처리기 안쪽 가운데 14 17 18 은 diag_dtc.c, 1A 21 3B 는 diag_id.c·diag_wr.c 이고, 27 30 은 아직 대역(spas_ext.h diag_h_*)이다.
  * - 22 2C 2E 31 34 36 37 처리기는 NRC 11 또는 80 만 남긴다(원본 그대로).
  * - RAM 은 원본 주소 그대로(diag_mem.h). 표(FD:70F4–72E4)는 원본 바이트를 그대로 둔다.
  * F8:808E/80B4 인터럽트 잠금은 단일 실행이라 뺐다.
@@ -18,6 +18,8 @@ void diag_srv_init(uint8_t b);        /* F5:BB1B  (F4:9CA6 can_net_init 에서, 
 void diag_service(void);              /* F5:BB53  감시 2틱: 요청 분배·응답 송신·S3·78 */
 void diag_app_init(void);             /* F6:A382  (F9:8F1B 앱 초기화에서) 보안 지연 1000 */
 void diag_nrc_set(uint8_t nrc);       /* F5:B76C  NRC 를 남긴다 (먼저 남긴 것이 우선) */
+void diag_pending(void);              /* F5:B651  응답을 미룬다: 다음 감시가 78 을 먼저 보낸다 */
+uint8_t diag_sec_check(uint16_t access); /* F6:A35A  접근 칸 → 0, 12(세션), 33(보안) */
 void diag_respond(void);              /* F5:BA13  처리기가 응답을 만든다(요청 버퍼 자리에) */
 void diag_periodic(void);             /* F6:A38D  sched slot 0·2, can_net 감시 다음: 보안 지연, 3B 뒤처리, 85 진입 */
 

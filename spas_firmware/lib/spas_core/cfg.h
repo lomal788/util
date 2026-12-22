@@ -61,6 +61,13 @@ uint8_t cfg_8347(void);
 uint8_t cfg_834b(void);
 uint8_t cfg_98d4(void);                     /* E0:98D4  [1364] */
 void cfg_9956(uint8_t v);                   /* E0:9956 */
+uint8_t cfg_row(void);                      /* [1363]  지금 줄 (0–3, 그 밖 = +332 묶음) */
+uint8_t cfg_row_put(uint8_t w, uint8_t o, uint8_t v);         /* E0:AFF4(o = 0)·B06E(o = 1)  3B B1 */
+uint8_t cfg_row_used(uint8_t i);            /* E0:972D  +234 표의 줄 0–7 가운데 쓰는 줄 (1 2 4 5 6) */
+uint16_t cfg_row_addr(uint8_t i, uint8_t d, uint8_t e);       /* E0:B4A1·B7E3  그 줄 8바이트의 NV 오프셋 */
+void cfg_942a(uint8_t v);                   /* E0:942A  [137F]  사양 부호 이상(이벤트 44) 보고 허가 */
+uint8_t cfg_code_now(uint8_t out[3]);       /* E0:9833  지금 사양 부호. 0 = 얻음 */
+void cfg_code_change(const uint8_t c[3], uint8_t *st);        /* E0:978C  부호 바꾸기: 1 모르는 부호, 2 바쁨, 3 쓰는 중, 4 끝 */
 uint8_t cfg_a294(void);                     /* E0:A294  [136A] ? NV+227 : 0  (65C–68D 송신 허가) */
 uint8_t cfg_8473(void);                     /* E0:8473  [1378] = 1 이면 0 */
 uint8_t boot_req_80cf(void);                /* E7:80CF → F6:BF91  85 진입 1단계 */
