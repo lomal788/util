@@ -513,6 +513,69 @@ static int e2e_unlock(emu_t *m)
 
 
 
+
+/* 34(RequestDownload) 종단 검증: 2015 를 무장(31 의 블롭검증 대체)시킨 뒤 8바이트 요청을
+ * 멀티프레임으로 에뮬레이터에 주입한 응답·상태를, C h_34 결과와 대조. (플래시 쓰기는 36=블롭이라 제외) */
+static void mf_tx34(emu_t *m, const uint8_t *uds, int n)
+{
+    emu_can_frame tx; uint64_t cyc;
+    while (emu_can_pop_tx(m,&tx,&cyc)) {}
+    emu_can_frame ff = { .id=0x7B1, .dlc=8 };
+    ff.data[0]=(uint8_t)(0x10|((n>>8)&0x0f)); ff.data[1]=(uint8_t)n;
+    for (int i=0;i<6;i++) ff.data[2+i]=uds[i];
+    emu_can_push(m,&ff);
+    for (int t=0;t<20;t++){ emu_run_cycles(m,48000); if (emu_can_pop_tx(m,&tx,&cyc)) break; }
+    emu_can_frame cf={ .id=0x7B1, .dlc=8 }; cf.data[0]=0x21;
+    for (int i=0;i<7;i++) cf.data[1+i]=(6+i<n)?uds[6+i]:0;
+    emu_can_push(m,&cf);
+    for (int t=0;t<40;t++) emu_run_cycles(m,48000);
+}
+static void test_boot_34(void)
+{
+    static uint8_t cram[0x4000];
+    struct { uint8_t uds[8]; const char *name; } cs[] = {
+        { { 0x34,0x78,0x00,0x00, 0x00,0x00,0x04,0x00 }, "34 780000 len400 (정상)" },
+        { { 0x34,0x78,0x00,0x00, 0x00,0x00,0x10,0x00 }, "34 780000 len1000 (정상)" },
+        { { 0x34,0x78,0x10,0x00, 0x00,0x00,0x04,0x00 }, "34 781000 len400 (정상)" },
+        { { 0x34,0x70,0x00,0x00, 0x00,0x00,0x04,0x00 }, "34 700000 (범위밖 40)" },
+        { { 0x34,0x7F,0xE0,0x00, 0x00,0x00,0x04,0x00 }, "34 7FE000 (범위밖 40)" },
+        { { 0x34,0x78,0x00,0x00, 0x05,0x00,0x04,0x00 }, "34 byte3!=0 (NRC22)" },
+    };
+    int pass=0;
+    for (unsigned k=0;k<sizeof cs/sizeof cs[0];k++){
+        emu_t *m = emu_create(pf, df);
+        emu_write_global(m,0xfd000,0xa5); emu_write_global(m,0xfd001,0xa5);
+        emu_reset_warm(m); boot_until(m,0xe870,0); boot_until(m,0xe241,0);
+        e2e_unlock(m);
+        emu_write_global(m,0xfc000+0x2015,0x01);     /* 세그먼트0 무장 */
+        { uint8_t v=emu_read_global(m,0xfc000+0x2154); emu_write_global(m,0xfc000+0x2154,(uint8_t)(v|0x04)); } /* 2154 bit2=앱검증됨(9789) */
+        for (int a=0x2000;a<0x2300;a++) cram[a]=emu_read_global(m,0xfc000+a);
+        memset(cram,0,0x2000); memset(&cram[0x2300],0,0x4000-0x2300);
+
+        emu_can_frame tx; uint64_t cyc; while(emu_can_pop_tx(m,&tx,&cyc)){}
+        mf_tx34(m, cs[k].uds, 8);
+        uint8_t er[16]; int elen=0;
+        if (emu_can_pop_tx(m,&tx,&cyc)){ int l=tx.data[0]&0x0f; for(int i=0;i<l;i++) er[i]=tx.data[1+i]; elen=l; }
+
+        uint8_t cr[64];
+        uint8_t clen = boot_diag_request(pf, df, cram, cs[k].uds, 8, cr);
+
+        int ok = (clen==elen) && (elen==0 || memcmp(cr,er,elen)==0);
+        /* 상태 대조: 201e, 201f..2026(쓸주소·크기), 2153 */
+        for (int a=0x201e; a<=0x2026; a++) if (cram[a]!=emu_read_global(m,0xfc000+a)) ok=0;
+        if (cram[0x2153]!=emu_read_global(m,0xfc000+0x2153)) ok=0;
+
+        printf("34 %-26s 원본[%d]=",cs[k].name,elen);
+        for(int i=0;i<elen;i++) printf("%02X ",er[i]);
+        printf("/ C[%d]=",clen); for(int i=0;i<clen;i++) printf("%02X ",cr[i]);
+        printf(" 201e원%02X/C%02X %s\n", emu_read_global(m,0xfc000+0x201e), cram[0x201e], ok?"OK":"<<틀림");
+        if (ok) pass++;
+        emu_destroy(m);
+    }
+    printf("34 RequestDownload: %d/%u 일치\n", pass, (unsigned)(sizeof cs/sizeof cs[0]));
+    TEST_ASSERT_EQUAL_UINT(sizeof cs/sizeof cs[0], (unsigned)pass);
+}
+
 static void test_boot_e2e(void)
 {
     static uint8_t cram[0x4000];

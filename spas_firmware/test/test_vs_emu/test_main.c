@@ -2142,6 +2142,7 @@ list_tests:
 	RUN_IF(test_boot_sec27);
 	RUN_IF(test_boot_disp);
 	RUN_IF(test_boot_e2e);
+	RUN_IF(test_boot_34);
 	RUN_IF(test_boot_idle);
 	RUN_IF(test_tables);
 	RUN_IF(test_ram_map_csv);

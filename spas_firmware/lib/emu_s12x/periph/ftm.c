@@ -3,7 +3,8 @@
  * 레지스터: FCLKDIV 100, FSEC 101, FCCOBIX 102, ECCRIX 103, FCNFG 104, FERCNFG 105, FSTAT 106,
  *          FERSTAT 107, FPROT 108, EPROT 109, FCCOBHI 10A, FCCOBLO 10B.
  * 이 펌웨어는 EEE 를 끄고(E2:8000 의 명령 14) D-Flash 를 명령으로 직접 쓴다.
- * 구현한 명령: 10 D-Flash 지움 확인, 11 D-Flash 쓰기, 12 D-Flash 섹터(256B) 지움,
+ * 구현한 명령: 06 P-Flash 쓰기(phrase 8B), 0A P-Flash 섹터(1KB) 지움,
+ *             10 D-Flash 지움 확인, 11 D-Flash 쓰기, 12 D-Flash 섹터(256B) 지움,
  *             13/14 EEE 켜기·끄기(상태만), 15 EEE 조회(0 응답). 나머지는 ACCERR 로 끝내고 기록한다.
  * 모든 명령은 nv 기록에 남긴다.
  */
@@ -68,6 +69,31 @@ static void run(emu_t *e)
 		memset(&e->dflash[o & ~0xFFu], 0xFF, 0x100);
 		ev.addr = G_DFLASH + (o & ~0xFFu);
 		break;
+	case 0x06: { /* P-Flash 프로그램: 1 phrase = 4 워드(8바이트), phrase(8바이트) 정렬 */
+		int nw = ix - 1;
+		int po = pflash_offset(g);
+		if (po < 0 || (g & 7) || nw != 4 || (uint32_t)po + 8 > EMU_PFLASH_SIZE) { st = 0x20; break; }
+		ev.nwords = 4;
+		for (int i = 0; i < 4; i++) {
+			uint16_t w = e->fccob[2 + i];
+			ev.data[i] = w;
+			uint8_t *p = &e->pflash[po + 2 * i];
+			if (p[0] != 0xFF || p[1] != 0xFF) st |= 0x01; /* 지우지 않은 곳: 기록만 */
+			p[0] &= (uint8_t)(w >> 8);
+			p[1] &= (uint8_t)w;
+		}
+		if (st & 0x01) st = 0; /* 실제 장치는 오류를 내지 않는다(ECC 는 다음 읽기에서) */
+		break;
+	}
+	case 0x0A: { /* P-Flash 섹터 지움: 1024바이트 */
+		int po = pflash_offset(g);
+		if (po < 0 || ix != 1) { st = 0x20; break; }
+		uint32_t base = (uint32_t)po & ~0x3FFu;
+		if (base + 0x400 > EMU_PFLASH_SIZE) { st = 0x20; break; }
+		memset(&e->pflash[base], 0xFF, 0x400);
+		ev.addr = g & ~0x3FFu;
+		break;
+	}
 	case 0x13: case 0x14:
 		break;
 	case 0x15:

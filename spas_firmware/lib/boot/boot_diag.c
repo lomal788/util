@@ -263,6 +263,109 @@ static void h_29(uint8_t *ram, uint16_t msg, uint16_t hlen)
 	else               { ram[0x2042] = 0x22; ram[0x2041] = 1; }
 }
 
+/* ---- 34(RequestDownload, FE:9415) 보조 ----
+ * P-Flash 지우기/쓰기 자체는 암호화 실행 블롭(e367 이 복호·실행)이라 이식 불가지만,
+ * 34 의 주소/구역 검증·다운로드 무장은 전부 보이는 로직이므로 충실 이식한다. */
+static uint32_t pf_u32(const uint8_t *prog, unsigned local)
+{
+	const uint8_t *b = prog + 0x50000u + local;
+	return ((uint32_t)b[0]<<24)|((uint32_t)b[1]<<16)|((uint32_t)b[2]<<8)|b[3];
+}
+/* FE:8F2B: addr 가 든 허용 구역(efa2 {start32,end32}, 개수 f062) 인덱스, 없으면 -1 */
+static int region_8f2b(const uint8_t *prog, uint32_t addr)
+{
+	int cnt = prog[0x50000u + 0xF062u];
+	const uint8_t *tbl = prog + 0x50000u + 0xEFA2u;
+	for (int i = cnt - 1; i >= 0; i--) {
+		uint32_t st = rd32(tbl + i*8), en = rd32(tbl + i*8 + 4);
+		if (addr >= st && addr <= en) return i;
+	}
+	return -1;
+}
+/* FE:99E2: 2015 비트가 선 첫 세그먼트(0,1)를 2153 에 둔다. 마스크표 FE:A58B+seg. */
+static uint8_t seg_99e2(const uint8_t *prog, uint8_t *ram)
+{
+	uint8_t seg = 0;
+	while (seg < 2) {
+		uint8_t mask = prog[0x50000u + 0xA58Bu + seg];
+		if (mask & ram[0x2015]) break;
+		seg++;
+	}
+	ram[0x2153] = seg;
+	return seg;
+}
+static void st32(uint8_t *ram, uint16_t a, uint32_t v)
+{
+	ram[a]=(uint8_t)(v>>24); ram[a+1]=(uint8_t)(v>>16); ram[a+2]=(uint8_t)(v>>8); ram[a+3]=(uint8_t)v;
+}
+/* FE:9702(+8997): 세그먼트 bounds(214b base, 2147 len)를 f0a3 레코드에서 적재.
+ * 8997 이 len 에서 2150*2 를 뺀다. f09d!=0xB5 또는 f09e<=seg 면 실패(1). */
+static uint8_t bounds_9702(const uint8_t *prog, uint8_t *ram, uint8_t seg)
+{
+	if (prog[0x50000u + 0xF09Du] != 0xB5) return 1;
+	if (prog[0x50000u + 0xF09Eu] <= seg)  return 1;
+	uint32_t base = pf_u32(prog, 0xF0A3u + (unsigned)seg*12);
+	uint32_t len  = pf_u32(prog, 0xF0A3u + (unsigned)seg*12 + 4);
+	st32(ram, 0x214B, base);
+	uint8_t v2150 = prog[0x50000u + (((unsigned)(seg*12) - 0xF5Fu) & 0xFFFFu)];
+	ram[0x214F] = prog[0x50000u + (((unsigned)(seg*12) - 0xF60u) & 0xFFFFu)];
+	if (v2150 < 2) v2150 = 2;
+	ram[0x2150] = v2150;
+	st32(ram, 0x2147, len - (uint32_t)v2150 * 2);   /* 8997: len -= 2150*2 */
+	return 0;
+}
+
+/* FE:9415 34(RequestDownload): [addr(3), 0, size(3)] 를 받아 허용 구역·앱 범위에 대조하고
+ * 다운로드를 무장(201e=1, 쓸주소·크기 저장). 성공 응답 [74 F9]. 실제 전송/쓰기는 36(블롭). */
+static void h_34(const uint8_t *prog, uint8_t *ram, uint16_t msg)
+{
+	if (ram[0x2015] == 0)  { ram[0x2042]=0x22; ram[0x2041]=1; return; }
+	if (ram[msg+3] != 0)   { ram[0x2042]=0x22; ram[0x2041]=1; return; }
+	uint32_t addr = ((uint32_t)ram[msg]<<16)   | ((uint32_t)ram[msg+1]<<8) | ram[msg+2];
+	uint32_t size = ((uint32_t)ram[msg+4]<<16) | ((uint32_t)ram[msg+5]<<8) | ram[msg+6];
+	w16(ram,0x2016,(uint16_t)(addr>>16)); w16(ram,0x2018,(uint16_t)addr);
+	w16(ram,0x201A,(uint16_t)(size>>16)); w16(ram,0x201C,(uint16_t)size);
+
+	int cnt = prog[0x50000u + 0xF062u];
+	const uint8_t *tbl = prog + 0x50000u + 0xEFA2u;
+	int r = region_8f2b(prog, addr);
+	uint8_t oor = 0;          /* 12,SP: 범위초과 플래그 */
+	uint32_t adjust = 0;      /* 13:15,SP */
+	if (r < 0) {
+		oor = 1;
+	} else {
+		uint32_t base = addr, rem = size;
+		uint32_t span = rd32(tbl + r*8 + 4) - base + 1;   /* efa6[r] 끝 - addr + 1 */
+		for (;;) {
+			if (r >= cnt) break;
+			if (rem > span) {
+				rem -= span; r++;
+				if (r >= cnt) break;
+				base = rd32(tbl + r*8);                   /* efa2[r] start */
+				span = rd32(tbl + r*8 + 4) - base + 1;
+			} else break;
+		}
+		if (r < 0 || r >= cnt) oor = 1;
+		else adjust = base - addr;                        /* 9513: 마지막 구역 base - addr */
+	}
+
+	uint8_t seg = seg_99e2(prog, ram);
+	if (!oor) oor = bounds_9702(prog, ram, seg);
+	if (oor)  { ram[0x2042]=0x40; ram[0x2041]=1; return; }
+
+	uint32_t app_base = rd32(&ram[0x214B]);
+	uint32_t app_len  = rd32(&ram[0x2147]);
+	if (addr < app_base)                            { ram[0x2042]=0x40; ram[0x2041]=1; return; }
+	if (addr + size + adjust > app_base + app_len)  { ram[0x2042]=0x40; ram[0x2041]=1; return; }
+
+	ram[0x201E] = 1;
+	st32(ram, 0x201F, addr);        /* 쓸 주소 201f:2022 */
+	st32(ram, 0x2023, size);        /* 크기 2023:2026 */
+	ram[msg] = 0xF9;                /* 응답 데이터 */
+	ram[0x2015] &= (uint8_t)~prog[0x50000u + 0xA58Bu + seg];  /* 세그먼트 비트 소거 */
+	w16(ram, 0x203E, 1); ram[0x2041] = 1;    /* 긍정 [74 F9] */
+}
+
 /* 조립된 요청 하나를 분배·처리. 응답 길이 반환(0=없음). */
 uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, const uint8_t *req, uint8_t reqlen, uint8_t *resp)
 {
@@ -294,10 +397,10 @@ uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, 
 		case 0x20: h_20(ram, hlen); break;
 		case 0x28: h_28(ram, msg, hlen); break;
 		case 0x29: h_29(ram, msg, hlen); break;
-		/* 34/36/37(RequestDownload/TransferData/TransferExit)의 본체(9415/95E2/962E)는
-		 * P-Flash 지우기·프로그래밍(에뮬레이터가 flash cmd 0x06 에서 멈춤)이라 검증 불가 → 미이식.
-		 * 도달 가능한 상태(다운로드 미진행 등)는 prevalidate(9AE5)가 NRC 0x79/0x22 로 정확히 막아 둠.
-		 * 아래 default 는 그 flash 열을 완주해야만 닿는 미도달 경로다. */
+		case 0x34: h_34(prog, ram, msg); break;
+		/* 36/37(TransferData/TransferExit)의 본체(95E2/962E)는 P-Flash 프로그램/검증이
+		 * 암호화 실행 블롭(e367 복호·실행)에 의존 → 보이는 로직만 이식하는 범위 밖(미이식).
+		 * 도달 가능한 상태(다운로드 미진행)는 prevalidate(9AE5)가 NRC 0x22 로 막아 둠. */
 		default:   ram[0x2042] = 0x11; ram[0x2041] = 1; break;
 		}
 		/* 성공(2041!=2, 2042==0)이면 2154 에 행[8] 비트 세움 */
