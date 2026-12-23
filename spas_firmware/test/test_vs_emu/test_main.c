@@ -14,6 +14,7 @@
 #include <time.h>
 #include <unity.h>
 
+#include "boot.h"
 #include "can_comm.h"
 #include "can_drv.h"
 #include "can_net.h"
@@ -2099,10 +2100,15 @@ static uint8_t *load(const char *path, size_t n)
 #include "can6_cases.inc"
 #include "snd_run.inc"
 #include "can6_run.inc"
+#include "boot_cases.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
-static const char *only;
-#define RUN_IF(t) do { if (!only || strstr(#t, only)) RUN_TEST(t); } while (0)
+static const char *only, *vs_exact;
+static int vs_list;
+#define RUN_IF(t) do { \
+    if (vs_list) puts(#t); \
+    else if ((!vs_exact || !strcmp(vs_exact, #t)) && (!only || strstr(#t, only))) RUN_TEST(t); \
+} while (0)
 
 /* 시험마다 쓰는 에뮬레이터가 다르므로 BGND 누적 수의 기준을 여기서 다시 잡는다 */
 void setUp(void) { size_t bn; emu_bgnd_log(e, &bn, &bgnd_seen); }
@@ -2110,6 +2116,9 @@ void tearDown(void) {}
 
 int main(void)
 {
+	vs_list = getenv("VS_LIST") != NULL;
+	vs_exact = getenv("VS_EXACT");
+	if (vs_list) goto list_tests;
 	if (getenv("VS_SEED")) rng = (uint32_t)strtoul(getenv("VS_SEED"), NULL, 0);      /* 난수를 바꿔 다시 */
 	pf = load("org/P-Flash.bin", EMU_PFLASH_SIZE);
 	df = load("org/D-Flash.bin", EMU_DFLASH_SIZE);
@@ -2121,6 +2130,19 @@ int main(void)
 	emu_run_ticks(e, 100, 1000000000ull);
 	nv_load();
 	UNITY_BEGIN();
+list_tests:
+	RUN_IF(test_boot_reset);
+	RUN_IF(test_boot_flags);
+	RUN_IF(test_boot_vectors);
+	RUN_IF(test_boot_config);
+	RUN_IF(test_boot_markers);
+	RUN_IF(test_boot_route);
+	RUN_IF(test_boot_nv_selection);
+	RUN_IF(test_boot_sec);
+	RUN_IF(test_boot_sec27);
+	RUN_IF(test_boot_disp);
+	RUN_IF(test_boot_e2e);
+	RUN_IF(test_boot_idle);
 	RUN_IF(test_tables);
 	RUN_IF(test_ram_map_csv);
 	RUN_IF(test_rx_path);
@@ -2270,6 +2292,7 @@ int main(void)
 	RUN_IF(test_sched_inline);
 	RUN_IF(test_tx_timing);
 	RUN_IF(test_bus_off_scenario);
+	if (vs_list) return 0;
 	int rc = UNITY_END();
 	cov_add();
 	cov_save();
