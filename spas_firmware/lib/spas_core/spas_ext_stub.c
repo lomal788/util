@@ -3,7 +3,6 @@
 #include <string.h>
 
 #include "hal.h"
-#include "mod_ram.h"
 #include "spas_ext.h"
 #include "spas_ext_stub.h"
 
@@ -50,7 +49,6 @@ void ext_stub_reset(void)
 	tq_under = 0;
 	md_n = md_max = 0;
 	memset(six, 0, sizeof six);
-	ext_ready_ram = 0;
 }
 
 void ext_stub_ret(uint32_t fn, uint32_t value)
@@ -67,6 +65,17 @@ void ext_stub_tcnt_push(uint16_t v)
 
 void ext_stub_model_from(uint16_t v, uint16_t r) { md_v = v; md_r = r; md_n = 1; md_max = 0; }
 int ext_stub_model_err(void) { return md_max; }
+void ext_stub_tcnt_clear(void) { tq_head = tq_n = 0; }
+/* 원본은 수신 인터럽트 하나에서 TCNT 를 두 번 읽는다(두 바이트, 위 바이트). C 는 시각이 하나라 그 사이에 위 바이트가 넘어가면 뒤의 것을 쓴다. 그때 앞의 것을 묻는 함수 */
+static uint32_t tq_split;
+int ext_stub_tcnt_split(uint16_t *v) { if (!tq_split) return 0; *v = (uint16_t)tq_split; tq_split = 0; return 1; }
+uint16_t ext_stub_tcnt_take(void)
+{
+	uint16_t v = tq_n ? tq[tq_head] : 0, w = tq_n > 1 ? tq[(tq_head + 1) % TQ_MAX] : v;
+	ext_stub_tcnt_clear();
+	tq_split = (v ^ w) & 0xFF00 ? 0x10000u | v : 0;
+	return tq_split ? w : v;
+}
 int ext_stub_tcnt_left(void) { return tq_n ? (int)tq_n : -tq_under; }
 
 void ext_stub_6xx(uint8_t n, const uint8_t d[8]) { if (n < 8) memcpy(six[n], d, 8); }
@@ -78,19 +87,6 @@ SPAS_EXT_SLOTS(X)
 #undef X
 void f3_8a8b(uint8_t b, uint8_t s) { rec(EXT_F3_8A8B, b, s); }
 
-void up_b8c1(void) { rec(EXT_F8_B8C1, 0, 0); }
-void up_85dd(void) { rec(EXT_E2_85DD, 0, 0); }
-void up_87a3(void) { rec(EXT_E2_87A3, 0, 0); }
-void up_87ae(void) { rec(EXT_E2_87AE, 0, 0); }
-void up_8619(uint8_t n) { rec(EXT_E2_8619, n, 0); }
-uint8_t up_9f0b(void) { return (uint8_t)ret(EXT_F5_9F0B, 0); }
-void up_9fb4(void) { rec(EXT_F5_9FB4, 0, 0); }
-void up_a059(void) { rec(EXT_F5_A059, 0, 0); }
-void up_9319(void) { rec(EXT_F4_9319, 0, 0); }
-void up_bd61(uint8_t v) { rec(EXT_E7_BD61, v, 0); }
-void up_95d4(void) { rec(EXT_F9_95D4, 0, 0); }
-int ext_ready_ram;
-uint8_t up_ready(uint16_t flag) { return ext_ready_ram ? *mod_mem(flag) == 1 : 1; }
 void f3_8b61(uint8_t on) { rec(EXT_F3_8B61, on, 0); }
 void f3_8b7a(void) { rec(EXT_F3_8B7A, 0, 0); }
 void f3_8b88(void) { rec(EXT_F3_8B88, 0, 0); }
@@ -139,7 +135,6 @@ void comm_error(uint8_t code) { rec(EXT_F9_911E, code, 0); }
 
 void up_6xx_build(uint8_t n, uint8_t out[8]) { rec(EXT_E3_6XX, n, 0); memcpy(out, six[n & 7], 8); }
 
-void up_park_echo(uint8_t n, uint32_t widths, uint16_t wraps, uint16_t t0) { rec(EXT_E2_8E99 + 0x1Fu * n, widths, (uint32_t)wraps << 16 | t0); }
 
 void spas_bgnd(uint32_t gaddr) { rec(EXT_BGND, gaddr, 0); }
 static jmp_buf *hang_jb;

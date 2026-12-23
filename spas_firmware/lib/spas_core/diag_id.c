@@ -6,7 +6,6 @@
 #include "diag_dtc.h"
 #include "diag_mem.h"
 #include "diag_svc.h"
-#include "mod_ram.h"
 #include "park_mem.h"
 #include "pas.h"
 #include "pas_mem.h"
@@ -31,7 +30,7 @@ enum {
 };
 typedef struct { uint8_t op, n; uint16_t a; } item;   /* a: 1000 미만은 NV 영상 오프셋, 아니면 us_ram·mod_ram 주소 */
 
-static uint8_t rd(uint16_t a) { return a < 0x1000u ? n8(NVA(a)) : us_has(a) ? ub(a) : *mod_mem(a); }
+static uint8_t rd(uint16_t a) { return a < 0x1000u ? n8(NVA(a)) : us_has(a) ? ub(a) : *km(a); }
 static uint16_t rdw(uint16_t a) { return (uint16_t)(rd(a) << 8 | rd((uint16_t)(a + 1u))); }
 
 static uint8_t emit(const item *t, uint8_t *o)
@@ -283,7 +282,7 @@ static uint8_t r_c8(const row *r, uint8_t *o, uint16_t at, uint8_t *err)      /*
 {
 	(void)at; (void)err;
 	uint8_t n = emit(r->l, o);
-	mod_ram.r1348[0] = rd(0x5DC);
+	*km(0x1348) = rd(0x5DC);
 	for (uint8_t i = 0; i < 4; i++) o[n + i] = rd((uint16_t)(0x5DCu + i));
 	return (uint8_t)(n + n + 4u);             /* 원본: 길이를 두 번 더한다 */
 }

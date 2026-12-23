@@ -90,8 +90,8 @@ uint16_t cfg_aaeb(void);                    /* E0:AAEB  +204 × 5 */
 uint8_t cfg_8140(void);                     /* E0:8140  버튼 하나로 PAS·SPAS 를 겸하나. 이 ROM 은 늘 0 */
 uint8_t cfg_84ed(void);                     /* E0:84ED  가운데 센서의 가까움 cm (+5DC 5DD) */
 uint8_t cfg_851e(void);                     /* E0:851E  바깥 센서의 가까움 cm (+5DE 5DF) */
-uint8_t cfg_995a(void);                     /* E0:995A  들어가기 찾기 차속 km/h (+33B, 1B) */
-uint8_t cfg_9972(void);                     /* E0:9972  나가기 찾기 차속 (+33C, 11) */
+uint8_t cfg_995a(void);                     /* E0:995A  평행 찾기 차속 km/h (+33B, 1B) */
+uint8_t cfg_9972(void);                     /* E0:9972  직각 찾기 차속 (+33C, 11) */
 uint8_t cfg_99ea(void);                     /* E0:99EA  +33B 에 3 을 더한 값 */
 uint8_t cfg_9a00(void);                     /* E0:9A00  +33C 에 3 을 더한 값 */
 uint8_t cfg_9a58(void);                     /* E0:9A58  조향 중 차속 한계: 목표 앞 (+33E, 0A) */

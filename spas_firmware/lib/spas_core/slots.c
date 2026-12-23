@@ -5,6 +5,7 @@
 #include "dem.h"
 #include "diag_dtc.h"
 #include "diag_svc.h"
+#include "geo.h"
 #include "hal.h"
 #include "nv.h"
 #include "pas.h"

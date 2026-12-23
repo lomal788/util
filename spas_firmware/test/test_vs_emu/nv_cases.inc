@@ -780,6 +780,7 @@ static void test_spec_funcs(void)
 			}
 			if (rnd() % 10 && addr + len > NV_IMG_LO + 0x63E) addr = (uint16_t)(NV_IMG_LO + 0x63E - len);
 			if (rnd() % 30 == 0) addr = (uint16_t)rnd();
+			if (addr + len > 0x10000) addr = (uint16_t)(addr - 0x200);      /* 64K 를 되감으면 원본의 범위 검사(E3:BD91)를 지나 코드·레지스터를 읽는다. 부르는 곳은 정해진 자리만 준다 */
 			ew8(0x15A1, (uint8_t)(rnd() % 8 ? 1 + rnd() % 11 : 0));
 			for (int i = 0; i < 256; i++) o[i] = c[i] = (uint8_t)rnd();
 			uint8_t a[5] = { (uint8_t)(addr >> 8), (uint8_t)addr, NVB >> 8, NVB & 0xFF, len };
@@ -817,6 +818,7 @@ static void test_spec_funcs(void)
 				ew16(0x149C, (uint16_t)(rnd() % 12 ? CFG_REC_ADDR + 4 + q : rnd()));
 				ew16(0x149A, (uint16_t)(rnd() % 12 ? NV_IMG_LO + 0x234 + off : CFG_REC_ADDR + rnd() % 0x400));
 				ew16(0x1498, (uint16_t)(rnd() % 6 ? len : rnd() % 0x400));
+				if (ew(0x149C) + ew(0x1498) > 0x10000) ew16(0x149C, (uint16_t)(ew(0x149C) - 0x400));      /* 위와 같은 되감김 (E3:B86A) */
 			}
 			snprintf(ctx, sizeof ctx, "묶음 #%d 단계 %X 묶음 %02X 자리 %03X", k, s, set, p);
 			bad += l_call(ctx, 0xE0, 0x90C7, 0, NULL, 0, &out);
@@ -993,7 +995,7 @@ static void test_dtc_diag(void)
 
 /* F9:8F0F 가 부르는 초기화 가운데 옮기지 않은 것 */
 static const uint32_t boot_stubs[] = {
-	0x7CCA8B, 0x7E4000, 0x798000, 0x78C09B,
+	0x7CCA8B, 0x7E4000, 0x798000,
 };
 #define NBOOT (sizeof boot_stubs / sizeof boot_stubs[0])
 

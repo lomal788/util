@@ -61,7 +61,7 @@ static int pr_rest(const char *ctx)
 	for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) {
 		const can_ram_entry *m = &can_ram_map[i];
 		if (!strncmp(m->name, "pas.", 4)) continue;
-		uint8_t ob[2048];
+		uint8_t ob[4096];
 		emu_read_block(e, G(m->addr), ob, m->size);
 		if (!memcmp(ob, now + n, m->size)) continue;
 		for (unsigned k = 0; k < m->size; k++) {
@@ -327,6 +327,9 @@ static void test_pas_run_ready(void)
 /* C 를 처음부터 돈다. feed: 원본이 그 틱에 NV 에 늦게 들어간 만큼(nr_late)을 넣는다. 돌려주는 값은 NV 가 준비된 틱 */
 static uint8_t po_cs[4000][8];
 static uint16_t po_ct[4000];
+/* 주차가 준비되는 경우(po_k 1 3)는 1050틱쯤 사양을 다시 읽고 센서를 다시 켠다. 원본은 그 일이 겹친 틱을 넘겨 몇 틱 늦게 끝내므로 그 뒤의 505 는
+ * 값의 차례와 한 주기(10틱) + 1틱까지만 판정한다. 그 틱까지 맞추어 끝까지 견주는 시험은 sm_run.inc 의 sr_c_run (test_car_*, test_sm_run_*) */
+#define PO_RELOAD 1050
 static int po_c(int ticks, int feed, int *n505, int *frames)
 {
 	uint8_t was[32] = { 0xEE };
@@ -345,15 +348,13 @@ static int po_c(int ticks, int feed, int *n505, int *frames)
 	TEST_ASSERT_EQUAL_UINT8(4, sched_step());              /* 원본처럼 첫 틱 앞에 슬롯 4 (test_tx_timing 과 같다) */
 	hal_pc_advance_us(2);
 	so_us = 2;
-	if (feed) { rt_begin(); rt_end = (uint64_t)po_end * 5000u; }
+	if (feed) { rt_begin(); rt_end = (uint64_t)(po_k & 1 ? PO_RELOAD : po_end) * 5000u; }
 	so_ops();
 	for (int ms = 0; ms < ticks * 5; ms++) {
 		int next = (int16_t)(sched_tick[0] << 8 | sched_tick[1]) + 1;
 		u_can_c = true;
 		if (ms % 5 == 0) in_own(ms / 5);
 		if (feed && ms % 5 == 0) rt_tick(ms / 5);
-		ext_ready_ram = 1;
-		{ static const uint16_t rd[] = { 0xA42A, 0xBB61, 0xAEB3, 0xBB47, 0xBB44, 0xBB4C, 0xAE86 }; for (int i = 0; i < 7; i++) *mod_mem(rd[i]) = po_ready >= 0 && ms / 5 >= po_ready; }
 		u_can_c = false;
 		nv_reach_fix = feed && next < NR_TICKS ? nr_late[next] : 0;
 		so_lamps();
@@ -367,7 +368,7 @@ static int po_c(int ticks, int feed, int *n505, int *frames)
 		while (hal_pc_can_take_tx(&f, &at)) if (f.id == 0x505) { *frames += ms / 5 < po_end; pr_505(po_cs[0], n505, po_ct, f.data, ms / 5); }
 	}
 	nv_reach_fix = 0;
-	so_fire_fix = NULL;
+	so_fire_fix = NULL; so_phase = NULL; so_t0 = NULL;
 	so_bgnd("C 혼자");
 	return ready;
 }
@@ -398,7 +399,7 @@ static void test_pas_run_own(void)
 	for (po_k = 0; po_k < 4; po_k++) {
 		static uint8_t os[4000][8];
 		static uint16_t ot[4000];
-		int cn_, frames, late, wrong, end = po_end = po_k & 1 ? 1050 : TK;   /* 주차가 준비된 뒤 기어 D 부터는 대역 모듈(F1 F8)이 초음파와 경고를 다시 시작시킨다: 그 구간은 test_pas_run_ready */
+		int cn_, frames, late, wrong, end = po_end = TK;
 		po_orig(TK + PO_LABEL, in_own);
 		int on_ = pr_s.n505, oready = nr_oready;
 		memcpy(os, pr_s.seq, sizeof os); memcpy(ot, pr_s.at, sizeof ot);
@@ -408,7 +409,8 @@ static void test_pas_run_own(void)
 		printf("C 단독 %d (원본의 틱별 늦음): 505 원본 %d C %d 장, 0–%d틱 값이 다름 %d, 틱 차이 최대 %d, NV 준비 원본 %d C %d, 쏨 %d, 모드 %u, BGND %d, 원본의 주차 준비 틱 %d\n",
 		       po_k, pr_s.frames, frames, end, wrong, late, oready, ready, so.shots, pb(P_MODE), ur_count(EXT_BGND, EXT_BGND), po_ready);
 		if (rt_slip) printf("  초음파 타이머 어긋남 %d\n", rt_slip);
-		bad += rt_slip + wrong + late + (ready != oready) + (frames != pr_s.frames) + (ur_count(EXT_BGND, EXT_BGND) != 0);
+		int far = 0, early = po_cmp((const uint8_t (*)[8])os, ot, on_, cn_, po_k & 1 ? PO_RELOAD : TK, 0, &far) + far;
+		bad += rt_slip + wrong + early + (late > (po_k & 1 ? 11 : 0)) + (ready != oready) + (abs(frames - pr_s.frames) > (po_k & 1)) + (ur_count(EXT_BGND, EXT_BGND) != 0);
 		kinds += cn_;
 		/* 제품처럼 늦음도 C 의 고정값으로: NV 준비가 몇 틱 어긋나고, 505 는 10틱마다라 한두 장까지 밀린다. 얼마나인지 적고 NV 준비만 판정한다 */
 		ready = po_c(TK, 0, &cn_, &frames);

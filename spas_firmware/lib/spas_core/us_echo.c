@@ -6,6 +6,7 @@
  */
 #include "can_net.h"
 #include "spas_ext.h"
+#include "geo.h"
 #include "us.h"
 #include "us_mem.h"
 
@@ -832,7 +833,9 @@ void us_park_feed(uint8_t n, const us_shot *s)
 	sw(last, s->t0);
 	us_wall(ids[n][0], s->cap, 0x164E);
 	us_wall(ids[n][1], s->cap, 0x1644);
-	up_park_echo(n, (uint32_t)uw(0x1656) << 16 | uw(0x164C), uw(wraps), s->t0);
+	/* 첫 에코 줄과 그 폭, 이웃 줄과 그 폭, t0 (E2:8E99 8EB8 8ED7 8EF6). t0 이 넘친 수도 넘기지만 받는 쪽이 쓰지 않는다 */
+	static void (*const feed[4])(uint8_t *, uint8_t, uint8_t, uint8_t *, uint8_t, uint8_t, uint16_t) = { e2_8e99, e2_8eb8, e2_8ed7, e2_8ef6 };
+	feed[n](um(0x164E), ub(0x1656), ub(0x1657), um(0x1644), ub(0x164C), ub(0x164D), s->t0);
 }
 
 void us_rec_done(uint8_t slot, uint8_t now)

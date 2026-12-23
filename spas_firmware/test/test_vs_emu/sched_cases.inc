@@ -38,6 +38,8 @@ static const struct { void (*fn)(void); uint32_t g; } sch_real[] = {
 	{ sw_sample, 0x7E02E9 }, { sw_step, 0x7E0389 }, { sw_slot13, 0x7E038E }, { way_slot1, 0x7DF90D }, { way_slot13, 0x7DF949 }, { steer_test, 0x7E6996 }, { turn_slot3, 0x7C8042 },
 	{ park_slot5, 0x7E7177 }, { comm_dtc_wait, 0x7D2604 },
 	{ cfg_defaults_step, 0x7810D7 }, { cfg_idle, 0x7810C7 },
+	{ f6_a832, 0x7DA832 }, { e2_844b, 0x78844B }, { e2_85b9, 0x7885B9 }, { f7_ab55, 0x7DEB55 },
+	{ f9_95f0, 0x7E55F0 }, { f8_b516, 0x7E3516 }, { f5_9df5, 0x7D5DF5 }, { f4_9029, 0x7D1029 }, { f7_81b6, 0x7DC1B6 },
 #define X(n, g) { n, g },
 	SPAS_EXT_SLOTS(X)
 #undef X
@@ -360,7 +362,7 @@ static long sr_round;
 
 static void dem_sync(void)                   /* DEM RAM 만 원본 → C */
 {
-	uint8_t b[2048];
+	uint8_t b[4096];
 	for (unsigned i = 0; i < can_ram_map_n; i++) {
 		const can_ram_entry *m = &can_ram_map[i];
 		if (m->addr < 0x20CE || m->addr > 0x2384) continue;
@@ -370,7 +372,7 @@ static void dem_sync(void)                   /* DEM RAM 만 원본 → C */
 }
 static int dem_diff(const char *ctx)
 {
-	uint8_t c[2048], o[2048];
+	uint8_t c[4096], o[4096];
 	int bad = 0;
 	for (unsigned i = 0; i < can_ram_map_n; i++) {
 		const can_ram_entry *m = &can_ram_map[i];
@@ -545,7 +547,7 @@ static void test_cold_ram(void)
 	emu_t *keep = e;
 	e = emu_create(pf, df);
 	nv_run_to(0x7E4D04);
-	int bad = 0, mod = 0, bytes = 0;
+	int bad = 0, bytes = 0;
 	size_t n = 0;
 	for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) {
 		const can_ram_entry *m = &can_ram_map[i];
@@ -553,12 +555,11 @@ static void test_cold_ram(void)
 			uint8_t o = emu_read_global(e, G(m->addr + k)), c = cold_img[n + k];
 			bytes++;
 			if (c == o) continue;
-			if (!strncmp(m->name, "mod.", 4)) { mod++; continue; }   /* 아직 옮기지 않은 모듈 자리: 0 으로 둔다 (mod_ram.h) */
 			printf("  처음 값 %s %04X: C %02X, 원본 %02X\n", m->name, m->addr + k, c, o);
 			bad++;
 		}
 	}
-	printf("전원 켬 처음 값: %d 바이트 견줌, 옮기지 않은 모듈 자리(mod.*)에서 다른 것 %d\n", bytes, mod);
+	printf("전원 켬 처음 값: %d 바이트 견줌\n", bytes);
 	emu_destroy(e);
 	e = keep;
 	TEST_ASSERT_EQUAL_INT(0, bad);

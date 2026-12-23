@@ -104,8 +104,12 @@ static uint8_t rx_accept(const hal_can_frame *f, uint16_t idx)
 	return 1;
 }
 
+static uint16_t rx_tcnt;
+uint16_t can_drv_rx_tcnt(void) { return rx_tcnt; }
+
 void can_drv_rx(const hal_can_frame *f)
 {
+	rx_tcnt = f->tcnt;
 	/* FD:4711 은 IDR1 b4 를 먼저 본다. 표준 프레임에서는 RTR, 확장 프레임에서는 SRR(늘 1)이라
 	 * 원격 프레임과 확장 프레임은 모두 [3720] 을 쓰기 전에 버려진다. 다음 IDR1 & 18h(IDE) 확인은
 	 * 표준 데이터 프레임만 오므로 늘 통과한다. */

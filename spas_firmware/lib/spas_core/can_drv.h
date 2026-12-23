@@ -2,6 +2,7 @@
  *
  * 수신 표 14개(FD:7DD8…)와 송신 표 11개(FD:7D54…)를 원본 그대로 둔다. 하드웨어 접근은 hal_can_* 로 바꿨다.
  * - 수신: 원본은 수신 ISR(FD:4711), 여기서는 can_drv_poll 이 hal_can_recv 로 꺼낸 프레임마다 can_drv_rx 를 부른다.
+ *   받은 시각은 HAL 이 수신 인터럽트에서 잰 값(hal_can_frame.tcnt)을 쓴다.
  * - 송신: 원본처럼 하드웨어 버퍼 하나에 한 프레임만 싣고, 나머지는 대기 비트(3718)에 두었다가 완료 때 우선순위로 싣는다.
  *   원본 완료 ISR(FD:420E → 4872) 대신 can_drv_poll 이 "실은 프레임이 나갔는지"(hal 송신 대기 0)를 보고 can_drv_tx_done 을 부른다.
  * RAM 이름 뒤 주석은 원본 주소다. 버퍼는 원본 RAM 3676–3713 을 그대로 한 덩어리로 둔다.
@@ -72,6 +73,7 @@ void can_drv_hw_init(uint16_t arg);                      /* FD:422C  MSCAN 재�
 uint8_t can_drv_stop(void);                              /* FD:4B01  init 모드로(수신·송신 멈춤) */
 uint8_t can_drv_restart(void);                           /* FD:4B33  재초기화하고 init 모드에서 나옴 */
 void can_drv_error_isr(void);                            /* FD:46FB  버스 오프로 바뀌면 F9:881F */
+uint16_t can_drv_rx_tcnt(void);                         /* 지금 다루는 프레임이 들어온 시각(TCNT 단위). can_rx_4b1·can_rx_392 가 쓴다 */
 void can_drv_rx(const hal_can_frame *f);                /* FD:4711 수신 하나 */
 uint8_t can_drv_tx_request(uint16_t idx);                /* FD:4514  0 실패, 1 접수, 2 막힘 */
 void can_drv_tx_cancel(uint16_t idx);                    /* FD:44B3 */

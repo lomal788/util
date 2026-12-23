@@ -16,7 +16,7 @@
 #define I_STEER 0x2ABEu
 #define I_FAST  0x2ABFu
 #define I_SIDE  0x2AC0u
-#define I_OUT   0x2AC1u    /* 0 들어가기 1 나가기 */
+#define I_OUT   0x2AC1u    /* 0 평행 1 직각 */
 #define I_SAY   0x2AC2u
 #define I_GUIDE 0x2AC3u
 #define I_FWD   0x2AC4u
@@ -28,7 +28,7 @@
 #define FAST_ON 0x1185u    /* 1 = 빠르다는 화면(20)을 한 번 보였다 */
 
 static void scene(uint8_t s) { psb(SCENE, s); }
-static uint8_t pick4(uint8_t rn, uint8_t ro, uint8_t ln, uint8_t lo)  /* 오른쪽 나가기·들어가기, 왼쪽 나가기·들어가기 */
+static uint8_t pick4(uint8_t rn, uint8_t ro, uint8_t ln, uint8_t lo)  /* 오른쪽 직각·평행, 왼쪽 직각·평행 */
 {
 	int out = pb(I_OUT) == 1;
 	return pb(I_SIDE) == 1 ? (out ? rn : ro) : (out ? ln : lo);

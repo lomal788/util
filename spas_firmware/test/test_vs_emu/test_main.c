@@ -25,6 +25,8 @@
 #include "sched.h"
 #include "spas.h"
 #include "emu.h"
+#include "emu_int.h"                      /* 초음파 측정 시작 사이클 (us_run.inc rt_ph) */
+#include "geo.h"
 #include "hal_pc.h"
 #include "nv.h"
 #include "nv_mem.h"
@@ -57,7 +59,7 @@ static void entry_from_bytes(const can_ram_entry *m, const uint8_t *b)
 
 static void c_from_emu(void)
 {
-	uint8_t b[2048];
+	uint8_t b[4096];
 	for (unsigned i = 0; i < can_ram_map_n; i++) {
 		emu_read_block(e, G(can_ram_map[i].addr), b, can_ram_map[i].size);
 		entry_from_bytes(&can_ram_map[i], b);
@@ -85,7 +87,7 @@ static void cold_boot(void)
 
 static int ram_diff(const char *ctx)
 {
-	uint8_t c[2048], o[2048];
+	uint8_t c[4096], o[4096];
 	int bad = 0;
 	for (unsigned i = 0; i < can_ram_map_n; i++) {
 		const can_ram_entry *m = &can_ram_map[i];
@@ -109,16 +111,13 @@ static int ram_diff(const char *ctx)
 
 #define DIAG_ASSERT 0x7D9C1Fu   /* F6:9C1F 확인 실패: B = 코드, 스택 = 줄. C 는 spas_hang_info(F6:9C23, 코드 << 16 | 줄) */
 
-static int is_park(uint32_t fn) { return fn >= EXT_E2_8E99 && fn <= 0x788EF6u && (fn - EXT_E2_8E99) % 0x1Fu == 0; }
-static int is_b_arg(uint32_t fn) { return fn == EXT_F3_8CD1 || fn == EXT_F3_8B61 || fn == EXT_F3_8BD5 || fn == EXT_F3_8BF5 || fn == EXT_E2_8619 || fn == EXT_E7_BD61; }
+static int is_b_arg(uint32_t fn) { return fn == EXT_F3_8CD1 || fn == EXT_F3_8B61 || fn == EXT_F3_8BD5 || fn == EXT_F3_8BF5; }
 
 static const uint32_t stub_fns[] = {
 	EXT_F4_AC9B, DIAG_ASSERT,
 	EXT_F5_BF3C, EXT_F3_8CD1, EXT_F3_8CF5, EXT_F3_8D5E,   /* 진단이 부르는 다른 모듈 */
-	EXT_F8_B8C1, EXT_E2_85DD, EXT_E2_87A3, EXT_E2_87AE, EXT_E2_8619, EXT_F5_9F0B, EXT_F5_9FB4, EXT_F5_A059, EXT_F4_9319, EXT_E7_BD61, EXT_F9_95D4,   /* 주차가 부르는 탐지·조향 */
 	EXT_F3_8B61, EXT_F3_8B7A, EXT_F3_8B88, EXT_F3_8B8F, EXT_F3_8BD5, EXT_F3_8BEE, EXT_F3_8BF5, EXT_F3_8E65, EXT_F3_8E76,   /* 소리 구동 */
 	EXT_F9_911E,
-	0x788E99, 0x788EB8, 0x788ED7, 0x788EF6,   /* 주차 공간 판정이 받는 에코 */
 	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
 };
 #define NSTUB (sizeof stub_fns / sizeof stub_fns[0])
@@ -134,7 +133,6 @@ static void stubs_reset(void)
 {
 	memset(stub_ret, 0, sizeof stub_ret);
 	ext_stub_reset();
-	ext_ready_ram = 1;                        /* 옮기지 않은 모듈의 준비 표시는 원본에서 받은 RAM 대로 */
 }
 
 typedef struct { uint32_t fn, a, b; } call;
@@ -156,11 +154,6 @@ static void collect_o_append(void)
 		call c = { o[i].gaddr, 0, 0 };
 		if (c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
 		else if (is_b_arg(c.fn)) { c.a = o[i].d & 0xFF; if (c.fn == EXT_F3_8BF5) c.b = o[i].args[0]; }
-		else if (is_park(c.fn)) {       /* D = 164E, 스택: 1656 1657, 1644(주소), 164C 164D, 넘침 수, (t0 는 8바이트 밖: 15F3 + 4n) */
-			const uint8_t *g = o[i].args;
-			c.a = (uint32_t)g[0] << 24 | (uint32_t)g[1] << 16 | (uint32_t)g[4] << 8 | g[5];
-			c.b = (uint32_t)g[6] << 24 | (uint32_t)g[7] << 16;
-		}
 		else if (c.fn == EXT_F4_AC9B) c.a = 0x7D2C9B;
 		else if (c.fn == DIAG_ASSERT) {
 			c.fn = EXT_F4_AC9B;
@@ -186,7 +179,6 @@ static void collect_c(void)
 		call c = { x[i].fn, 0, 0 };
 		if (c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E ||
 		    is_b_arg(c.fn) || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
-		if (is_park(c.fn)) { c.a = x[i].a; c.b = x[i].b & 0xFFFF0000u; }
 		ccalls[cn++] = c;
 	}
 }
@@ -385,6 +377,8 @@ static void test_ram_map_csv(void)
 static int frames_run, frames_bad;
 
 /* 프레임 하나를 원본 FD:4711 과 C can_drv_rx 에 넣고 비교한다. 0 = 같음 */
+/* 4B1 의 시각은 원본이 두 번 읽은 것 가운데 앞의 것이다. C 는 뒤의 것을 썼으니(위 바이트가 넘어간 256분의 1쯤) 1칸 차이만 맞춰 준다 */
+static void rx_split(void) { uint16_t v; if (ext_stub_tcnt_split(&v) && (uint16_t)(can_net.tcnt_4b1 - v) <= 256) can_net.tcnt_4b1 = v; }      /* 256: 에뮬레이터는 TCNT 두 바이트를 따로 읽어 11FF→1200 사이에서 1100 이 나온다(칩은 한 번에 읽는다) */
 static int rx_compare(uint32_t id, uint8_t ext, uint8_t rtr, uint8_t dlc, const uint8_t *data, const char *ctx)
 {
 	stubs_reset();
@@ -403,9 +397,10 @@ static int rx_compare(uint32_t id, uint8_t ext, uint8_t rtr, uint8_t dlc, const 
 	emu_write_global(e, 0x16C, dlc);
 	if (ocall(0xFD, 0x4711, 0, 0, NULL, 0, NULL) != EMU_CALL_RETURNED) { printf("  [%s] 원본 실행 실패\n", ctx); return 1; }
 	int bad = after_ocall(ctx);
-	hal_can_frame f = { .id = id, .ext = ext != 0, .rtr = rtr != 0, .dlc = dlc };
+	hal_can_frame f = { .id = id, .ext = ext != 0, .rtr = rtr != 0, .dlc = dlc, .tcnt = ext_stub_tcnt_take() };
 	memcpy(f.data, data, 8);
 	can_drv_rx(&f);
+	rx_split();
 	bad += ram_diff(ctx);
 	bad += calls_diff(ctx);
 	frames_run++;
@@ -1197,7 +1192,7 @@ static int dop(const char *ctx, const ostep *os, int nos, void (*cfn)(void), int
 }
 
 static hal_can_frame d_rx;
-static void c_rx(void) { can_drv_rx(&d_rx); }
+static void c_rx(void) { d_rx.tcnt = ext_stub_tcnt_take(); can_drv_rx(&d_rx); rx_split(); }
 static void c_nv(void) { nv_main(); }
 static void c_sup(void) { can_net_supervise(); diag_periodic(); }   /* spas.c task_supervise 의 NV 다음 */
 static int d_nv_hold;       /* 이 단계 수 동안 NV 관리자를 돌리지 않고 블록 0 요청을 남겨 둔다 */
@@ -2113,6 +2108,7 @@ static uint8_t *load(const char *path, size_t n)
 #include "sm_cases.inc"
 #include "pas_run.inc"
 #include "sm_run.inc"
+#include "geo_cases.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2124,6 +2120,7 @@ void tearDown(void) {}
 
 int main(void)
 {
+	if (getenv("VS_SEED")) rng = (uint32_t)strtoul(getenv("VS_SEED"), NULL, 0);      /* 난수를 바꿔 다시 */
 	pf = load("org/P-Flash.bin", EMU_PFLASH_SIZE);
 	df = load("org/D-Flash.bin", EMU_DFLASH_SIZE);
 	if (!pf || !df) { printf("org/P-Flash.bin, org/D-Flash.bin not found (run from project root)\n"); return 1; }
@@ -2214,10 +2211,34 @@ int main(void)
 	RUN_IF(test_sm_run_speed);
 	RUN_IF(test_sm_run_lost);
 	RUN_IF(test_sm_run_wrong);
-	RUN_IF(test_sm_run_steer1);
-	RUN_IF(test_sm_run_steer2);
-	RUN_IF(test_sm_run_steer3);
+	RUN_IF(test_car_right);
+	RUN_IF(test_car_left);
+	RUN_IF(test_car_wall);
+	RUN_IF(test_car_near);
+	RUN_IF(test_car_noise);
+	RUN_IF(test_car_noise2);
+	RUN_IF(test_car_noise3);
+	RUN_IF(test_car_multi1);
+	RUN_IF(test_car_multi2);
+	RUN_IF(test_car_early);
+	RUN_IF(test_car_size);
+	RUN_IF(test_car_size2);
+	RUN_IF(test_car_pass1);
+	RUN_IF(test_car_pass2);
+	RUN_IF(test_car_pass3);
+	RUN_IF(test_car_reload);
+	RUN_IF(test_car_sets1);
+	RUN_IF(test_car_sets2);
+	RUN_IF(test_car_sets3);
+	RUN_IF(test_car_end1);
+	RUN_IF(test_car_end2);
+	RUN_IF(test_car_end3);
+	RUN_IF(test_car_end4);
+	RUN_IF(test_car_end5);
+	RUN_IF(test_car_end6);
 	RUN_IF(test_sm_run_rest);
+	RUN_IF(test_geo_rom);
+	RUN_IF(test_geo_fn);
 	RUN_IF(test_sm_run_fault);
 	RUN_IF(test_sm_run_fault_on);
 	RUN_IF(test_sm_run_sets1);

@@ -159,10 +159,12 @@ test_framework = unity
 | `spas` | 시작 순서, 주기 작업 연결 | 진행 중 |
 | (예정) nv | NV 관리자 F6:BDC9, D-Flash 레코드 | 다음 |
 | (예정) 진단 서비스 안쪽 | 14 17 18, 1A 21 3B, 27 보안, 30 출력 시험 | |
-| `us_drv`, `us_seq`, `us_mode`, `us_echo`, `us_zone`, `us_fault`, `us_mem` | E4·E5·F0·F2·F8·F9·FF: 초음파 구동 인터럽트, 측정 차례, 센서·구역 거리, 고장 판정 ([us_map.md](us_map.md)) | 완료, 원본 비교. 주차 공간 판정에 넘기는 것은 대역 |
+| `us_drv`, `us_seq`, `us_mode`, `us_echo`, `us_zone`, `us_fault`, `us_mem` | E4·E5·F0·F2·F8·F9·FF: 초음파 구동 인터럽트, 측정 차례, 센서·구역 거리, 고장 판정 ([us_map.md](us_map.md)) | 완료, 원본 비교 |
 | `pwr`, `pas_mode`, `pas_warn`, `pas_mem` | F6·F9·F5·E1·E6·F4: ADC, 전원·전압 판정, PAS 모드와 초음파 켜기 요청, 거리 경고 → 0x505 ([pas_map.md](pas_map.md)) | 완료, 원본 비교. 부저 구동(F3)은 대역 |
-| `park_mode`, `park_in`, `park_link`, `park_hmi`, `park_lamp`, `park_get`, `park_mem` | F1·F2·F4·F7·F8·F9·E1: SPAS 상태 기계, 스위치와 조건, 조향 진행과 MDPS, 화면 0x505 B0, 표시등 구동·전류 감시 ([spas_sm_map.md](spas_sm_map.md)) | 완료, 원본 비교. 탐지·조향각은 대역 |
-| (예정) 주차 공간 탐지·조향 경로 | | |
+| `park_mode`, `park_in`, `park_link`, `park_hmi`, `park_lamp`, `park_get`, `park_mem` | F1·F2·F4·F7·F8·F9·E1: SPAS 상태 기계, 스위치와 조건, 조향 진행과 MDPS, 화면 0x505 B0, 표시등 구동·전류 감시 ([spas_sm_map.md](spas_sm_map.md)) | 완료, 원본 비교 |
+| `pd_e1` … `pd_f9` | E1–E4·F2–F9: 주차 공간 탐지. 옆 센서 에코 → 벽 점 → 물체·빈 곳 → 자리 ([park_detect_map.md](park_detect_map.md)) | 완료, 원본 비교. 변환기로 생성(`notes/spas_conv/`) |
+| `st_e2` … `st_f9` | E5–E7·F1·F3–F9: 차의 자리와 각, 들어가는 길, 낼 조향각, 조향각 0점 배우기 ([steer_map.md](steer_map.md)) | 완료, 원본 비교. 변환기로 생성 |
+| `geo_e1` … `geo_f9`, `geo_rom`, `geo_math.h` | 탐지와 조향이 같이 쓰는 기하 함수, 삼각함수, ROM 표, 32비트 곱셈·나눗셈 | 완료, 원본 비교 |
 
 지도 문서: CAN 은 [can_map.md](can_map.md), 진단·DEM 은 [diag_map.md](diag_map.md) (맨 아래 "인계" 절이 다음 작업의 시작점).
 원본 RAM 주소와 C 변수 대응은 `config/ram_map.csv`.
@@ -406,11 +408,11 @@ void emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
 | 7 | 스케줄러 (F9:8D28 슬롯 20개), ROM 자기 검사 | 완료 | c00da0b |
 | 8 | 초음파 구동·측정·고장 판정 | 완료 ([us_map.md](us_map.md)) | acbb16f |
 | 9 | 전압 판정, PAS 켜기 요청, PAS 경고 (거리 → 경고 단계 → 0x505) | 완료 ([pas_map.md](pas_map.md)) | bc6c36e |
-| 10 | SPAS 상태 기계 (시스템 모드 0~0B, MDPS 연동, 화면, 표시등) | 완료 ([spas_sm_map.md](spas_sm_map.md)) | (커밋 예정) |
-| 11 | 주차 공간 탐지 | 다음. 시작점은 spas_sm_map.md 인계 | |
-| 12 | 조향 경로·조향각 (0x390 값) | | |
+| 10 | SPAS 상태 기계 (시스템 모드 0~0B, MDPS 연동, 화면, 표시등) | 완료 ([spas_sm_map.md](spas_sm_map.md)) | cf5f6f5 |
+| 11 | 주차 공간 탐지 | 완료 ([park_detect_map.md](park_detect_map.md)) | (커밋 예정) |
+| 12 | 조향 경로·조향각 (0x390 값) | 완료 ([steer_map.md](steer_map.md)) | (커밋 예정) |
+| 13 | 소리 구동 (F3), 65C–68D 의 6xx 값 채우기 | 다음. 남은 대역은 `steer_map.md` 11절 | |
 
-다시 추정한 기간(세션이 하루 종일 돈다고 볼 때): 진단 전체 약 1주, SPAS 상태 기계까지 약 2~2.5주, 주차 공간 탐지까지 약 3~4주, 조향까지 약 5~6주.
 서로 파일이 겹치지 않는 단계(예: 진단 안쪽과 초음파)는 세션을 나눠 동시에 진행할 수 있다.
 
 ## 9. 기존 자료 활용

@@ -33,6 +33,7 @@ typedef struct {
 	bool rtr;                   /* 원격 프레임(데이터 없음). 원본은 받으면 버린다 */
 	uint8_t dlc;
 	uint8_t data[8];
+	uint16_t tcnt;              /* 받은 시각: 수신 인터럽트가 걸린 때의 hal_time_us() / 2 (spas_tcnt 와 같은 시계). 원본은 수신 인터럽트 안에서 TCNT 를 읽는다. 보낼 때는 쓰지 않는다 */
 } hal_can_frame;
 
 typedef enum {

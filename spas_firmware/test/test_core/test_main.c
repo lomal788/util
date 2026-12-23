@@ -4,6 +4,7 @@
 
 #include "can_comm.h"
 #include "hal_pc.h"
+#include "hal_rx_time.h"
 #include "hal_rom_img.h"
 #include "rom_check.h"
 #include "sched.h"
@@ -18,6 +19,31 @@ R(0) R(1) R(2) R(3) R(4) R(5) R(6) R(7) R(8) R(9) R(10) R(11) R(12) R(13) R(14) 
 static const sched_call *const run_table[] = { l0, l1, l2, l3, l4, l5, l6, l7, l8, l9, l10, l11, l12, l13, l14, l15, l16, l17, l18, l19, l20 };
 
 /* 1 초 = 200 틱: 앞 슬롯 50번씩, 4–7 은 처음 한 번 + 4틱마다, 8–11 은 10틱마다, 12–15 는 20틱마다 */
+/* CAN 수신 인터럽트 시각과 프레임의 짝 (hal_rx_time.h) */
+static void rp(const uint16_t *t, unsigned n, unsigned k, int tx, uint16_t from, const uint16_t *want)
+{
+	uint16_t o[8] = { 0 };
+	hal_rx_pair(t, n, k, tx, from, 9999, o);
+	for (unsigned i = 0; i < k; i++) TEST_ASSERT_EQUAL_UINT16(want[i], o[i]);
+}
+static void test_rx_pair(void)
+{
+	static const uint16_t a[] = { 100, 220, 340, 460 }, w[] = { 65500, 20, 140 };
+	rp(a, 4, 4, 0, 0, a);                                       /* 쌓인 프레임 넷: 차례대로 */
+	rp(a, 4, 4, 1, 150, a);                                     /* 송신 완료를 지난번에 이미 셌다 */
+	rp(a, 4, 3, 1, 150, (const uint16_t[]){ 100, 340, 460 });   /* 가운데 220 이 송신 완료 */
+	rp(a, 4, 3, 1, 50, a + 1);                                  /* 맨 앞이 송신 완료 */
+	rp(a, 4, 3, 1, 450, a);                                     /* 맨 뒤가 송신 완료 */
+	rp(a, 4, 2, 0, 0, a + 2);                                   /* 오류 인터럽트가 섞였다: 뒤의 둘 */
+	rp(a, 4, 2, 1, 150, a + 2);
+	rp(a, 2, 4, 0, 0, (const uint16_t[]){ 100, 220, 220, 220 });/* 한 인터럽트에 여럿 */
+	rp(a, 1, 1, 1, 50, a);
+	rp(a, 0, 2, 0, 0, (const uint16_t[]){ 9999, 9999 });
+	rp(w, 3, 2, 1, 65530, (const uint16_t[]){ 65500, 140 });    /* 시각이 16비트를 넘을 때 */
+	rp(w, 3, 3, 0, 0, w);
+	rp(a, 3, 0, 1, 0, a);
+}
+
 static void test_sched_period(void)
 {
 	hal_pc_advance_ms(77);          /* 켠 때의 TCNT 가 0 이 아니다: sched_start 가 읽는다 */
@@ -163,6 +189,7 @@ static void test_rom_image(void)
 int main(void)
 {
 	UNITY_BEGIN();
+	RUN_TEST(test_rx_pair);
 	RUN_TEST(test_sched_period);
 	RUN_TEST(test_bus_off_recovery);
 	RUN_TEST(test_nv_roundtrip);

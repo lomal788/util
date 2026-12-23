@@ -8,12 +8,12 @@ addr,size,c_name,kind,note
 1036,5,cfg.idx,a,E0:8A08 단계·90D7 줄
 103E,20,us.dtc,a,센서 10개의 고장 비트: 103E 판정한 비트 · 1048 고장 비트
 1052,6,us.grp,a,1052 측정 차례 종류 · 1053 지금 상태 · 1054 거리 · 1055 앞 패턴 · 1056 패턴 주소
-105C,26,mod.105c,a,E6:BDF5  21 C8
+1058,46,mod.1058,a,나가기·들어가기 사양 (E6 F1)
 1086,2,park.hold,a,앞뒤 가까움 표시(AC56 b0 b1)를 붙잡는 세기. 리셋 뒤에도 남는다
-1088,109,mod.1088,a,F1:BAA7  21 BE
+1088,124,mod.1088,a,탐지·조향
 1104,21,us.near,a,처음 값이 있는 표: 구역 21개 → 249F 번호. 쓰는 곳이 없다
 1120,15,us.tri,a,이웃 센서 차이로 구한 자리 5벌 × 3
-113C,30,mod.113c,a,F4:88AD  21 C7
+113C,48,mod.113c,a,탐지·조향
 116C,1,can_net.hmi_116c,u,
 116D,1,can_net.hmi_116d,u,
 116E,1,can_net.diag_116e,u,F4:ACA1 이 1 (진단 29) · AC9D 가 0 (28)
@@ -27,17 +27,21 @@ addr,size,c_name,kind,note
 1182,7,pas.warn,a,경고 사양 표시 (F4:B77D)  1186–1188
 1189,1,park.hmi1,a,말을 505 로 내는 횟수 (F4:BECB)
 118A,1,nv.scan,a,블록 찾기 순번
-118C,15,mod.118c,a,F5:992A  21 C8
+118C,20,mod.118c,a,탐지·조향
 11A0,1,pas.wait,a,F5:A70C 기다림 표시
 11A3,6,diag.jobs,a,3B 뒤처리 요청 (F6:895E)
 11AA,1,diag.io,a,30 출력 시험 0 꺼짐 1 켬 2 끔 (F6:9BD6 9BF2)
 11AB,10,diag.sec,a,27 시드 11AB·11AD; 11B0 풀림·시드 표시; 11B1 남은 횟수; 11B3 지연 (F6:A08A 9ADD 9B50 A382)
+11B6,64,mod.11b6,a,탐지·조향
 11F6,14,nv.mgr,a,F6 NV 관리자
-1264,98,mod.1264,a,F8:934F  21 BF
+1206,192,mod.1206,a,탐지·조향
 12C6,12,park.lim,a,멈춤 판정 기준값 12개 (F8:9685 가 받아 둔다)
 12D2,60,us.prof,a,앞(12D2)·뒤(12F0) 줄맞춤 계수
+130E,4,mod.130e,a,탐지·조향
 1312,1,pas.pwr1,a,F9:8266 첫 번째 뒤
+1314,12,mod.1314,a,탐지·조향
 1320,2,sched.tick,a,틱 계수 5 ms (F9:8D3B)
+1322,16,mod.1322,a,탐지·조향
 1332,4,park.test,a,조향 시험(3B E1): 1332 깃발 1333 단계 1334 낼 각도
 1336,5,pas.lim,a,경고 거리 cm (F9:ACF6)
 133C,1,pas.lamp0,a,표시등 구동부 (F9:AD47)
@@ -45,14 +49,13 @@ addr,size,c_name,kind,note
 1349,56,cfg.ram,a,E0 사양 값
 1382,8,pas.led,a,표시등 까닭 E1
 138A,4,nv.tmr,a,Flash 명령 시각·제한
+138E,266,mod.138e,a,탐지·조향
 1498,9,cfg.copy,a,E3 사양 묶음 옮기기 (남은 길이·NV 자리·원본 자리·레코드 자리·쓸 바이트)
 159F,3,cfg.set,a,E3 사양 묶음 번호
 15A2,702,us.main,a,상태·사양·패턴·기록. 15A2–185F
-1860,4,mod.1860,a,E5:BF5A 측면 센서 고장 결과. F8:8269 가 본다
-18C9,13,mod.18c9,a,E6 나가기 결과: 18C9 18CA 18D1 18D4
+1860,446,mod.1860,a,E5 E6 E7 나가기 계산. 1860–1863 은 측면 센서 고장 결과
 1A1E,1,cfg.e7_st,a,E7:8024 단계
-1B85,101,mod.1b85,a,E7 나가기 결과: 1B85 1BC7 1BDA 1BE8 1BE9
-1BF4,52,mod.1bf4,a,E7:BC7D  21 C8
+1A20,520,mod.1a20,a,탐지·조향
 1C28,984,us.sens,a,센서 36개의 에코 추적. 1C28–1FFF
 2000,52,us.side,a,앞·뒤 줄 상태 2000 2010 · 2020–2033
 2040,142,us.dist,a,2042 마지막 잡음 거리 · 208E 센서 거리 32개. 2040–20CD
@@ -64,9 +67,9 @@ addr,size,c_name,kind,note
 22F2,147,dem.st49,a,행 49–97 계수·상태
 2386,2,cyc,a,운전 주기 번호 (F1)
 2388,16,park.out,a,화면으로 넘기는 값 16개 (F4:BD65 가 2ABB 로 옮긴다)
-2398,169,mod.2398,a,F1 길 만들기: 끝점과 그 주소 2435–243C; 2404 쪽; 242E 만들었다
+2398,172,mod.2398,a,F1 들어가는 길
 2444,652,us.zone,a,구역 거리. 2444–26CF
-2A33,1,mod.2a33,a,F4:99A2
+26F4,850,mod.26f4,a,탐지·조향
 2A46,3,park.code,a,지금 사양 부호 (F4:9BC7)
 2A49,1,can_net.wheel_upd,u,4B1 B0–B3 갱신 비트
 2A4A,1,can_net.sens_off,u,4F1 B3 b0
@@ -125,6 +128,7 @@ addr,size,c_name,kind,note
 2A97,1,can_net.cfg_cnt,u,F4:A218 이 지운다
 2A9C,47,pas.sound,a,경고 거리 2A9C 2AA8  소리 요청 2AB4–  HMI 쪽 상태
 2B8C,108,nv.job,a,F5 NV 작업 관리자
+2BF8,194,mod.2bf8,a,탐지·조향
 2CBA,44,pas.mode,a,PAS 모드 F5
 2CEA,43,diag.svc,a,진단 서비스·세션 (diag_svc.c 머리말)
 2D15,255,diag.buf,a,요청·응답 버퍼
@@ -133,16 +137,18 @@ addr,size,c_name,kind,note
 2E38,11,diag.wr,a,3B 뒤처리 자료
 2E44,19,nv.pgw,a,F6 페이지 쓰기
 2E58,37,diag.tp,a,ISO-TP (diag_tp.c)
+2E7E,144,mod.2e7e,a,탐지·조향
 2F0E,3,nv.sta,a,F6 NV 상태
-2F12,152,mod.2f12,a,F7:874A  21 C0
-30AE,726,mod.30ae,a,F7 탐지 결과 줄 30AF–3384
+2F12,1138,mod.2f12,a,탐지 결과 줄 (F7 F6)
 3388,14,park.sw,a,스위치 (F8:80E2 82E9)
-33BB,1,mod.33bb,a,F8:8C4B
+3396,106,mod.3396,a,탐지 판정 (F6 F7)
 3400,47,park.stop,a,조향 진행과 멈춤 까닭 (F8:941F–9790)
+3430,90,mod.3430,a,탐지·조향
 348A,36,us.flat,a,줄맞춤 판정 뒤(348A)·앞(349C)
-34B0,70,mod.34b0,a,F8:B6D7  21 C5
+34AE,72,mod.34ae,a,탐지·조향
 34F6,4,nv.fmt,a,F8 마운트·형식화
 34FA,17,pas.pwr,a,전압·전원 상태와 전달 값 F9:8120–8426
+350C,12,mod.350c,a,탐지·조향
 3518,1,can_comm.busoff,u,4 = 버스 오프 재초기화함 (F9:881F)
 3519,1,can_comm.recovering,u,1 = 재초기화 뒤 송신 완료 전
 351A,1,can_comm.evt_sent,u,1 = 이벤트 47 고장 보고함
@@ -151,15 +157,17 @@ addr,size,c_name,kind,note
 351D,1,can_comm.retx_tmr,u,송신 재허가까지 감시 횟수
 351E,1,can_comm.req,u,요청 3 시작 / 2 정지
 351F,1,can_comm.state,u,상태 2 정지 / 3 동작 / 4 재허가 대기
+3520,44,mod.3520,a,탐지·조향
 354C,16,sched.ram,a,F9:8D28 354C 부른 슬롯 3550–3553 차례 3554–3556 지난 틱 3557 다음 틱 시각 3559–355B ROM 검사
 356E,46,us.drv,a,구동 상태 356E–3581 · 선 검사 결과 3582–3599 · 기동 명령 자리 359A
+359C,3,mod.359c,a,NV 에 적을 조향각 보정 (F9:95F0)
 35A0,8,nv.raw,a,F9 고정 블록 쓰기
 35A8,7,park.link,a,MDPS 와 주고받는 단계 (F9:A027)
 35B0,21,us.seq,a,측정 차례
 35C6,46,mod.35c6,a,F9: 3B E1 이 채우는 시간·각도 표
 35F4,27,pas.lvl,a,경고 단계 F9:A9A3–
 3610,14,pas.lamp,a,표시등 구동부 3610–361D
-3640,54,mod.3640,a,F3:BEE4 BEFE  21 C2 C3 C4
+361E,88,mod.361e,a,탐지·조향
 3676,158,can_buf,a,수신·송신 버퍼 (주소는 can_drv.c 표)
 3714,2,can_drv.mode,u,0 = 인터럽트 방식
 3716,1,can_drv.ctl,u,b0 송신 허가
@@ -174,25 +182,13 @@ addr,size,c_name,kind,note
 3730,2,can_drv.tx_flag,a,송신 완료 표시
 3732,2,can_drv.pre_idx,u,사전 처리 인덱스
 3734,1608,nv.img,a,NV 영상 (블록 0–5)
-A000,58,mod.a000,a,E7:9A50  21 C8
-A3F4,6,mod.a3f4,a,21 C2
-A42A,1,mod.a42a,a,다시 읽기 표시 (E2:843F)
+A000,3143,mod.a000,a,E7 사양, E1–E2 탐지 표
 AC47,26,park.mode,a,모드 상태 기계 (F1)
 AC61,4,park.turn,a,F2 회전 반경 사양과 준비 표시 AC64
-AE7B,8,mod.ae7b,a,F3:A2B3 A2D3  21 C5
-AE86,10,mod.ae86,a,다시 읽기 표시 (F4:930D); 나가기 결과 AE87 AE88 AE8E AE8F
-AE90,1,mod.ae90,a,21 C8 끝
+AC65,556,mod.ac65,a,탐지·조향
 AE91,34,pas.tone,a,소리 시간·깃발 F4:B866
-AEB3,2,mod.aeb3,a,다시 읽기 표시 (F5:A04D); 21 BE 끝
-AEBC,7,mod.aebc,a,21 BE
-AEC6,1,mod.aec6,a,F5:A033
-BB38,1,mod.bb38,a,F6:A8E0
-BB43,1,mod.bb43,a,F6 정밀 탐지 단계
-BB44,1,mod.bb44,a,다시 읽기 표시 (F6:A94E)
-BB47,5,mod.bb47,a,(F7:831F); 조향각 BB48 BB4A
-BB4C,1,mod.bb4c,a,(F7:AB49)
-BB4F,7,mod.bb4f,a,F7 탐지 결과 줄 번호
+AEB3,22,mod.aeb3,a,이어 하기 (F5)
+BB37,33,mod.bb37,a,탐지·조향
 BB58,9,park.way,a,주차 종류·차속·시간 (F7:B7CD–BFA3)
-BB61,1,mod.bb61,a,(F8:B50A)
-BB73,1,mod.bb73,a,F9:95F0 단계
+BB61,19,mod.bb61,a,조향 단계 표시(F8:B516)와 F9:95F0
 BB74,5,park.lnk,a,F9: BB74 준비; BB75 사양; BB76; BB77 멈춤 까닭; BB78 조향 허락

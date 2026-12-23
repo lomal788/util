@@ -4,6 +4,7 @@
 #include "dem.h"
 #include "hal.h"
 #include "nv_mem.h"
+#include "geo.h"
 #include "park.h"
 #include "park_mem.h"
 #include "pas.h"
@@ -101,8 +102,8 @@ void sw_823b(void)                             /* 스위치가 붙었나: 이벤
 }
 void sw_8269(void)
 {
-	kput(SW_OUT, 0x40, xb(0x1860) == 2);
-	kput(SW_OUT, 0x80, xb(0x1861) == 2);
+	kput(SW_OUT, 0x40, kb(0x1860) == 2);
+	kput(SW_OUT, 0x80, kb(0x1861) == 2);
 }
 void sw_828b(void)                             /* 후진을 사양 시간만큼 거른다 → 338A */
 {
@@ -121,7 +122,7 @@ void sw_init(void)
 {
 	ksb(0x3395, 0);
 	dem_mask_clear(0x00040000u);
-	for (uint16_t a = 0x1860; a < 0x1864; a++) *mod_mem(a) = 0;       /* E5:BF5A */
+	for (uint16_t a = 0x1860; a < 0x1864; a++) *km(a) = 0;       /* E5:BF5A */
 	ksb(SW_PE3, 0x80);
 	ksb(SW_PM7, 0x80);
 	for (uint16_t a = 0x338B; a <= SW_LEN; a++) if (a != 0x3390) ksb(a, 0);      /* 3390 은 원본도 지우지 않는다 */
@@ -154,7 +155,7 @@ void f7_bf82(uint8_t v)
 }
 void f7_bfa3(void) { kset(W_F60, 0x10); }                             /* 전체 시간을 세기 시작 */
 
-/* 고른 종류의 결과 줄에 목표가 있나 → BB5F b0, 들어가기의 넓은 자리 표시 → b1 */
+/* 고른 종류의 결과 줄에 목표가 있나 → BB5F b0, 평행의 넓은 자리 표시 → b1 */
 void f7_b7cd(void)
 {
 	uint8_t right = f7_b974(), wide = 0;
@@ -169,7 +170,7 @@ void f7_b7cd(void)
 		break;
 	default: break;
 	}
-	if (p == 0 || xb((uint16_t)(p + 0x10)) == 0) { kclr(W_F5F, 1); kclr(W_F5F, 2); return; }
+	if (p == 0 || kb((uint16_t)(p + 0x10)) == 0) { kclr(W_F5F, 1); kclr(W_F5F, 2); return; }
 	kset(W_F5F, 1);
 	kput(W_F5F, 2, wide);
 }
@@ -196,16 +197,16 @@ void way_init(void)
 	ksw(W_SPEED, 0);
 	ksb(W_KIND, 2);
 	turn_init();
-	*mod_mem(0xA42A) = 0;                                             /* E2:8439 와 아래: 모듈마다 준비 표시를 지운다 */
-	*mod_mem(0xBB61) = 0;                                             /* F8:B504 */
+	*km(0xA42A) = 0;                                             /* E2:8439 와 아래: 모듈마다 준비 표시를 지운다 */
+	*km(0xBB61) = 0;                                             /* F8:B504 */
 	ksb(0xBB74, 0);                                                   /* F9:B171 */
-	*mod_mem(0xAEB3) = 0;                                             /* F5:9DEF */
-	*mod_mem(0xBB47) = 0;                                             /* F7:81B0 */
-	*mod_mem(0xBB44) = 0;                                             /* F6:A82C */
-	*mod_mem(0xBB4C) = 0;                                             /* F7:AB43 */
-	*mod_mem(0xBB73) = 0;                                             /* F9:95EA */
-	up_95d4();                                                        /* F9:95D4  조향각 다듬기 초기화 */
-	*mod_mem(0xAE86) = 0;                                             /* F4:9023 */
+	*km(0xAEB3) = 0;                                             /* F5:9DEF */
+	*km(0xBB47) = 0;                                             /* F7:81B0 */
+	*km(0xBB44) = 0;                                             /* F6:A82C */
+	*km(0xBB4C) = 0;                                             /* F7:AB43 */
+	*km(0xBB73) = 0;                                             /* F9:95EA */
+	f9_95d4();                                                        /* F9:95D4  조향각 0점 배우기 초기화 */
+	*km(0xAE86) = 0;                                             /* F4:9023 */
 }
 
 /* ------------------------------------------------------------ F2: 회전 반경 사양 AC61 AC63, 준비 AC64 (0 아직, 1 읽음) */

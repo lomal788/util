@@ -8,6 +8,7 @@
 #include "cfg.h"
 #include "dem.h"
 #include "nv_mem.h"
+#include "geo.h"
 #include "park.h"
 #include "park_mem.h"
 #include "pas.h"
@@ -44,8 +45,8 @@ uint8_t db_get(uint16_t a) { return kb(a); }
 void db_set(uint16_t a, uint8_t v) { ksb(a, v); ksw((uint16_t)(a + 4), kw((uint16_t)(a + 1))); }
 
 /* ------------------------------------------------------------ 조향 진행 (F8)
- * 종류 [342C]: 1 들어가기, 2 나가기, 3 은 이 펌웨어에서 부르지 않는다
- * [3407]–[340D] 는 다른 모듈이 알려 주는 진행: 3409 3408 자리 있음, 340D 340C 340B 길이 끝남, 3407 나가기의 다음 길 */
+ * 종류 [342C]: 1 평행, 2 직각, 3 은 이 펌웨어에서 부르지 않는다
+ * [3407]–[340D] 는 다른 모듈이 알려 주는 진행: 3409 3408 자리 있음, 340D 340C 340B 길 위에 있음(0 = 다 감), 3407 직각의 다음 길 */
 
 #define LIM(i) kb((uint16_t)(0x12C6u + (i)))
 #define LIMW(i) kw((uint16_t)(0x12C6u + (i)))
@@ -58,7 +59,7 @@ uint8_t stop_may_start(const stop_in *i)
 	if (kb(S_KIND) == 1 && kb(0x340D) == 1 && kb(0x3409) == 1) return 1;
 	return kb(S_KIND) == 2 && kb(0x340C) == 1 && kb(0x3408) == 1;
 }
-/* 길을 다 갔나. 나가기는 두 도막이라 [342B] 0 → 1 → 2 로 넘어간다 */
+/* 길을 다 갔나. 직각은 두 도막이라 [342B] 0 → 1 → 2 로 넘어간다 */
 uint8_t stop_path_done(void)
 {
 	uint8_t r = 1;
@@ -72,7 +73,7 @@ uint8_t stop_path_done(void)
 	case 1:
 		r = kb(0x340B) != 0 || kb(0x340C) != 0;
 		if (kb(0x340B) == 1) {
-			up_bd61(0);
+			e7_bd61(0);
 			ksb(0x3402, 0);
 			ksb(0x3404, 1);
 			ksb(0x342B, 2);
@@ -345,19 +346,19 @@ void park_slot5(void)
 	i.esc = can_a2e9() || can_a2ed() || can_a2f1() || can_a2f5() || can_a2f9();
 	i.near_end = f7_bc78();
 	i.still = can_9e81();
-	i.ang = (int16_t)xw(0xBB4A);                                      /* F7:830E */
+	i.ang = (int16_t)kw(0xBB4A);                                      /* F7:830E  길에서 옆으로 벗어난 거리 */
 	k = f7_bc73();
 	switch (k) {
 	case 0: case 2: case 4:
 		if (step == 0) stop_kind(1);
 		ksb(0xBB76, f5_a033());
-		if (f7_b974() != 0) f8_b76d(p); else f8_b78c(p);
+		if (f7_b974() != 0) goal_b76d(p); else goal_b78c(p);
 		f5_9fd9(goal);
 		break;
 	case 3: case 5:
 		if (step == 0) stop_kind(2);
 		ksb(0xBB76, f4_99ca());
-		if (f7_b974() != 0) f8_b7ab(f7_af3f(1), p); else f8_b7d7(f7_af3f(0), p);
+		if (f7_b974() != 0) goal_b7ab(f7_af3f(1), p); else goal_b7d7(f7_af3f(0), p);
 		break;
 	default: spas_bgnd(0x7E7247u); break;                             /* 1 은 고르는 곳이 없다. 이때 원본의 x 는 넣지 않은 스택 값 */
 	}
@@ -375,8 +376,8 @@ void f9_b2fd(void) { ksb(L_GO, 1); }           /* 조향 허락 */
 void f9_b304(void)                             /* 조향을 접는다 */
 {
 	ksb(L_GO, 0);
-	up_a059();
-	up_9319();
+	f5_a059();
+	f4_9319();
 	stop_reset();
 	stop_kind(1);
 }
@@ -414,12 +415,12 @@ static int16_t between(int16_t x, int16_t x0, int16_t x1, int16_t y0, int16_t y1
 uint16_t steer_test_angle(void)
 {
 	if (kb(0x1332) & 0x40) return 0;
-	uint8_t *t = mod_mem(0x35C6), *idx = mod_mem(0x35CA);
-	uint16_t now = xw(0x35C6), p = (uint16_t)(0x35CCu + 4u * *idx);
-	uint16_t v = (uint16_t)between((int16_t)now, (int16_t)xw(p), (int16_t)xw((uint16_t)(p + 4)), (int16_t)xw((uint16_t)(p + 2)), (int16_t)xw((uint16_t)(p + 6)));
-	if (xw((uint16_t)(p + 4)) <= now) {
+	uint8_t *t = km(0x35C6), *idx = km(0x35CA);
+	uint16_t now = kw(0x35C6), p = (uint16_t)(0x35CCu + 4u * *idx);
+	uint16_t v = (uint16_t)between((int16_t)now, (int16_t)kw(p), (int16_t)kw((uint16_t)(p + 4)), (int16_t)kw((uint16_t)(p + 2)), (int16_t)kw((uint16_t)(p + 6)));
+	if (kw((uint16_t)(p + 4)) <= now) {
 		(*idx)++;
-		if (xb(0x35CB) - 1 <= *idx) kset(0x1332, 0x40);
+		if (kb(0x35CB) - 1 <= *idx) kset(0x1332, 0x40);
 	}
 	now = (uint16_t)(now + 0x14u);
 	t[0] = (uint8_t)(now >> 8);
@@ -475,7 +476,7 @@ uint8_t f9_a69f(void)
 	if ((kb(0x1332) & 4) == 0) return f9_a248();
 	return kb(0x1333) < 10 ? s[kb(0x1333)] : 3;
 }
-uint16_t f9_a6e5(void) { return kb(0x1332) & 4 ? (uint16_t)(kw(0x1334) * 10u) : xw(0xBB48); }
+uint16_t f9_a6e5(void) { return kb(0x1332) & 4 ? (uint16_t)(kw(0x1334) * 10u) : kw(0xBB48); }
 
 /* ------------------------------------------------------------ F8:84AB */
 
@@ -483,14 +484,14 @@ static void again(uint8_t *p) { if (*p == 1) *p = 0; }
 void reload_all(void)
 {
 	if (turn_ready()) ksb(0xAC64, 0);                                 /* F2:806E */
-	again(mod_mem(0xA42A));                                           /* E2:843F */
-	again(mod_mem(0xBB61));                                           /* F8:B50A */
+	again(km(0xA42A));                                           /* E2:843F */
+	again(km(0xBB61));                                           /* F8:B50A */
 	again(km(0xBB74));                                                /* F9:B39E */
-	again(mod_mem(0xAEB3));                                           /* F5:A04D */
-	again(mod_mem(0xBB47));                                           /* F7:831F */
-	again(mod_mem(0xBB44));                                           /* F6:A94E */
-	again(mod_mem(0xBB4C));                                           /* F7:AB49 */
+	again(km(0xAEB3));                                           /* F5:A04D */
+	again(km(0xBB47));                                           /* F7:831F */
+	again(km(0xBB44));                                           /* F6:A94E */
+	again(km(0xBB4C));                                           /* F7:AB49 */
 	warn_b85c();                                                      /* F4:B85C */
-	again(mod_mem(0xAE86));                                           /* F4:930D */
+	again(km(0xAE86));                                           /* F4:930D */
 	sb(0x15A2, 1);                                                    /* E4:92FE */
 }

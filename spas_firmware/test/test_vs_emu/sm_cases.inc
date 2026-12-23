@@ -56,7 +56,7 @@ static void s_base(int k)
 	ew8(K_FAULT, flag(6)); ew8(K_LAMP, flag(4)); ew8(K_SAY, (uint8_t)(rnd() % 0x23));
 	ew8(0x2388, (uint8_t)(rnd() % 2)); ew8(0x238F, (uint8_t)(rnd() % 3 ? 0 : rnd() % 0x23));
 	for (uint16_t a = 0x2389; a <= 0x2397; a++) if (a != 0x238F) ew8(a, (uint8_t)(rnd() % 16 ? rnd() % 2 : rnd() % 4));
-	if (rnd() % 6 == 0) ew8(0x238E, 2);                                /* 나가기 표시: 상태 기계는 0 1 만 넣지만 화면 쪽은 2 도 본다 */
+	if (rnd() % 6 == 0) ew8(0x238E, 2);                                /* 직각 표시: 상태 기계는 0 1 만 넣지만 화면 쪽은 2 도 본다 */
 	ew8(0x1086, (uint8_t)(rnd() % 3)); ew8(0x1087, (uint8_t)(rnd() % 3));
 	/* 종류와 시간 */
 	ew8(W_KIND, way[rnd() % (rnd() % 16 ? 9 : 10)]); ew16(W_SPEED, (uint16_t)(rnd() % 4 ? ew(0x2A7D) : rnd() % 2 ? rnd() % 3 : rnd()));
@@ -121,7 +121,6 @@ static void s_base(int k)
 	ew8(0x2E30, s_led[0]); ew8(0x2E2E, s_led[1]);
 	if (rnd() % 8) { ew8(0x34FA, 2); ew8(0x34FB, 2); ew8(0x34FF, 1); ew8(0x3500, 2); }      /* mask_80a3 이 주차를 막지 않게 */
 	if (rnd() % 2) ew8(P_MODE, (uint8_t)(1 + rnd() % 3));
-	set_ret(EXT_F5_9F0B, (uint16_t)(rnd() % 2));
 }
 static void s_ports(void)
 {
@@ -195,7 +194,7 @@ PF(BBC9, 0xF4, 0xBBC9, uc.d = ua[0] = rnd() & 0xFFFF; aw(ua[1] = rnd() & 0xFFFF)
 PR(99A2, 0xF4, 0x99A2, f4_99a2) PR(99B3, 0xF4, 0x99B3, f4_99b3) PR(99CA, 0xF4, 0x99CA, f4_99ca) PR(99DE, 0xF4, 0x99DE, f4_99de) PR(99E8, 0xF4, 0x99E8, f4_99e8) PF(99F0, 0xF4, 0x99F0, , rtw(f4_99f0())) PF(9A06, 0xF4, 0x9A06, , rtw(f4_9a06())) PR(9A26, 0xF4, 0x9A26, f4_9a26) PR(9A63, 0xF4, 0x9A63, f4_9a63) PR(9E85, 0xF4, 0x9E85, f4_9e85)
 PR(A023, 0xF5, 0xA023, f5_a023) PR(A033, 0xF5, 0xA033, f5_a033) PF(A622, 0xF5, 0xA622, , rtw(f5_a622())) SP2(9FD9, 0xF5, 0x9FD9, f5_9fd9) SP2(9FFE, 0xF5, 0x9FFE, f5_9ffe)
 PR(ACF8, 0xF7, 0xACF8, f7_acf8) PR(AD09, 0xF7, 0xAD09, f7_ad09) PF(AF3F, 0xF7, 0xAF3F, uc.d = ua[0] = rnd() % 3, rtb(f7_af3f((uint8_t)ua[0]))) PF(AF9E, 0xF7, 0xAF9E, uc.d = ua[0] = rnd() % 3, rtb(f7_af9e((uint8_t)ua[0]))) PF(AC8A, 0xF7, 0xAC8A, uc.d = ua[0] = rnd() % 3; ab(ua[1] = rnd() % 3), rtw(f7_ac8a((uint8_t)ua[0], (uint8_t)ua[1])))
-SGOAL(B76D, 0xF8, 0xB76D, uc.d = SCR, f8_b76d(p)) SGOAL(B78C, 0xF8, 0xB78C, uc.d = SCR, f8_b78c(p)) SGOAL(B7AB, 0xF8, 0xB7AB, uc.d = ua[0] = rnd() % 3; aw(SCR), f8_b7ab((uint8_t)ua[0], p)) SGOAL(B7D7, 0xF8, 0xB7D7, uc.d = ua[0] = rnd() % 3; aw(SCR), f8_b7d7((uint8_t)ua[0], p))
+SGOAL(B76D, 0xF8, 0xB76D, uc.d = SCR, goal_b76d(p)) SGOAL(B78C, 0xF8, 0xB78C, uc.d = SCR, goal_b78c(p)) SGOAL(B7AB, 0xF8, 0xB7AB, uc.d = ua[0] = rnd() % 3; aw(SCR), goal_b7ab((uint8_t)ua[0], p)) SGOAL(B7D7, 0xF8, 0xB7D7, uc.d = ua[0] = rnd() % 3; aw(SCR), goal_b7d7((uint8_t)ua[0], p))
 PR(A8E0, 0xF6, 0xA8E0, f6_a8e0) PR(A8FE, 0xF6, 0xA8FE, f6_a8fe) PR(B8B2, 0xF7, 0xB8B2, park_all_ready)
 /* 표시등 */
 P0(B09B, 0xF9, 0xB09B, lamp_step) P0(AD72, 0xF9, 0xAD72, lamp_ad72) P0(ADA3, 0xF9, 0xADA3, lamp_ada3) P0(ADC1, 0xF9, 0xADC1, lamp_adc1) P0(AE9C, 0xF9, 0xAE9C, lamp_ae9c) P0(AF91, 0xF9, 0xAF91, lamp_af91) P0(B016, 0xF9, 0xB016, lamp_b016)

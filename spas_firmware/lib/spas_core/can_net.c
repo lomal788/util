@@ -154,8 +154,8 @@ void can_rx_4b1(void)
 	if (b[7] != can_sum(b, 8)) {
 		bad = 1;
 	} else {
-		N.tcnt_4b1 = spas_tcnt();
-		N.tcnt_hi_4b1 = (uint8_t)(spas_tcnt() >> 8);
+		N.tcnt_4b1 = can_drv_rx_tcnt();                     /* 원본은 수신 인터럽트 안에서 TCNT 를 읽는다. 여기서는 모아서 받으므로 HAL 이 잰 시각을 쓴다 */
+		N.tcnt_hi_4b1 = (uint8_t)(can_drv_rx_tcnt() >> 8);
 		uint16_t *w[4] = { &N.wheel0, &N.wheel1, &N.wheel2, &N.wheel3 };
 		for (int i = 0; i < 4; i++) {
 			if (b[i] == 0xFF) { bad = 1; N.inv_chs = 1; }
@@ -213,7 +213,7 @@ void can_rx_392(void)
 	else { N.sign392b = 1; N.mag392b = (uint16_t)-t; }
 	N.mag392b = (uint16_t)(N.mag392b << 1);
 	N.mag392b = (uint16_t)(N.mag392b / 3u);
-	N.tcnt_hi_392 = (uint8_t)(spas_tcnt() >> 8);
+	N.tcnt_hi_392 = (uint8_t)(can_drv_rx_tcnt() >> 8);
 out:
 	dem_report(0x55, bad == 1);
 }

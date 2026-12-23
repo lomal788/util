@@ -4,7 +4,6 @@
  * 상태를 만들 때 C 의 초기화 함수로 구조(패턴 표·주소)를 채운다. 그 함수들도 아래 표에서 원본과 견주므로 입력일 뿐이다.
  * 목록 밖 주소를 건드리는 상태(us_far)는 원본이라면 다른 모듈 RAM 을 읽는 경우라 빼고 센다.
  */
-#include "mod_ram.h"
 #include "pas.h"
 #include "pas_mem.h"
 #include "us.h"

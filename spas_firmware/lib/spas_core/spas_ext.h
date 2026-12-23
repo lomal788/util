@@ -24,38 +24,12 @@
  * 모듈을 옮기면 목록에서 빼고 진짜 함수를 slots.c·spas.c 의 그 자리에 넣는다 */
 #define SPAS_EXT_SLOTS(X) \
 	X(f3_8b16, 0x7CCB16u)   /* F3:8B16  공통. F7:8E71 */ \
-	X(f6_a832, 0x7DA832u)   /* F6:A832  슬롯 0·2 */ \
 	X(f3_8b1b, 0x7CCB1Bu)   /* F3:8B1B  슬롯 0·2. F3:8258 87D7 */ \
-	X(f3_8b24, 0x7CCB24u)   /* F3:8B24  슬롯 3 */ \
-	X(f9_95f0, 0x7E55F0u)   /* F9:95F0  슬롯 3 */ \
-	X(f8_b516, 0x7E3516u)   /* F8:B516  슬롯 4. 조향 경로 */ \
-	X(e2_844b, 0x78844Bu)   /* E2:844B  슬롯 4 */ \
-	X(e2_85b9, 0x7885B9u)   /* E2:85B9  슬롯 5 */ \
-	X(f7_ab55, 0x7DEB55u)   /* F7:AB55  슬롯 5 */ \
-	X(f5_9df5, 0x7D5DF5u)   /* F5:9DF5  슬롯 6 */ \
-	X(f4_9029, 0x7D1029u)   /* F4:9029  슬롯 6 */ \
-	X(f7_81b6, 0x7DC1B6u)   /* F7:81B6  슬롯 7. 조향각 계산 */ \
-	X(e3_809b, 0x78C09Bu)   /* E3:809B  초기화 */
+	X(f3_8b24, 0x7CCB24u)   /* F3:8B24  슬롯 3 */
 #define X(n, g) void n(void);
 SPAS_EXT_SLOTS(X)
 #undef X
 void f3_8a8b(uint8_t b, uint8_t s);           /* F3:8A8B  초기화. B = 74, 스택 = 5D */
-
-/* ---- 주차 상태 기계(park_*.c)가 부르는 탐지·조향 모듈 */
-void up_b8c1(void);                           /* F8:B8C1  탐지 준비 */
-void up_85dd(void);                           /* E2:85DD  탐지 결과 모두 지우기 */
-void up_87a3(void);                           /* E2:87A3  탐지 켜기 */
-void up_87ae(void);                           /* E2:87AE  탐지 끄기 */
-void up_8619(uint8_t n);                      /* E2:8619  부탁 n (2–9) */
-uint8_t up_9f0b(void);                        /* F5:9F0B  들어가던 길을 이어 할 수 있나 */
-void up_9fb4(void);                           /* F5:9FB4  이어 하기 */
-void up_a059(void);                           /* F5:A059  들어가는 길 접기 */
-void up_9319(void);                           /* F4:9319  나가는 길 접기 */
-void up_bd61(uint8_t v);                      /* E7:BD61  나가기 둘째 도막 시작 */
-void up_95d4(void);                           /* F9:95D4  낼 조향각 다듬기 초기화 */
-/* 옮기지 않은 모듈이 사양을 다 읽었나. flag = 그 표시의 RAM 주소(A42A BB61 AEB3 BB47 BB44 BB4C AE86).
- * 대역은 1(기다리지 않는다)이라 그 모듈 없이도 모드 0 을 벗어난다. 모듈을 옮기면 표시 == 1 로 바꾼다 */
-uint8_t up_ready(uint16_t flag);
 
 /* ---- 소리 구동 (F3·F7). [1183] = 1 인 사양에서만 거리 소리를 직접 낸다 */
 void f3_8b61(uint8_t on);                     /* F3:8B61  공통: 전원이 정상인가 */
@@ -85,10 +59,6 @@ void comm_error(uint8_t code);                /* F9:911E  원본은 빈 함수 *
 
 /* ---- 송신 값을 만드는 상위 함수 (안쪽은 나중에) */
 void up_6xx_build(uint8_t n, uint8_t out[8]); /* n = 0..7: E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98 */
-
-/* ---- 초음파가 부르는 주차 공간 판정 (E2 → F3). 옆 센서 한 번 쏠 때마다: n = 0–3(센서 0 F 10 1F), 첫 에코 줄 [164E](10바이트)와
- * 이웃 줄 [1644], 그 폭 [1656 1657]·[164C 164D], t0 이 넘친 수, t0 */
-void up_park_echo(uint8_t n, uint32_t widths, uint16_t wraps, uint16_t t0);   /* E2:8E99 8EB8 8ED7 8EF6 */
 
 /* ---- 원본 BGND(디버그 정지) 자리. 에뮬레이터는 기록하고 다음 명령으로 간다. 같은 동작을 한다 */
 void spas_bgnd(uint32_t gaddr);

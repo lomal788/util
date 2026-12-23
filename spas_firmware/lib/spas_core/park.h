@@ -89,7 +89,7 @@ uint8_t f4_bfa9(void);  void f4_bfd6(void);  void f4_bfe2(void);
 
 /* ---- park_get.c */
 uint8_t f7_af3f(uint8_t which);  uint8_t f7_af9e(uint8_t which);  uint16_t f7_ac8a(uint8_t which, uint8_t i);
-void f8_b76d(int16_t p[4]);  void f8_b78c(int16_t p[4]);  void f8_b7ab(uint8_t i, int16_t p[4]);  void f8_b7d7(uint8_t i, int16_t p[4]);
+void goal_b76d(int16_t p[4]);  void goal_b78c(int16_t p[4]);  void goal_b7ab(uint8_t i, int16_t p[4]);  void goal_b7d7(uint8_t i, int16_t p[4]);
 uint8_t f7_acf8(void);  uint8_t f7_ad09(void);
 void f5_9fd9(int16_t o[2]);  void f5_9ffe(int16_t o[2]);
 uint8_t f5_a023(void);  uint8_t f5_a033(void);  uint16_t f5_a622(void);

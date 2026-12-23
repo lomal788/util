@@ -10,6 +10,7 @@
 #include "can_net.h"
 #include "cfg.h"
 #include "dem.h"
+#include "geo.h"
 #include "park.h"
 #include "park_mem.h"
 #include "pas.h"
@@ -37,27 +38,27 @@ void park_det(uint8_t n)
 {
 	static const uint8_t k[] = { 2, 3, 4, 6, 5, 7, 9, 8 };           /* 4–0B → E2:8619 의 인자 */
 	switch (n) {
-	case 1: up_b8c1(); break;
-	case 2: up_87a3(); break;
-	case 3: up_87ae(); break;
+	case 1: f8_b8c1(); break;
+	case 2: e2_87a3(); break;
+	case 3: e2_87ae(); break;
 	default:
-		if (n >= 4 && n < 0x0C) up_8619(k[n - 4]);
-		else up_85dd();
+		if (n >= 4 && n < 0x0C) e2_8619(k[n - 4]);
+		else e2_85dd();
 		break;
 	}
 }
 
-/* F1:8110 들어가기의 목표 점, 8137 나가기의 목표 점 (탐지 모듈의 결과 줄에서). which 는 쪽 */
+/* F1:8110 평행의 목표 점, 8137 직각의 목표 점 (탐지 모듈의 결과 줄에서). which 는 쪽 */
 void park_goal_in(uint8_t which, int16_t p[4])
 {
-	if (which == 1) f8_b76d(p);
-	else if (which == 0) f8_b78c(p);
+	if (which == 1) goal_b76d(p);
+	else if (which == 0) goal_b78c(p);
 	else p[0] = p[1] = p[2] = p[3] = 0;
 }
 void park_goal_out(uint8_t which, int16_t p[4])
 {
-	if (which == 1) f8_b7ab(f7_af3f(1), p);
-	else if (which == 0) f8_b7d7(f7_af3f(0), p);
+	if (which == 1) goal_b7ab(f7_af3f(1), p);
+	else if (which == 0) goal_b7d7(f7_af3f(0), p);
 	else p[0] = p[1] = p[2] = p[3] = 0;
 }
 
@@ -258,11 +259,11 @@ static void pick(void)
 		kset(K_F5B, 0x20);
 		kclr(K_F5B, 0x40);
 		f7_bf7d(2);
-		if (up_9f0b() == 0) {                                         /* 이어 할 길이 없다 */
+		if (f5_9f0b() == 0) {                                         /* 이어 할 길이 없다 */
 			ksb(K_STEER, 0);
 			kclr(K_F55, 1);
 		} else if ((F55 & 1) && kb(K_STEER) == 0) {                   /* 방금 버린 길을 이어 한다 */
-			up_9fb4();
+			f5_9fb4();
 			ksb(K_STEER, (uint8_t)(kb(K_STEER) + 1u));
 			kclr(K_F55, 1);
 		} else {
@@ -747,7 +748,7 @@ void park_near(void)                           /* F1:9897 */
 	if (kb(0x1086) != 0) ksb(0x1086, (uint8_t)(kb(0x1086) - 1u));
 }
 
-/* 안내를 바꿀 때인가. a = AC56 b0, b = b1, rev = 후진. AC4A 는 나가기의 방향 */
+/* 안내를 바꿀 때인가. a = AC56 b0, b = b1, rev = 후진. AC4A 는 직각의 방향 */
 #define NA ((F56 & 1) != 0)
 #define NB ((F56 & 2) != 0)
 #define REV ((F5B & 0x80) != 0)

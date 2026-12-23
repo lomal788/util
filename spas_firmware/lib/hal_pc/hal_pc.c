@@ -88,11 +88,13 @@ uint32_t hal_time_us(void) { return (uint32_t)now_us; }
 
 /* ---------------------------------------------------------------- CAN */
 
-/* 프레임은 구조체째 복사하므로 ext·rtr·dlc·data 가 그대로 넘어간다 */
+/* 프레임은 구조체째 복사하므로 ext·rtr·dlc·data 가 그대로 넘어간다. 받은 시각(tcnt)은 시험이 준 값, 0 이면 넣은 때 */
 bool hal_pc_can_inject(const hal_can_frame *f)
 {
 	if (rx_n == HAL_PC_CAN_QUEUE) { rx_overrun++; return false; }
-	rxq[(rx_head + rx_n++) % HAL_PC_CAN_QUEUE] = *f;
+	hal_can_frame *q = &rxq[(rx_head + rx_n++) % HAL_PC_CAN_QUEUE];
+	*q = *f;
+	if (!q->tcnt) q->tcnt = (uint16_t)(now_us / 2u);
 	return true;
 }
 

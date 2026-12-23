@@ -130,11 +130,11 @@ static int ur_group(const char *ctx, void (*fn)(void), const us_regs *before, ui
 		for (int i = 0; i < k; i++) ur_event(&ur_ev[i], m);
 		if (fn) ur_main(fn, m, n);
 		for (int i = k; i < ur_n; i++) ur_event(&ur_ev[i], m);
-		int bg_c = ur_count(EXT_BGND, EXT_BGND), pk = ur_count(EXT_E2_8E99, EXT_E2_8E99 + 3 * 0x1F), left = ext_stub_tcnt_left();
-		int bad = ur_ram_diff(NULL) || ur_regs_diff(NULL) || (fn && memcmp(dem_ram, demo, sizeof demo)) || left || bg_c != (int)(bt - bg) || pk != park;
+		int bg_c = ur_count(EXT_BGND, EXT_BGND), left = ext_stub_tcnt_left();
+		int bad = ur_ram_diff(NULL) || ur_regs_diff(NULL) || (fn && memcmp(dem_ram, demo, sizeof demo)) || left || bg_c != (int)(bt - bg);
 		if (!bad) {
 			us_cnt.split[!fn || !ur_n ? 0 : k == 0 ? 1 : k == ur_n ? 2 : 3]++;
-			us_cnt.bgnd += bg_c; us_cnt.park += pk;
+			us_cnt.bgnd += bg_c; us_cnt.park += park;
 			us_cnt.far += us_far_n != 0;                  /* 패턴 주소가 아직 0 일 때 0006–000E(레지스터)를 읽지만 쓰지 않는 경우 */
 			if (!fn && ur_n == 1) {                       /* 레지스터 쓰기 차례까지 */
 				us_regs o = *before, c = now;
@@ -150,7 +150,7 @@ static int ur_group(const char *ctx, void (*fn)(void), const us_regs *before, ui
 			return 0;
 		}
 		if (t < tries) continue;
-		printf("  [%s] 인터럽트 %d 건과 함께 다름 (목록 밖 %u, TCNT 남음 %d, BGND 원본 %d C %d, 주차 원본 %d C %d)\n", ctx, ur_n, us_far_n, left, (int)(bt - bg), bg_c, park, pk);
+		printf("  [%s] 인터럽트 %d 건과 함께 다름 (목록 밖 %u, TCNT 남음 %d, BGND 원본 %d C %d)\n", ctx, ur_n, us_far_n, left, (int)(bt - bg), bg_c);
 		ur_ram_diff(ctx); ur_regs_diff(ctx); if (fn) dem_diff(ctx);
 	}
 	return 1;
@@ -403,7 +403,7 @@ static void test_us_run_spec(void) { for (int k = 0; k < 5; k++) { char m[24]; s
 static emu_us_echo so_echo[8][3];
 static uint64_t so_us;
 static void so_to(uint64_t t) { if (t > so_us) { hal_pc_advance_us((uint32_t)(t - so_us)); so_us = t; } }
-static struct { uint64_t fire, t0, edge[8]; int next[8], shots, caps; uint8_t mode[8], on, kind; uint16_t drive; } so;
+static struct { uint64_t fire, t0, edge[8]; int next[8], shots, caps, ph, ref; uint8_t mode[8], on, kind; uint16_t drive; } so;
 /* 표시등 전류: 켜면 정상 값, 끄면 0 (에뮬레이터의 emu_atd_link 와 같다) */
 static void so_lamps(void)
 {
@@ -423,6 +423,8 @@ static int so_bgnd(const char *who)
 static int so_fires, so_isr;
 static void (*so_echo_swap)(void);             /* 타이머 인터럽트 앞에서: 앞 측정이 끝난 때라 여기서 에코를 바꾸면 재는 도중에 바뀌지 않는다 */
 static uint64_t (*so_fire_fix)(uint64_t);      /* 타이머가 울릴 때를 바꾼다 (sm_run.inc: 원본의 같은 차례에 맞춘다) */
+static int (*so_phase)(int);                   /* 기준 TCNT 를 읽은 때부터 캡처를 켤 때까지 (사이클, 0 = 모름). 원본의 같은 차례에서 가져온다 */
+static void (*so_t0)(int);                     /* 그 인터럽트가 읽을 TCNT 를 원본의 값으로 */
 static void so_ops(void)
 {
 	uint32_t n;
@@ -439,6 +441,7 @@ static void so_ops(void)
 		if (!so.on) { memset(so.edge, 0, sizeof so.edge); break; }
 		so.shots++;
 		so.t0 = so_us + 1u;
+		so.ph = so_phase && so_isr ? so_phase(so_fires - 1) : 0; so.ref = uw(T_T0);
 		so.kind = ub(T_PAT) >= 5 ? 1 : ub(T_PAT) == 4 ? 2 : 0;
 		for (int c = 0; c < 8; c++) { so.mode[c] = HAL_US_EDGE_FALL; so.next[c] = 0; so.edge[c] = so_echo[c][so.kind].count ? so.t0 + so_echo[c][so.kind].p[0].start_us : 0; }
 		break;
@@ -457,12 +460,12 @@ static void so_until(uint64_t end)             /* 타이머와 에지를 시각 
 		for (int c = 0; c < 8; c++) if (so.edge[c] && so.edge[c] <= t) { t = so.edge[c]; who = c; }
 		if (t > end) break;
 		so_to(t);
-		if (who < 0) { so.fire = 0; if (so_echo_swap) so_echo_swap(); so_fires++; so_isr = 1; hal_pc_us_timer(); so_ops(); so_isr = 0; continue; }
+		if (who < 0) { so.fire = 0; if (so_echo_swap) so_echo_swap(); so_fires++; so_isr = 1; if (so_t0) so_t0(so_fires - 1); hal_pc_us_timer(); ext_stub_tcnt_clear(); so_ops(); so_isr = 0; continue; }
 		const emu_us_echo *x = &so_echo[who][so.kind];
 		int k = so.next[who]++;
 		so.edge[who] = k + 1 >= 2 * x->count ? 0 : so.t0 + x->p[(k + 1) / 2].start_us + ((k + 1) & 1 ? x->p[(k + 1) / 2].width_us : 0);      /* 재는 동안 에코를 바꾸면 에뮬레이터처럼 다음 에지부터 새 값 */
 		so_ops();
-		if (so.on && (so.mode[who] == HAL_US_EDGE_BOTH || (so.mode[who] == HAL_US_EDGE_FALL && !(k & 1)))) { so.caps++; hal_pc_us_edge((uint8_t)who, (uint16_t)(so_us / 2)); so_ops(); }
+		if (so.on && (so.mode[who] == HAL_US_EDGE_BOTH || (so.mode[who] == HAL_US_EDGE_FALL && !(k & 1)))) { so.caps++; hal_pc_us_edge((uint8_t)who, so.ph ? (uint16_t)(so.ref + (so.ph + (uint64_t)(so_us - so.t0) * 48u) / 96u) : (uint16_t)(so_us / 2)); so_ops(); }
 	}
 	so_to(end);
 }
@@ -470,12 +473,14 @@ static void so_until(uint64_t end)             /* 타이머와 에지를 시각 
  * C 는 슬롯의 일이 그 자리에서 끝나지만 원본은 CPU 시간이 든다. 그래서 두 가지가 어긋난다: 한 틱 안에서 NV·초음파 슬롯이 도는 때, 그리고 켤 때
  * 시작해 스스로 이어 도는 초음파 타이머(원본 PWM 3 = XIRQ)의 위상. 원본이 도는 동안 그 시각을 적어 두고 C 의 같은 차례에 맞춘다.
  * 인터럽트 안에서 정한 다음 시각은 0.5 ms 안(슬롯에서 다시 건 것은 한 틱 남짓 안)이어야 하고 벗어나면 rt_slip 으로 센다: 단계 사이의 간격은 C 가 낸 값이다 */
-#define RT_TK 5402
+#define RT_TK 6202
 #define RT_CYC 96u                            /* TCNT 한 칸의 사이클 */
 #define RT_XN 60000
 static uint16_t rt_nv[RT_TK], rt_isr[RT_TK];   /* 틱의 예정 시각에서 NV 일(F6:BDC9)이 시작될 때까지, 그 일에 끼어든 인터럽트의 시간 (TCNT) */
 static uint16_t rt_us[RT_TK];                  /* 예정 시각에서 초음파 슬롯(E4:89BC)이 끝날 때까지: 쏠 것을 거는 때는 끝쪽이다 */
 static uint16_t rt_hd[RT_TK];                  /* 예정 시각에서 그 틱의 머리(F9:8FC4)까지: 입력이 바뀌는 때 */
+static uint16_t rt_t0[RT_XN];                  /* 그때의 기준 TCNT. C 의 TCNT 는 켤 때부터 몇 칸 어긋나 있어, 위 바이트만 남기는 곳(에코를 받은 위치)이 256칸 경계에서 갈린다 */
+static int rt_ph[RT_XN];                       /* 타이머 인터럽트마다: 기준 TCNT(T_T0)에서 캡처를 켤 때까지 사이클. 원본은 두 일 사이가 매번 조금 달라 거리의 끝자리가 흔들린다 */
 static uint64_t rt_x[RT_XN], rt_cyc0;          /* 타이머 인터럽트의 사이클, 틱 0 의 예정 시각 */
 static int rt_xn, rt_slip;
 static uint64_t rt_end;                        /* 이 시각(us)까지만 센다. 0 = 끝까지 */
@@ -532,7 +537,13 @@ static void rt_trace(void *u, emu_t *em, uint32_t pc)
 	rt_untear(em, pc);
 	int v = pc >= 0x7FC000 && pc < 0x800000 ? rt_vec[pc - 0x7FC000] : 0;
 	if (v == 2 && so_echo_swap) so_echo_swap();
-	if (v == 2 && rt_xn < RT_XN) rt_x[rt_xn++] = emu_cycles(em);
+	if (v == 2 && rt_xn < RT_XN) {
+		uint64_t t0 = 0;
+		for (int c = 0; c < 8; c++) if (em->us.t0[c] > t0) t0 = em->us.t0[c];
+		if (rt_xn) rt_t0[rt_xn - 1] = ew(T_T0);
+		if (rt_xn) rt_ph[rt_xn - 1] = t0 > rt_x[rt_xn - 1] ? (int)((uint16_t)(ect_tcnt_at(em, t0) - ew(T_T0)) * RT_CYC + (unsigned)((t0 - em->ect.base_cycle) % RT_CYC)) : 0;
+		rt_x[rt_xn++] = emu_cycles(em);
+	}
 	if (!rt.nv && !(rt.us && pc == rt.uret) && pc != 0x7909BC && pc != 0x7DBDC9 && pc != 0x7E4FC4) return;
 	emu_regs r;
 	emu_get_regs(em, &r);
@@ -560,7 +571,9 @@ static uint64_t rt_fire(uint64_t f)
 	if (n && (so_isr ? d > 500 || d < -500 : d > 6000 || d < -6000)) { if (rt_end && f > rt_end) return f; if (rt_slip++ < 3) printf("  초음파 타이머 %d 번째: 원본 %llu us, C %llu us\n", n, (unsigned long long)o, (unsigned long long)f); return f; }
 	return o > so_us ? o : so_us + 1;
 }
-static void rt_begin(void) { rt_end = 0; rt_slip = so_fires = so_isr = 0; so_fire_fix = rt_fire; }
+static int rt_phase(int n) { return n >= 0 && n < rt_xn && !(rt_end && so_us > rt_end) ? rt_ph[n] : 0; }      /* rt_end 뒤는 차례가 원본과 맞지 않는다 */
+static void rt_start(int n) { if (rt_phase(n)) ext_stub_tcnt_push(rt_t0[n]); }
+static void rt_begin(void) { rt_end = 0; rt_slip = so_fires = so_isr = 0; so_fire_fix = rt_fire; so_phase = rt_phase; so_t0 = rt_start; }
 /* 틱 t 의 슬롯을 돌리기 직전까지 시계를 옮긴다 (틱의 경계는 0 µs 가 아니라 2 µs 뒤다). 프레임은 이 앞에 넣는다 */
 static void rt_tick(int t) { so_until((uint64_t)t * 5000u + (t < RT_TK && rt_us[t] > 2 && rt_us[t] < 2500 ? rt_us[t] * 2u : 4u)); }
 static int so_far;

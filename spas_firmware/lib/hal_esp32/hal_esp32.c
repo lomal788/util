@@ -10,6 +10,8 @@
 #include "driver/gpio.h"
 #include "driver/gptimer.h"
 #include "driver/twai.h"
+#include "esp_intr_alloc.h"
+#include "soc/twai_periph.h"
 #include "esp_adc/adc_cali.h"
 #include "esp_adc/adc_cali_scheme.h"
 #include "esp_adc/adc_oneshot.h"
@@ -23,6 +25,7 @@
 
 #include "hal.h"
 #include "hal_esp32_config.h"
+#include "hal_rx_time.h"
 #include "hal_rom_img.h"
 
 static const char *TAG = "hal";
@@ -44,18 +47,36 @@ static hal_nv_state nv_state;
 
 /* ---------------------------------------------------------------- 초기화 */
 
+/* 수신 인터럽트 시각. IDF 5.2 의 TWAI 드라이버는 프레임이 들어온 시각을 주지 않는다. 그래서 인터럽트를 나눠 쓰게(SHARED) 열고
+ * 같은 원천에 핸들러를 하나 더 건다. 이 핸들러는 시각만 적고 TWAI 레지스터·수신 버퍼는 건드리지 않는다.
+ * 뒤에 건 것이 먼저 불리므로(esp_hw_support/intr_alloc.c) 드라이버가 버퍼를 비우기 전 시각이다. 프레임과의 짝은 hal_rx_time.h */
+#define RX_T_N 128u
+static volatile uint16_t rx_t[RX_T_N];
+static volatile uint32_t rx_t_in;
+static uint32_t rx_t_out;
+static intr_handle_t rx_t_intr;
+
+static void IRAM_ATTR can_rx_time_isr(void *arg)
+{
+	(void)arg;
+	rx_t[rx_t_in % RX_T_N] = (uint16_t)((uint32_t)esp_timer_get_time() / 2u);    /* spas_tcnt 와 같은 시계 */
+	rx_t_in = rx_t_in + 1u;
+}
+
 static bool can_init(void)
 {
 	twai_general_config_t g = TWAI_GENERAL_CONFIG_DEFAULT(HAL_ESP32_CAN_TX, HAL_ESP32_CAN_RX, TWAI_MODE_NORMAL);
 	g.rx_queue_len = HAL_ESP32_CAN_RXQ;
 	g.tx_queue_len = HAL_ESP32_CAN_TXQ;
-	g.intr_flags = ESP_INTR_FLAG_IRAM;   /* sdkconfig CONFIG_TWAI_ISR_IN_IRAM 필요 */
+	g.intr_flags = ESP_INTR_FLAG_IRAM | ESP_INTR_FLAG_SHARED;   /* sdkconfig CONFIG_TWAI_ISR_IN_IRAM 필요 */
 	g.alerts_enabled = TWAI_ALERT_BUS_OFF | TWAI_ALERT_BUS_RECOVERED | TWAI_ALERT_RX_QUEUE_FULL;
 	twai_timing_config_t t = TWAI_TIMING_CONFIG_500KBITS();
 	twai_filter_config_t f = TWAI_FILTER_CONFIG_ACCEPT_ALL();
 
 	esp_err_t err = twai_driver_install(&g, &t, &f);
 	if (err != ESP_OK) { ESP_LOGE(TAG, "twai install: %s", esp_err_to_name(err)); return false; }
+	err = esp_intr_alloc(twai_controller_periph_signals.controllers[0].irq_id, g.intr_flags, can_rx_time_isr, NULL, &rx_t_intr);
+	if (err != ESP_OK) { ESP_LOGE(TAG, "twai rx time isr: %s", esp_err_to_name(err)); return false; }
 	err = twai_start();
 	if (err != ESP_OK) { ESP_LOGE(TAG, "twai start: %s", esp_err_to_name(err)); return false; }
 	return true;
@@ -157,6 +178,9 @@ static void can_poll_alerts(void)
 	}
 }
 
+static bool tx_wait;                    /* 보낸 것이 아직 안 끝났다 */
+static uint16_t tx_from;                /* 그것이 끝날 수 있는 가장 이른 때 */
+
 bool hal_can_send(const hal_can_frame *f)
 {
 	if (!can_ok || f->dlc > 8) return false;
@@ -165,24 +189,50 @@ bool hal_can_send(const hal_can_frame *f)
 	m.extd = f->ext;
 	m.rtr = f->rtr;
 	m.data_length_code = f->dlc;
-	if (!f->rtr) memcpy(m.data, f->data, f->dlc);
-	return twai_transmit(&m, 0) == ESP_OK;
+	memcpy(m.data, f->data, f->dlc);
+	if (!tx_wait) tx_from = (uint16_t)(hal_time_us() / 2u + 44u + 8u * f->dlc);      /* 500 kbit/s 한 비트 = 2 µs = 시각 1 */
+	if (twai_transmit(&m, 0) != ESP_OK) return false;
+	tx_wait = true;
+	return true;
+}
+
+static hal_can_frame rxb[HAL_ESP32_CAN_RXQ];
+static unsigned rxb_n, rxb_at;
+
+/* 드라이버 대기열을 비우고 그동안 걸린 인터럽트 시각과 짝을 맞춘다. 핸들러와 같은 코어라 시각을 적고 프레임을 넣는 사이에 끼지 않는다 */
+static void can_drain(void)
+{
+	rxb_n = rxb_at = 0;
+	uint32_t in = rx_t_in;
+	twai_message_t m;
+	while (rxb_n < HAL_ESP32_CAN_RXQ && twai_receive(&m, 0) == ESP_OK) {
+		hal_can_frame *f = &rxb[rxb_n++];
+		memset(f, 0, sizeof *f);
+		f->id = m.identifier;
+		f->ext = m.extd;
+		f->rtr = m.rtr;                   /* 원격 프레임도 넘긴다. 버리는 것은 spas_core(can_drv_rx)가 한다 */
+		f->dlc = m.data_length_code > 8 ? 8 : m.data_length_code;
+		if (!m.rtr) memcpy(f->data, m.data, f->dlc);
+		in = rx_t_in;
+	}
+	twai_status_info_t st;
+	bool done = false;
+	if (tx_wait && twai_get_status_info(&st) == ESP_OK && st.msgs_to_tx == 0) { done = true; tx_wait = false; }
+	uint16_t t[RX_T_N], o[HAL_ESP32_CAN_RXQ];
+	unsigned n = 0;
+	if (in - rx_t_out > RX_T_N) rx_t_out = in - RX_T_N;
+	while (rx_t_out != in) t[n++] = rx_t[rx_t_out++ % RX_T_N];
+	hal_rx_pair(t, n, rxb_n, done, tx_from, (uint16_t)(hal_time_us() / 2u), o);
+	for (unsigned i = 0; i < rxb_n; i++) rxb[i].tcnt = o[i];
 }
 
 bool hal_can_recv(hal_can_frame *f)
 {
 	if (!can_ok) return false;
-	twai_message_t m;
-	if (twai_receive(&m, 0) == ESP_OK) {
-		f->id = m.identifier;
-		f->ext = m.extd;
-		f->rtr = m.rtr;                   /* 원격 프레임도 넘긴다. 버리는 것은 spas_core(can_drv_rx)가 한다 */
-		f->dlc = m.data_length_code > 8 ? 8 : m.data_length_code;
-		memset(f->data, 0, sizeof f->data);
-		if (!m.rtr) memcpy(f->data, m.data, f->dlc);
-		return true;
-	}
-	return false;
+	if (rxb_at == rxb_n) can_drain();
+	if (rxb_at == rxb_n) return false;
+	*f = rxb[rxb_at++];
+	return true;
 }
 
 hal_can_state hal_can_status(hal_can_status_t *st)

@@ -27,9 +27,8 @@ static const uint32_t sr_stub[] = {
 #define X(n, g) g,
 	SPAS_EXT_SLOTS(X)
 #undef X
-	EXT_F3_8A8B, EXT_F8_B8C1, EXT_E2_85DD, EXT_E2_87A3, EXT_E2_87AE, EXT_E2_8619, EXT_F5_9F0B, EXT_F5_9FB4, EXT_F5_A059, EXT_F4_9319, EXT_E7_BD61, EXT_F9_95D4,
+	EXT_F3_8A8B,
 	EXT_F3_8B61, EXT_F3_8B7A, EXT_F3_8B88, EXT_F3_8B8F, EXT_F3_8BD5, EXT_F3_8BEE, EXT_F3_8BF5, EXT_F3_8E65, EXT_F3_8E76,
-	EXT_E2_8E99, EXT_E2_8E99 + 0x1F, EXT_E2_8E99 + 0x3E, EXT_E2_8E99 + 0x5D,
 };
 #define SR_NS ((int)(sizeof sr_stub / sizeof sr_stub[0]))
 #define SR_TICK 0x7E4FC4u                     /* F9:8FC4 공통 묶음의 머리 = 새 틱 */
@@ -38,8 +37,8 @@ static uint8_t *sr_hot;                       /* 글로벌 주소 → 1 틱, 2+ 
 /* ------------------------------------------------------------ 대역이 바꾼 RAM */
 typedef struct { uint16_t a; uint8_t v; } sr_byte;
 typedef struct { uint8_t k, ret; int t; uint32_t at, n; } sr_call;     /* 대역 번호, 돌려준 B, 바뀐 바이트들 */
-#define SR_MAXB 2000000
-#define SR_MAXC 120000
+#define SR_MAXB 3000000
+#define SR_MAXC 160000
 static sr_byte *sr_b;
 static sr_call *sr_c;
 static uint32_t sr_bn, sr_cn, sr_cur[64], sr_end, sr_lost;
@@ -56,6 +55,8 @@ static int sr_follow(const can_ram_entry *m, uint16_t a)
 	for (unsigned i = 0; i < sizeof us / 2; i++) if (a == us[i]) return 1;
 	return sr_own(m) || !strncmp(m->name, "mod.", 4) || !strncmp(m->name, "cfg", 3) || !strncmp(m->name, "dem.", 4);
 }
+#define SR_81B6 0x7DC1B6u                    /* F7:81B6 의 첫 명령 */
+#define SR_B516T 0x7E35F6u                   /* F8:B516 이 TCNT 를 읽고 돌아온 자리 */
 static void sr_setup(void)
 {
 	if (sr_hot) return;
@@ -65,13 +66,15 @@ static void sr_setup(void)
 	sr_hot[SR_TICK - 0x400000] = 1;
 	for (int i = 0; i < SR_N; i++) sr_hot[SR_G(sr_f[i].pg, sr_f[i].pc) - 0x400000] = (uint8_t)(2 + i);
 	for (int i = 0; i < SR_NS; i++) sr_hot[sr_stub[i] - 0x400000] = (uint8_t)(0x80 + i);
+	sr_hot[SR_B516T - 0x400000] = 0xFD;
+	sr_hot[SR_81B6 - 0x400000] = 0xFC;
 	sr_hot[0x7C4C12 - 0x400000] = 0xFE; sr_hot[0x7C58C7 - 0x400000] = 0xFF;
 	for (unsigned i = 0; i < can_ram_map_n; i++)
 		for (unsigned k = 0; k < can_ram_map[i].size; k++) if (sr_follow(&can_ram_map[i], (uint16_t)(can_ram_map[i].addr + k))) sr_map[can_ram_map[i].addr + k] = 1;
 }
 static void sr_look(int rec)                  /* rec 0: 지금 값을 떠 둔다, 1: 바뀐 바이트를 적는다 */
 {
-	uint8_t b[2048];
+	uint8_t b[4096];
 	for (unsigned i = 0; i < can_ram_map_n; i++) {
 		const can_ram_entry *m = &can_ram_map[i];
 		if (!sr_map[m->addr] && !sr_map[m->addr + m->size - 1]) continue;
@@ -90,7 +93,7 @@ static void c_poke(uint16_t a, uint8_t v)     /* C 쪽 RAM 한 바이트를 원�
 	for (unsigned i = 0; i < can_ram_map_n; i++) {
 		const can_ram_entry *m = &can_ram_map[i];
 		if (a < m->addr || a >= m->addr + m->size) continue;
-		uint8_t b[2048];
+		uint8_t b[4096];
 		if (m->kind == 2) { ((uint8_t *)m->ptr)[a - m->addr] = v; return; }
 		entry_to_bytes(m, b); b[a - m->addr] = v; entry_from_bytes(m, b);
 		return;
@@ -107,9 +110,9 @@ static void sr_hook(uint32_t fn)
 	while (c < sr_end && sr_c[c].k != k) c++;
 	if (c >= sr_end) { sr_lost += sr_ct < 0 || sr_ct < sr_ticks - 2; return; }      /* 원본은 끝 틱의 머리에서 멈췄다 */
 	sr_cur[k] = c + 1;
-	if (sr_ct >= 0 && sr_c[c].t != sr_ct && sr_c[c].t != sr_ct + 1 && (fn < EXT_E2_8E99 || fn > EXT_E2_8E99 + 0x5D) && sr_slip++ < 6) printf("  대역 %06X: 원본 틱 %d, C 틱 %d\n", (unsigned)fn, sr_c[c].t, sr_ct);
+	if (sr_ct >= 0 && sr_c[c].t != sr_ct && sr_c[c].t != sr_ct + 1 && sr_slip++ < 6) printf("  대역 %06X: 원본 틱 %d, C 틱 %d\n", (unsigned)fn, sr_c[c].t, sr_ct);
 	for (uint32_t i = 0; i < sr_c[c].n; i++) c_poke(sr_b[sr_c[c].at + i].a, sr_b[sr_c[c].at + i].v);
-	if (fn == EXT_F5_9F0B || fn == EXT_F3_8E65 || fn == EXT_F3_8E76) ext_stub_ret(fn, sr_c[c].ret);
+	if (fn == EXT_F3_8E65 || fn == EXT_F3_8E76) ext_stub_ret(fn, sr_c[c].ret);
 }
 
 /* ------------------------------------------------------------ 입력 (양쪽에 똑같이) */
@@ -122,15 +125,13 @@ static struct {
 	int pm7, pe3;
 	int closed;                               /* 1 = MDPS 가 390 의 상태에 맞춰 답한다 */
 	int wait;
-	int found, end_, lamp[2];                 /* 자리 찾음(넣어 준 결과), 길 끝, 표시등 전류 */
-	int x, goal, ang;
+	int lamp[2];                              /* 표시등 전류 */
+	int w4; uint8_t w[4];                     /* 1 = 바퀴마다 다른 펄스 */
 } iv;
 enum { F1F1 = 1, F43F = 2, F350 = 4, F4F1 = 8, F47F = 0x10, F690 = 0x20, F392 = 0x40, F4B1 = 0x80, F220 = 0x100, F153 = 0x200, F580 = 0x400, F428 = 0x800 };
 static hal_can_frame iv_q[64];
 static int iv_qn;
-static uint8_t iv_rd(uint16_t a) { return iv.c ? *(park_find(a) ? park_find(a) : mod_mem(a)) : eb(a); }
 static void iv_wr(uint16_t a, uint8_t v) { if (iv.c) c_poke(a, v); else ew8(a, v); }
-static void iv_ww(uint16_t a, int v) { iv_wr(a, (uint8_t)((unsigned)v >> 8)); iv_wr((uint16_t)(a + 1), (uint8_t)v); }
 static void iv_can(unsigned bit, uint32_t id, uint8_t n, const uint8_t *d)
 {
 	if (iv.drop & bit) return;
@@ -177,9 +178,11 @@ static void iv_start(void)                    /* 첫 틱 앞 */
 {
 	iv_lamp(0, 0x7D); iv_lamp(1, 0x7D); iv_volt(0, 0x94); iv_volt(1, 0x7D); iv_pm7(0); iv_pe3(0); iv_all(0);
 }
-static void iv_mdps(void)                     /* 실제 MDPS 처럼: 390 의 상태(35AD)를 보고 몇 번 뒤에 따라간다 */
+static uint8_t sr_s35[6200 + 1];               /* 원본의 390 상태 [35AD]: C 혼자 돌 때도 이 값에 답한다 */
+static void iv_mdps(int t)                     /* 실제 MDPS 처럼: 390 의 상태(35AD)를 보고 몇 번 뒤에 따라간다 */
 {
-	int want = iv.mdps, s = iv_rd(0x35AD);
+	if (!iv.c && t <= 6200) sr_s35[t] = eb(0x35AD);
+	int want = iv.mdps, s = sr_s35[t <= 6200 ? t : 6200];
 	if (!iv.closed) return;
 	want = s <= 1 ? 2 : s <= 3 ? 3 : s == 4 ? 4 : 5;
 	if (want == iv.mdps) { iv.wait = 0; return; }
@@ -202,14 +205,14 @@ static void iv_bus(int t)
 	if (t % 20 == 7) { uint8_t d[8] = { (uint8_t)(iv.kmh ? 8 : 4) }; iv_can(F47F, 0x47F, 8, d); }
 	if (t % 20 == 9) { uint8_t d[8] = { 0, 0, 0, 0, 0, (uint8_t)(iv.bad & F690 ? 0x18 : iv.gear == 7 ? 8 : 0) }; iv_can(F690, 0x690, 8, d); }
 	if (t % 2 == 0) {
-		iv_mdps();
+		iv_mdps(t);
 		uint8_t d[8] = { (uint8_t)(iv.mdps | iv.fail << 4), (uint8_t)iv.torque, (uint8_t)(iv.torque >> 8 & 15), (uint8_t)iv.angle, (uint8_t)(iv.angle >> 8), (uint8_t)++iv.seq, 0x5A };
 		d[7] = iv_sum(d);
 		if (iv.bad & F392) d[7] ^= 0x55;
 		iv_can(F392, 0x392, 8, d);
 	}
 	if (t % 4 == 1) {
-		uint8_t p = (uint8_t)(iv.bad & F4B1 ? 0xFF : iv.pulse), d[8] = { p, p, p, p, (uint8_t)(iv.gear == 7 ? 0x60 : 0x50), (uint8_t)t };
+		uint8_t p = (uint8_t)(iv.bad & F4B1 ? 0xFF : iv.pulse), *w = iv.w4 && p != 0xFF ? iv.w : (uint8_t[4]){ p, p, p, p }, d[8] = { w[0], w[1], w[2], w[3], (uint8_t)(iv.gear == 7 ? 0x60 : 0x50), (uint8_t)t };
 		d[7] = iv_sum(d);
 		iv_can(F4B1, 0x4B1, 8, d);
 	}
@@ -217,21 +220,13 @@ static void iv_bus(int t)
 	if (t % 2 == 1) { uint8_t d[8] = { (uint8_t)(iv.bad & F153 ? 0x80 : 0), (uint8_t)iv.esc, 0, 0, 0, 0, (uint8_t)((t / 2 & 15) << 4) }; iv_can(F153, 0x153, 8, d); }
 	if (t % 10 == 2) { uint8_t d[8] = { (uint8_t)iv.clu580 }; iv_can(F580, 0x580, 8, d); }
 	if (t % 10 == 6) { uint8_t d[8] = { (uint8_t)t }; iv_can(F428, 0x428, 8, d); }
-	/* 자리 찾기와 길 만들기의 결과 자리에 값을 넣는다 (그 모듈은 이 입력으로 자리를 찾지 못한다: notes/emu.md 8.10) */
-	if (iv.found) {
-		iv_wr(0x242E, 1);
-		iv_wr(0xAEC6, (uint8_t)(iv.end_ ? 0 : 1));
-		for (int r = 0; r < 2; r++) { uint16_t p = r ? 0x330C : 0x3293; iv_ww((uint16_t)(p + 1), iv.x); iv_ww((uint16_t)(p + 3), 120); iv_wr((uint16_t)(p + 0x10), 1); }
-		iv_ww(0x23E8, iv.goal); iv_ww(0x23EA, -140);
-		iv_ww(0xBB4A, iv.ang);
-	}
 }
 
 /* ------------------------------------------------------------ 원본 쪽 */
 static const uint16_t sr_w[] = { K_MODE, K_STAGE, K_PREV, K_SCREEN, K_SAY, K_WHY, K_F55, K_F56, K_F57, K_F58, K_F59, K_F5A, K_F5B, W_KIND, S_STEP, S_WHY, L_STEP, 0x35AD, L_WHY, L_GO, 0x2388, 0x238F, 0x361D, 0x361C, 0x3389,
-	P_MODE, 0x116C, 0x116D, 0x1332, 0x1333, 0 };
+	P_MODE, 0x116C, 0x116D, 0x1332, 0x1333, 0xA341, 0xA342, 0xA343, 0xA344, 0xA345, 0xA346, 0 };
 #define SR_W ((int)(sizeof sr_w / sizeof sr_w[0]))            /* 끝 칸은 표시등 출력 PTP b7 b6 */
-#define SR_TK 5400
+#define SR_TK 6200
 static uint8_t sr_ow[SR_TK + 2][SR_W], sr_cw[SR_TK + 2][SR_W];
 typedef struct { uint16_t t; uint16_t id; uint8_t d[8]; } sr_frame;
 static uint8_t sr_on9[SR_TK + 2], sr_cn9[SR_TK + 2];           /* [1380] = 9 (사양을 다 읽음) */
@@ -239,6 +234,7 @@ static sr_frame sr_of[4000], sr_cf[4000];                     /* 틱은 보내�
 static uint32_t sr_obg[4000], sr_cbg[4000];                   /* BGND 주소. 원본의 대역 함수 안에서 난 것은 뺀다 */
 static int sr_obt[4000], sr_cbt[4000];
 static int sr_obn, sr_cbn;
+static uint16_t sr_oang[SR_TK + 2], sr_cang[SR_TK + 2];                          /* C 가 390 에 실을 조향각 (틱 끝) */
 static int sr_ofn, sr_cfn;
 static struct {
 	void (*in)(int);
@@ -296,7 +292,7 @@ static int sr_cmp(void)
 	pr_take(now);
 	for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) {
 		const can_ram_entry *m = &can_ram_map[i];
-		uint8_t ob[2048];
+		uint8_t ob[4096];
 		emu_read_block(e, G(m->addr), ob, m->size);
 		if (!memcmp(ob, now + n, m->size)) continue;
 		for (unsigned k = 0; k < m->size; k++) {
@@ -338,9 +334,72 @@ static void sr_leave(void)
 	sr.fi = -1;
 }
 static uint16_t sr_od[SR_TK + 2][32], sr_cd[SR_TK + 2][32];      /* 센서 거리 */
+/* 환경 변수 SR_DUMP=처음,끝: 그 틱들의 RAM 을 양쪽에서 떠 두고 처음 갈라진 곳을 보인다 */
+static uint8_t *sr_dm[2][512];
+static int sr_dlo = -2, sr_dhi;
+static void sr_dump(int t, int c)
+{
+	if (sr_dlo == -2) { const char *v = getenv("SR_DUMP"); sr_dlo = -1; if (v) sscanf(v, "%d,%d", &sr_dlo, &sr_dhi); }
+	if (sr_dlo < 0 || t < sr_dlo || t > sr_dhi || t - sr_dlo >= 512) return;
+	size_t n = 0;
+	for (unsigned i = 0; i < can_ram_map_n; i++) n += can_ram_map[i].size;
+	uint8_t *b = sr_dm[c][t - sr_dlo];
+	if (!b) b = sr_dm[c][t - sr_dlo] = malloc(n);
+	n = 0;
+	for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) if (c) entry_to_bytes(&can_ram_map[i], b + n); else emu_read_block(e, G(can_ram_map[i].addr), b + n, can_ram_map[i].size);
+}
+/* 원본이 4B1·392 를 받은 시각과 조향 슬롯(F8:B516)이 읽은 시각(TCNT). 위치는 그 사이에 간 거리를 더해 구하므로(F3:9D27),
+ * C 혼자 돌 때도 같은 시각을 준다. C 는 틱의 머리에서 프레임을 받고 슬롯이 시간을 쓰지 않아 그냥 두면 1 ms 쯤 어긋난다 */
+static struct { uint16_t t4b1, b516; uint8_t h4b1, h392, s7; } sr_rt[SR_TK + 1];
+static void sr_b516(void)
+{
+	if (sr_ct >= 0 && sr_ct < SR_TK) ext_stub_tcnt_push(sr_rt[sr_ct].b516);
+	f8_b516();
+	ext_stub_tcnt_clear();
+}
+/* 원본은 앞 틱의 일이 길면 슬롯 7(F7:81B6 = 조향각 계산, F4:9DAA = 390 보내기)이 다음 틱으로 밀리고, 그 사이 들어온 392·4B1 로 계산한다.
+ * 받은 입력의 차례가 같아야 견줄 수 있으므로 C 도 그때는 다음 틱의 프레임을 받은 뒤에 돌린다 */
+static int sr_s7_late, sr_s7_n;
+static void sr_81b6(void)
+{
+	sr_s7_late = sr_ct >= 0 && sr_ct < SR_TK && !sr_rt[sr_ct].s7 && sr_rt[sr_ct + 1].s7;
+	if (!sr_s7_late) f7_81b6();
+}
+static void sr_9daa(void) { if (!sr_s7_late) can_net_slot7(); }
+static void sr_s7_run(void)
+{
+	if (!sr_s7_late) return;
+	sr_s7_late = 0; sr_s7_n++;
+	f7_81b6();
+	can_net_slot7();
+}
+static void sr_rx(int t)                       /* 이 틱의 프레임을 원본이 받은 시각으로 받는다 */
+{
+	for (int i = 0; i < iv_qn; i++) {
+		if (iv_q[i].id == 0x4B1) { ext_stub_tcnt_push(sr_rt[t].t4b1); ext_stub_tcnt_push((uint16_t)(sr_rt[t].h4b1 << 8)); iv_q[i].tcnt = ext_stub_tcnt_take(); }
+		if (iv_q[i].id == 0x392) iv_q[i].tcnt = (uint16_t)(sr_rt[t].h392 << 8);
+		hal_pc_can_inject(&iv_q[i]);
+		can_drv_poll();
+	}
+	iv_qn = 0;
+}
+static void sr_dump_show(void)
+{
+	for (int t = sr_dlo; sr_dlo >= 0 && t <= sr_dhi && t - sr_dlo < 511; t++) {
+		uint8_t *o = sr_dm[0][t - sr_dlo], *p = sr_dm[0][t - sr_dlo + 1], *c = sr_dm[1][t - sr_dlo];
+		if (!o || !c) continue;
+		size_t n = 0;
+		int k = 0;
+		printf("  틱 %d:", t);
+		for (unsigned i = 0; i < can_ram_map_n; n += can_ram_map[i++].size) for (unsigned j = 0; j < can_ram_map[i].size; j++) if (o[n + j] != c[n + j] && k++ < 60) printf(" %04X %02X/%02X%s", can_ram_map[i].addr + j, o[n + j], c[n + j], p && p[n + j] == c[n + j] ? "+" : "");
+		printf("\n");
+	}
+}
 static void sr_watch(int t, uint8_t row[][SR_W], int c)
 {
 	if (t < 0 || t > SR_TK) return;
+	sr_dump(t, c);
+	if (!c) sr_oang[t] = ew(0xBB48);
 	for (int i = 0; i < 32; i++) (c ? sr_cd : sr_od)[t][i] = c ? uw(DIST(i)) : ew(DIST(i));
 	for (int i = 0; i < SR_W - 1; i++) {
 		uint16_t a = sr_w[i];
@@ -378,8 +437,11 @@ static void sr_trace(void *u, emu_t *em, uint32_t pc)
 	}
 	if (!sr.depth && sr.fi >= 0 && pc == sr.fret && r.sp == (uint16_t)(sr.fsp + 3)) sr_leave();
 	if (sr.bad > 2) { sr.done = 1; return; }
+	if (h == 0xFC) { if (sr.tick >= 0) sr_rt[sr.tick].s7 = 1; return; }
+	if (h == 0xFD) { if (sr.tick >= 0) sr_rt[sr.tick].b516 = (uint16_t)(r.a << 8 | r.b); return; }
 	if (h == 1) {
 		int t = ew(0x1320);
+		if (t > 0 && t <= SR_TK) { sr_rt[t - 1].t4b1 = ew(0x2A66); sr_rt[t - 1].h4b1 = eb(0x2A63); sr_rt[t - 1].h392 = eb(0x2A83); }
 		sr_bg_take(0);
 		if (t > 0 && t <= SR_TK) sr_on9[t - 1] = eb(0x1380) == 9;
 		sr_watch(t - 1, sr_ow, 0);
@@ -399,7 +461,7 @@ static void sr_trace(void *u, emu_t *em, uint32_t pc)
 		sr.in(t);
 		return;
 	}
-	if (h >= 0x80 && h < 0xFE && !sr.depth) {
+	if (h >= 0x80 && h < 0xFC && !sr.depth) {
 		sr.depth = 1; sr.dsp = r.sp; sr.dret = sr_ret(&r);
 		TEST_ASSERT_TRUE(sr_cn < SR_MAXC && sr_bn < SR_MAXB - 5000);
 		sr_c[sr_cn].t = sr.tick;
@@ -435,6 +497,7 @@ static int sr_orig(const char *name, int ticks, void (*in)(int))
 	TEST_ASSERT_TRUE(ticks <= SR_TK);
 	e = emu_create(pf, df);
 	memset(&sr, 0, sizeof sr);
+	memset(sr_rt, 0, sizeof sr_rt);
 	sr.name = name; sr.in = in; sr.ticks = sr_ticks = ticks; sr.tick = -1; sr.fi = -1; sr.shadow = sh;
 	sr_bn = sr_cn = 0; sr_ofn = 0;
 	memset(pr_ext, 0, sizeof pr_ext); memset(pr_only, 0, sizeof pr_only); memset(sr_moved, 0, sizeof sr_moved); memset(sr_ow, 0, sizeof sr_ow); rt_reset(); memset(park_stale, 0, sizeof park_stale);
@@ -492,7 +555,7 @@ static const sched_call *const *sr_slots(void)     /* 제품의 표에서 nv_mai
 	static const sched_call *tab[SCHED_SLOTS + 1];
 	for (int s = 0; s <= SCHED_SLOTS; s++) {
 		int n = 0;
-		do { TEST_ASSERT_TRUE(n < 24); c[s][n] = sched_slots[s][n]; if (c[s][n].fn == nv_main) c[s][n].fn = sr_nv_main; if (c[s][n].fn == cfg_periodic) c[s][n].fn = sr_cfg_periodic; } while (c[s][n++].fn);
+		do { TEST_ASSERT_TRUE(n < 24); c[s][n] = sched_slots[s][n]; if (c[s][n].fn == nv_main) c[s][n].fn = sr_nv_main; if (c[s][n].fn == cfg_periodic) c[s][n].fn = sr_cfg_periodic; if (c[s][n].fn == f8_b516) c[s][n].fn = sr_b516; if (c[s][n].fn == f7_81b6) c[s][n].fn = sr_81b6; if (c[s][n].fn == can_net_slot7) c[s][n].fn = sr_9daa; } while (c[s][n++].fn);
 		tab[s] = c[s];
 	}
 	return tab;
@@ -518,14 +581,13 @@ static void sr_c_run(const char *name, int ticks, void (*in)(int))
 	iv_start();
 	iv_swap();
 	so_echo_swap = iv_swap;
-	ext_ready_ram = 1;
 	ext_stub_hook = sr_hook;
 	spas_start();
 	TEST_ASSERT_EQUAL_UINT8(4, sched_step());
 	hal_pc_advance_us(2);
 	so_us = 2;
 	so_ops();
-	sr_cbn = 0;
+	sr_cbn = 0; sr_s7_late = sr_s7_n = 0;
 	for (int ms = 0; ms < ticks * 5; ms++) {
 		int t = ms / 5;
 		sr_ct = t;
@@ -533,9 +595,9 @@ static void sr_c_run(const char *name, int ticks, void (*in)(int))
 			if (t && rt_hd[t] < 2500) so_until((uint64_t)t * 5000u + rt_hd[t] * 2u);
 			iv_bus(t);
 			in(t);
-			for (int i = 0; i < iv_qn; i++) hal_pc_can_inject(&iv_q[i]);
-			iv_qn = 0;
 			rt_tick(t);
+			sr_rx(t);
+			sr_s7_run();
 			for (int i = 0; wild && i < 5; i++) park_stale[i] = (int16_t)(rnd() % 2 ? rnd() % 1200 - 600 : rnd());
 		}
 		hal_pc_ain_set(HAL_AIN_PAS_LED, hal_pc_dout_get(HAL_OUT_PAS_LED) ? (uint8_t)iv.lamp[0] : 0);
@@ -552,12 +614,13 @@ static void sr_c_run(const char *name, int ticks, void (*in)(int))
 			size_t n;
 			const ext_call *x = ext_stub_log(&n);
 			sr_watch(t, sr_cw, 1);
+			sr_cang[t] = f9_a6e5();
 			for (size_t i = 0; i < n; i++) if (x[i].fn == EXT_BGND && sr_cbn < 4000 && !SR_BG_SPEC(x[i].a)) { sr_cbt[sr_cbn] = t; sr_cbg[sr_cbn++] = x[i].a; }
 			ext_stub_log_clear();
 		 }
 	}
 	ext_stub_hook = NULL;
-	so_fire_fix = NULL;
+	so_fire_fix = NULL; so_phase = NULL; so_t0 = NULL;
 	so_echo_swap = NULL;
 	sr_ct = -1;
 	sched_table = sched_slots;
@@ -583,7 +646,7 @@ static int sr_alone(const char *name, int ticks, void (*in)(int))
 		for (int i = t - 60 * (turn + 1); i < t - 60 * turn; i++) if (i >= 240) sr_nvadj[i] = 1;      /* 늦으면 앞을 당긴다 */
 		if (getenv("SR_ADDR")) printf("  NV: 틱 %d 에서 C 가 %d 틱 %s\n", t, k, early ? "이르다" : "늦다");
 	}
-	int bad = 0, rows = 0, first = -1, fr = 0, late = 0, flate = 0, bg = sr_obn != sr_cbn;
+	int bad = 0, rows = 0, first = -1, fr = 0, late = 0, flate = 0, alate = 0, bg = sr_obn != sr_cbn;
 	/* 원본은 CPU 가 바쁘면 그 틱의 슬롯이 다음 틱으로 밀린다. C 는 그 자리에서 끝나므로, 원본이 한 틱 뒤에 같은 값이 되는 것은 늦음으로 따로 센다 */
 	for (int t = 0; t < ticks - 2; t++) {
 		int d = 0, l = 0;
@@ -611,24 +674,34 @@ static int sr_alone(const char *name, int ticks, void (*in)(int))
 			if (i >= sr_ofn || j >= sr_cfn) { int left = i < sr_ofn ? sr_of[i].t : sr_cf[j].t; if (left < ticks - 2) { bad++; printf("  [%s] %03X 장 수가 다름 (틱 %d)\n", name, id, left); } break; }
 			fr++;
 			if (!memcmp(sr_of[i].d, sr_cf[j].d, 8) && (sr_of[i].t == sr_cf[j].t || sr_of[i].t == sr_cf[j].t + 1)) { flate += sr_of[i].t != sr_cf[j].t; continue; }
+			if (!k && sr_of[i].t == sr_cf[j].t + 1) {      /* 원본의 390 이 한 틱 밀린 사이에 조향각이 새로 나왔다: C 의 그 틱 값과 같아야 하고 나머지 칸은 그대로여야 한다 */
+				uint8_t w[8]; memcpy(w, sr_cf[j].d, 8);
+				uint16_t v = sr_cang[sr_of[i].t];
+				w[1] = (uint8_t)v; w[2] = (uint8_t)(v >> 8); w[7] = 0;
+				for (int b = 0; b < 7; b++) w[7] = (uint8_t)(w[7] + w[b]);
+				if (!memcmp(w, sr_of[i].d, 8)) { flate++; alate++; continue; }
+			}
 			bad++;
 			if (shown++ < 4) {
 				printf("  [%s] %03X 원본 틱 %d", name, id, sr_of[i].t); for (int b = 0; b < 8; b++) printf(" %02X", sr_of[i].d[b]);
 				printf(" | C 틱 %d", sr_cf[j].t); for (int b = 0; b < 8; b++) printf(" %02X", sr_cf[j].d[b]);
+				if (!k) { int c = sr_cf[j].t; printf(" | C 틱마다 %04X %04X %04X %04X", sr_cang[c ? c - 1 : 0], sr_cang[c], sr_cang[c + 1], sr_cang[c + 2]); printf(" | 원본 틱마다 %04X %04X %04X %04X", sr_oang[c ? c - 1 : 0], sr_oang[c], sr_oang[c + 1], sr_oang[c + 2]); }
 				printf("\n");
 			}
 		}
 	}
+	sr_dump_show();
+	if (getenv("SR_DI")) { int w = (int)strtol(getenv("SR_DI"), NULL, 16); for (int t = 1; t < ticks; t++) if (sr_od[t][w] != sr_od[t - 1][w] || sr_cd[t][w] != sr_cd[t - 1][w]) printf("  D %d: %d %d\n", t, sr_od[t][w], sr_cd[t][w]); }
 	int dmax = 0, dbad = 0;                   /* 거리: 원본이 초음파 슬롯 하나(2틱)까지 늦는 것은 뺀다(측정이 슬롯이 끝나기 직전에 끝나면 다음 슬롯에서 받는다) */
 	for (int t = 0; t < ticks - 3; t++) for (int i = 0; i < 32; i++) {
 		int d = abs((int)sr_od[t][i] - (int)sr_cd[t][i]);
 		for (int k = 1; k < 3; k++) { int l = abs((int)sr_od[t + k][i] - (int)sr_cd[t][i]); if (l < d) d = l; }
 		if (d > dmax && d < 60000) dmax = d;
-		if (d > 1 && dbad++ < 4) printf("  [%s] 거리 틱 %d 센서 %02X: 원본 %d(다음 %d) C %d\n", name, t, i, sr_od[t][i], sr_od[t + 1][i], sr_cd[t][i]);
+		if (d > 0 && dbad++ < 4) printf("  [%s] 거리 틱 %d 센서 %02X: 원본 %d(다음 %d) C %d\n", name, t, i, sr_od[t][i], sr_od[t + 1][i], sr_cd[t][i]);
 	}
-	printf("  거리: 1 넘게 다른 칸 %d, 가장 큰 차이 %d\n", dbad, dmax);
-	bad += dbad != 0;
-	printf("  C 혼자: %d 틱, 프레임 %d 장 견줌 다름 %d, 상태 %d 칸 × 틱 가운데 다른 틱 %d(처음 %d), 원본이 한 틱 늦음: 프레임 %d, 상태 %d. BGND 원본 %d C %d, 짝 없는 대역 %u\n", ticks, fr, bad, SR_W, rows, first, flate, late, sr_obn, sr_cbn, (unsigned)sr_lost);
+	printf("  거리: 다른 칸 %d, 가장 큰 차이 %d\n", dbad, dmax);
+	bad += dbad;
+	printf("  C 혼자: %d 틱, 프레임 %d 장 견줌 다름 %d, 상태 %d 칸 × 틱 가운데 다른 틱 %d(처음 %d), 슬롯 7 이 밀린 것 %d, 원본이 한 틱 늦음: 프레임 %d(그 사이 조향각이 새로 나온 것 %d), 상태 %d. BGND 원본 %d C %d, 짝 없는 대역 %u\n", ticks, fr, bad, SR_W, rows, first, sr_s7_n, flate, alate, late, sr_obn, sr_cbn, (unsigned)sr_lost);
 	printf("  초음파 타이머 %d 번 가운데 0.5 ms 넘게 어긋남 %d, 사양을 다시 읽는 틱을 맞춘 횟수 %d(가장 크게 %d 틱)\n", so_fires, rt_slip, turn, slack);
 	bad += rt_slip != 0 || slack > 12;
 	if (late > ticks / 50 || flate > fr / 3) { printf("  [%s] 늦음이 너무 많다\n", name); bad++; }
@@ -713,8 +786,7 @@ static void in_sm_mix(int t)
 	if (sm_rnd(t, 3) % 70 == 0) iv.kmh = (int)(sm_rnd(t, 4) % 3 ? sm_rnd(t, 5) % 34 : 0);
 	if (iv.pm7 ? sm_rnd(t, 6) % 18 == 0 : sm_rnd(t, 6) % 60 == 0) iv_pm7(!iv.pm7);
 	if (iv.pe3 ? sm_rnd(t, 7) % 18 == 0 : sm_rnd(t, 7) % 160 == 0) iv_pe3(!iv.pe3);
-	if (sm_rnd(t, 8) % 200 == 0) iv.found = !iv.found;
-	iv.closed = 1; iv.ang = 0; iv.x = 100; iv.goal = -30;
+	iv.closed = 1;
 	if (sm_rnd(t, 9) % 40 == 0) for (int c = 0; c < 8; c++) iv_echo(c, 0, sm_rnd(t, 10 + c) % 4 ? 25 + (int)(sm_rnd(t, 20 + c) % 130) : 0);
 }
 static void test_sm_run_mix1(void) { sm_seed = 11; sm_case("섞음 1", 3000, in_sm_mix); }
@@ -755,55 +827,33 @@ static void in_sm_can(int t)
 static void test_sm_run_lost(void) { sm_bad = 0; sm_case("끊김", 3900, in_sm_can); }
 static void test_sm_run_wrong(void) { sm_bad = 1; sm_case("틀린 값", 3900, in_sm_can); }
 
-/* 5. 조향: 자리를 찾은 것으로 해 두고 R 로 들어간다. 되풀이마다 끝나는 까닭이 다르다 */
-static int sm_first;
-static void in_sm_steer(int t)
+/* 5. 자리 찾기와 조향 (car_sim.inc) */
+static int sm_set;
+/* 사양 묶음 sm_set(0–8 이 ROM 의 아홉 묶음, 그 위는 무작위)을 NV 영상에 넣는다 */
+static void in_sm_nv(int t)
 {
-	CLEAR_DTC(t);
-	if (t == 0) { iv.closed = 1; iv.x = 200; iv.goal = -30; }
-	if (t < 620) return;
-	int k = sm_first + (t - 620) / 420, at = (t - 620) % 420;
-	if (at == 0) { iv.found = iv.end_ = 0; iv.gear = 5; iv.kmh = 5; iv.fail = 0; iv.closed = 1; iv.torque = 0x800; iv.esc = 0; iv.ang = 100; iv.x = 200; iv.mdps = 3; iv_all(60); }
-	if (at == 10) iv_pm7(1);
-	if (at == 22) iv_pm7(0);
-	if (at == 50) iv.found = 1;
-	if (at == 80) iv.kmh = 0;
-	if (at == 150) iv.gear = 7;
-	if (at == 250) iv.kmh = 3;
-	if (at == 270) iv.x = -60;
-	if (at < 290) return;
-	switch (k) {
-	case 0: if (at == 290) iv.end_ = 1; if (at == 300) iv.kmh = 0; break;                                  /* 길을 다 갔다 */
-	case 1: case 2: case 3: case 4: case 5: case 6: if (at == 290) { static const uint8_t why[6] = { 1, 2, 3, 5, 8, 0 }; iv.closed = 0; iv.mdps = 7; iv.fail = why[k - 1]; } break;      /* MDPS 가 거절 */
-	case 7: if (at == 290) { iv.closed = 0; iv.mdps = 6; } if (at == 360) iv.closed = 1; break;             /* MDPS 고장 */
-	case 8: if (at == 290) iv.esc = 4; if (at == 340) iv.esc = 0; break;
-	case 9: if (at == 290) iv.torque = 0x800 + 700; if (at == 340) iv.torque = 0x800; break;               /* 운전자가 잡았다 */
-	case 10: if (at == 290) iv.torque = 0x800 - 700; break;
-	case 11: if (at == 290) iv.kmh = 14; break;                                                             /* 빠르다 */
-	case 12: if (at == 290) iv.gear = 5; break;
-	case 13: if (at == 290) iv.x = -20000; break;                                                           /* 자리를 지나쳤다 */
-	case 14: if (at == 290) iv.ang = 30000; break;
-	case 15: if (at == 290) iv_pm7(1); if (at == 310) iv_pm7(0); break;                                      /* 스위치로 취소 */
-	case 16: if (at == 290) iv.kmh = 0; if (at == 380) iv_pe3(1); if (at == 400) iv_pe3(0); break;
-	case 17: if (at == 290) iv_all(20); break;                                                              /* 앞뒤 모두 30 cm 안 */
-	case 18: if (at == 290) { iv.found = 0; iv.kmh = 0; } break;
-	case 19: if (at == 290) iv.drop = F392; if (at == 400) iv.drop = 0; break;
-	default: break;
+	if (t >= 100 && t < 450 && t % 2 == 0) {
+		if (sm_set < 9) { const uint8_t *p = pf + 3 * 0x4000 + 0x124F + 0x40A * sm_set; for (int i = 0x100; i < 0x40A; i++) if (p[i] != pf[3 * 0x4000 + 0x124F + i]) iv_wr((uint16_t)(NV_IMG_LO + 0x234 + i), p[i]); }
+		else {
+			for (int o = 0x33B; o <= 0x340; o++) iv_wr((uint16_t)(NV_IMG_LO + o), (uint8_t)(3 + sm_rnd(o, 1) % 30));
+			for (int o = 0x341; o <= 0x343; o++) iv_wr((uint16_t)(NV_IMG_LO + o), (uint8_t)(1 + sm_rnd(o, 2) % 6));
+			iv_wr(NV_IMG_LO + 0x345, (uint8_t)(sm_rnd(1, 3) & 1)); iv_wr(NV_IMG_LO + 0x347, (uint8_t)(sm_rnd(2, 3) % 4)); iv_wr(NV_IMG_LO + 0x22A, (uint8_t)(sm_rnd(3, 3) % 8));
+			for (int o = 0x408; o <= 0x410; o++) iv_wr((uint16_t)(NV_IMG_LO + o), (uint8_t)(1 + sm_rnd(o, 4) % 9));
+		}
 	}
+	if (sm_set >= 9 && t > 140 && t < 450) { iv_wr(0x1370, (uint8_t)(sm_rnd(4, 3) & 1)); iv_wr(0x1371, (uint8_t)(sm_rnd(5, 3) & 1)); iv_wr(0x1376, (uint8_t)(sm_rnd(6, 3) % 2)); iv_wr(0x1377, (uint8_t)(sm_rnd(7, 3) & 1)); iv_wr(0x136F, (uint8_t)(sm_rnd(8, 3) % 3)); }
 }
-static void test_sm_run_steer1(void) { sm_first = 0; sm_case("조향 1", 3150, in_sm_steer); TEST_ASSERT_TRUE((sr.stages & 7) == 7); }
-static void test_sm_run_steer2(void) { sm_first = 6; sm_case("조향 2", 3150, in_sm_steer); }
-static void test_sm_run_steer3(void) { sm_first = 12; sm_case("조향 3", 3990, in_sm_steer); }
+#include "car_sim.inc"
 
-/* 5-1. 위 시나리오가 지나지 않은 전이: 8→3 9→2 8→7 9→7 5→0B 5→4 0B→7 0B→0 9→1. 520틱씩
+/* 5-1. 위 시나리오가 지나지 않은 전이: 8→3 9→2 8→7 9→7 9→1. 520틱씩 (5→4 5→0B 0B→7 0B→0 은 car_sim.inc)
  * 5→7 은 한 슬롯짜리 때를 맞춰야 해서 함수 시험(test_sm_fn_mode)에만 있다 */
 static void in_sm_rest(int t)
 {
 	CLEAR_DTC(t);
-	if (t == 0) { iv.closed = 1; iv.goal = -30; }
+	if (t == 0) iv.closed = 1;
 	if (t < 620) return;
 	int k = (t - 620) / 520, at = (t - 620) % 520;
-	if (at == 0) { iv.found = 0; iv.end_ = 0; iv.gear = 5; iv.kmh = 5; iv.x = 200; iv.ang = 100; iv.mdps = 3; iv.fail = 0; iv.closed = 1; iv_all(60); iv_lamp(1, 0x7D); iv_volt(0, 0x94); }
+	if (at == 0) { iv.gear = 5; iv.kmh = 5; iv.mdps = 3; iv.fail = 0; iv.closed = 1; iv_all(60); iv_lamp(1, 0x7D); iv_volt(0, 0x94); }
 	if (at == 30) iv_pm7(1);
 	if (at == 42) iv_pm7(0);
 	switch (k) {
@@ -820,35 +870,16 @@ static void in_sm_rest(int t)
 		if (at == 100) iv_lamp(1, 0);
 		if (at == 360) iv_lamp(1, 0x7D);
 		break;
-	case 4: case 5:                                        /* 조향이 접힌 뒤(PAS 가 꺼져 있어 스스로 접힌다) 후진에서 D 로 바꾼 바로 뒤, 거른 후진(338A, 100 ms 마다)이 아직 1 일 때 켜면 모드 5 다. 한 슬롯 동안뿐이다 */
-		if (at == 60) iv.found = 1;
-		if (at == 90) iv.kmh = 0;
-		if (at == 140) iv.gear = 7;
-		if (at == 230) iv.kmh = 3;
-		if (at == 290) iv.kmh = 0;
-		if (at == 440) iv.gear = 5;
-		if (at == 449) iv_pm7(1);
-		if (at == 457) iv_pm7(0);                          /* 거르기(8번)를 막 넘고 슬롯 1 앞에서 뗀다. 더 누르면 후진 중 취소가 된다 */
-		if (k == 5 && at == 440) iv.found = 0;
-		break;
-	case 8:                                                /* 9 에서 길게 눌러 끈다 */
+	case 4:                                                /* 9 에서 길게 눌러 끈다 */
 		if (at == 60) iv.kmh = 34;
 		if (at == 90) iv.kmh = 29;
 		if (at == 110) iv_pm7(1);
 		if (at == 470) iv_pm7(0);
 		break;
-	default:
-		if (at == 60) iv.found = 1;
-		if (at == 90) iv.kmh = 0;
-		if (at == 140) iv.gear = 7;
-		if (at == 230) iv.kmh = 3;
-		if (at == 260) { if (k == 6) iv_lamp(1, 0); else iv_volt(0, 0x40); }
-		if (at == 330) iv_lamp(1, 0x7D);
-		if (at == 400) iv_volt(0, 0x94);
-		break;
+	default: break;
 	}
 }
-static void test_sm_run_rest(void) { sm_case("남은 전이", 620 + 9 * 520, in_sm_rest); }
+static void test_sm_run_rest(void) { sm_case("남은 전이", 620 + 5 * 520, in_sm_rest); }
 
 /* 6. 센서·표시등·전압 고장: 켜는 동안 이미 있던 것과 켜진 뒤 생긴 것 */
 static int sm_kind;
@@ -884,30 +915,20 @@ static void test_sm_run_fault(void) { sm_kind = 0; sm_case("고장", 2900, in_sm
 static void test_sm_run_fault_on(void) { for (sm_kind = 1; sm_kind < 5; sm_kind++) { char m[40]; snprintf(m, sizeof m, "켤 때 고장 %d", sm_kind); sm_case(m, 1300, in_sm_fault); } }
 
 /* 7. 사양: 이 ROM 의 묶음 0–8 과, 주차가 보는 칸을 무작위로 바꾼 것. NV 를 읽은 뒤 모듈이 받아 가기 전(450틱까지) 영상에 넣어 둔다 */
-static int sm_set;
 static void in_sm_spec(int t)
 {
-	if (t >= 100 && t < 450 && t % 2 == 0) {
-		if (sm_set < 9) { const uint8_t *p = pf + 3 * 0x4000 + 0x124F + 0x40A * sm_set; for (int i = 0x100; i < 0x40A; i++) if (p[i] != pf[3 * 0x4000 + 0x124F + i]) iv_wr((uint16_t)(NV_IMG_LO + 0x234 + i), p[i]); }
-		else {
-			for (int o = 0x33B; o <= 0x340; o++) iv_wr((uint16_t)(NV_IMG_LO + o), (uint8_t)(3 + sm_rnd(o, 1) % 30));
-			for (int o = 0x341; o <= 0x343; o++) iv_wr((uint16_t)(NV_IMG_LO + o), (uint8_t)(1 + sm_rnd(o, 2) % 6));
-			iv_wr(NV_IMG_LO + 0x345, (uint8_t)(sm_rnd(1, 3) & 1)); iv_wr(NV_IMG_LO + 0x347, (uint8_t)(sm_rnd(2, 3) % 4)); iv_wr(NV_IMG_LO + 0x22A, (uint8_t)(sm_rnd(3, 3) % 8));
-			for (int o = 0x408; o <= 0x410; o++) iv_wr((uint16_t)(NV_IMG_LO + o), (uint8_t)(1 + sm_rnd(o, 4) % 9));
-		}
-	}
-	if (sm_set >= 9 && t > 140 && t < 450) { iv_wr(0x1370, (uint8_t)(sm_rnd(4, 3) & 1)); iv_wr(0x1371, (uint8_t)(sm_rnd(5, 3) & 1)); iv_wr(0x1376, (uint8_t)(sm_rnd(6, 3) % 2)); iv_wr(0x1377, (uint8_t)(sm_rnd(7, 3) & 1)); iv_wr(0x136F, (uint8_t)(sm_rnd(8, 3) % 3)); }
+	in_sm_nv(t);
 	if (t < 600) return;
-	if (t == 600) { iv.closed = 1; iv.x = 200; iv.goal = -30; iv.gear = 5; iv.kmh = 6; iv_all(60); iv.found = 0; iv.end_ = 0; }
+	if (t == 600) { iv.closed = 1; iv.gear = 5; iv.kmh = 6; iv_all(60); }
 	if (t == 640) iv_pm7(1);
 	if (t == 655) iv_pm7(0);
 	if (t == 700) iv.kmh = 15;
 	if (t == 740) iv.kmh = 26;
-	if (t == 780) { iv.kmh = 5; iv.found = 1; }
+	if (t == 780) { iv.kmh = 5; }
 	if (t == 820) iv.kmh = 0;
 	if (t == 880) iv.gear = 7;
 	if (t == 990) iv.kmh = 3;
-	if (t == 1040) { iv.end_ = 1; iv.kmh = 0; }
+	if (t == 1040) { iv.kmh = 0; }
 }
 static void test_sm_run_sets1(void) { for (sm_set = 0; sm_set < 5; sm_set++) { char m[40]; snprintf(m, sizeof m, "묶음 %d", sm_set); sm_case(m, 1200, in_sm_spec); } }
 static void test_sm_run_sets2(void) { for (sm_set = 5; sm_set < 9; sm_set++) { char m[40]; snprintf(m, sizeof m, "묶음 %d", sm_set); sm_case(m, 1200, in_sm_spec); } }

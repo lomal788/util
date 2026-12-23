@@ -1,13 +1,14 @@
-/* 주차(SPAS) 상태 기계의 RAM (원본 주소 그대로) — park_*.c 가 같이 쓴다. 뜻은 notes/spas_sm_map.md
+/* 주차(SPAS) 상태 기계의 RAM (원본 주소 그대로) — park_*.c 와 탐지·조향(pd_ st_ geo_)이 같이 쓴다. 뜻은 notes/spas_sm_map.md
  *
  * pas_mem.h 와 같은 방식이다: 원본 주소의 바이트 블록, 16비트 값은 큰 끝. 8000 이상은 글로벌 RAM 0F:xxxx.
- * 탐지·조향 모듈의 RAM 은 아직 mod_ram.h 에 있고 xb()·xw() 로 읽는다.
+ * 탐지·조향 모듈의 RAM(mod_ram.h)도 여기 kb·kw·ksb·ksw 로 읽고 쓴다.
  */
 #ifndef SPAS_PARK_MEM_H
 #define SPAS_PARK_MEM_H
 
 #include <stdint.h>
 
+#include "geo_math.h"
 #include "mod_ram.h"
 
 /* X(시작, 바이트 수, 이름) */
@@ -35,32 +36,41 @@ typedef struct {
 } park_ram_t;
 extern park_ram_t park_ram;
 
-uint8_t *park_none(uint16_t a);       /* 목록에 없는 주소: 옮긴 코드의 잘못이라 BGND 표시를 남긴다 */
-uint8_t *park_find(uint16_t a);       /* 목록에 없으면 0 */
+uint8_t *park_find(uint16_t a);       /* 실행 때 정해지는 주소. 목록에 없으면 0 */
+uint8_t *park_none(uint16_t a);       /* RAM 에 든 주소가 가리키는 곳: ROM 표와 NV 영상까지. 어디에도 없으면 BGND 표시를 남긴다 */
+uint16_t km_at(const uint8_t *p);     /* km 의 반대: 저장 위치 → 원본 주소. RAM 에 포인터를 적어 둘 때 쓴다 */
 
-static inline uint8_t *km(uint16_t a)
+uint8_t *km_off(const uint8_t *p, int off);   /* p 에서 off 떨어진 원본 주소의 저장 위치. 원본이 색인으로 구역 밖까지 읽는 자리에 쓴다. C 에 없는 곳이면 0 이 든 자리 */
+
+/* 원본 주소 → 저장 위치. 주소가 상수면 컴파일할 때 정해진다 */
+static inline __attribute__((always_inline)) uint8_t *km(uint16_t a)
 {
+	if (__builtin_constant_p(a)) {
 #define X(b, n, name) if (a >= 0x##b && a < 0x##b + (n)) return &park_ram.name[a - 0x##b];
-	PARK_RAM_LIST(X)
+		PARK_RAM_LIST(X)
 #undef X
+#define X(b, n) if (a >= 0x##b && a < 0x##b + (n)) return &mod_ram.r##b[a - 0x##b];
+		MOD_RAM_LIST(X)
+#undef X
+	}
 	return park_none(a);
 }
+/* 16·32비트 값은 큰 끝이다. 한 값이 두 구역에 걸치는 일은 없다 */
 static inline uint8_t kb(uint16_t a) { return *km(a); }
-static inline uint16_t kw(uint16_t a) { return (uint16_t)(*km(a) << 8 | *km((uint16_t)(a + 1u))); }
+static inline uint16_t kw(uint16_t a) { return b16(km(a)); }
+static inline int32_t kl(uint16_t a) { return b32(km(a)); }
 static inline void ksb(uint16_t a, uint8_t v) { *km(a) = v; }
-static inline void ksw(uint16_t a, uint16_t v) { *km(a) = (uint8_t)(v >> 8); *km((uint16_t)(a + 1u)) = (uint8_t)v; }
+static inline void ksw(uint16_t a, uint16_t v) { b16s(km(a), v); }
+static inline void ksl(uint16_t a, int32_t v) { b32s(km(a), v); }
 static inline void kset(uint16_t a, uint8_t m) { *km(a) |= m; }
 static inline void kclr(uint16_t a, uint8_t m) { *km(a) &= (uint8_t)~m; }
 static inline void kput(uint16_t a, uint8_t m, int on) { if (on) kset(a, m); else kclr(a, m); }
-/* 옮기지 않은 모듈의 RAM */
-static inline uint8_t xb(uint16_t a) { return *mod_mem(a); }
-static inline uint16_t xw(uint16_t a) { return (uint16_t)(xb(a) << 8 | xb((uint16_t)(a + 1u))); }
 
 /* ---- 모드 (F1) */
 #define K_STEER  0xAC47u    /* 1 = 이어 하기 부탁(F5:9FB4)을 이미 냈다 */
 #define K_SCREEN 0xAC48u    /* 화면 부호: 모드 그대로, 0B 는 19–1B, 0C 는 1D–1F (F1:8339) */
-#define K_AXIS   0xAC49u    /* 어느 쪽 거리를 보는가: 0 평행·직각 들어가기, 1 나가기 */
-#define K_MOVE   0xAC4Au    /* 나가기의 방향 1 2, 그 밖 0. 들어가기는 3 */
+#define K_AXIS   0xAC49u    /* 어느 쪽 거리를 보는가: 0 평행, 1 직각 */
+#define K_MOVE   0xAC4Au    /* 직각의 방향 1 2, 그 밖 0. 평행은 3 */
 #define K_PICK   0xAC4Bu    /* 고른 주차 종류: 3 4 (1 2 는 BGND) */
 #define K_PRESS  0xAC4Cu    /* 스위치를 누른 차례: 1 → 3, 2 → 4 */
 #define K_TURNR  0xAC4Du    /* 방향지시등의 앞 값 */
@@ -87,7 +97,7 @@ static inline uint16_t xw(uint16_t a) { return (uint16_t)(xb(a) << 8 | xb((uint1
 #define O_ACTIVE 0x2388u    /* 1 = 주차 화면을 띄운다 */
 #define O_SAY    0x238Fu    /* 말 번호 */
 /* ---- 주차 종류와 시간 (F7) */
-#define W_KIND   0xBB58u    /* 0 없음 1 2 3 4 5 (3 5 는 후진으로 나가기 따위) */
+#define W_KIND   0xBB58u    /* 0 없음, 2 4 평행, 3 5 직각. 이 펌웨어는 2 만 고른다 */
 #define W_SPEED  0xBB59u    /* 차속 (1F1) */
 #define W_STOPT  0xBB5Bu    /* 멈춘 뒤 센다 */
 #define W_ALLT   0xBB5Du    /* 조향을 시작한 뒤 센다 */
