@@ -234,6 +234,35 @@ static void h_31(uint8_t *ram, uint16_t msg, uint16_t hlen)
 	ram[0x2042] = 0x78; ram[0x2041] = 1;    /* responsePending; 이후 e367 검증은 플래시라 보류 */
 }
 
+/* FE:90C6 20(StopDiagnosticSession 류): 2155 bit2(비기본 세션?) 가 서 있으면 NRC 0x10,
+ * 아니면 203D=0x81 표시하고 긍정 응답(길이=hlen). */
+static void h_20(uint8_t *ram, uint16_t hlen)
+{
+	if (ram[0x2155] & 0x04) { ram[0x2042] = 0x10; ram[0x2041] = 1; return; }
+	ram[0x203D] = 0x81; w16(ram, 0x203E, hlen); ram[0x2041] = 1;
+}
+
+/* FE:90E2 28(CommunicationControl): 길이 1 이 아니면 NRC 0x22. sub 1→빈 긍정[68],
+ * sub 2→응답 억제(2041=0, 무응답), 그 외 NRC 0x22. */
+static void h_28(uint8_t *ram, uint16_t msg, uint16_t hlen)
+{
+	if (hlen != 1) { ram[0x2042] = 0x22; ram[0x2041] = 1; return; }
+	uint8_t sub = ram[msg];
+	if (sub == 2)      { ram[0x2041] = 0; }                               /* 8df0 억제 */
+	else if (sub == 1) { w16(ram, 0x203E, 0); ram[0x2041] = 1; }          /* 긍정 [68] */
+	else               { ram[0x2042] = 0x22; ram[0x2041] = 1; }
+}
+
+/* FE:9119 29: 28 과 같은 구조 + 유효 sub(1·2)에서 2155 bit3 해제. */
+static void h_29(uint8_t *ram, uint16_t msg, uint16_t hlen)
+{
+	if (hlen != 1) { ram[0x2042] = 0x22; ram[0x2041] = 1; return; }
+	uint8_t sub = ram[msg];
+	if (sub == 2)      { ram[0x2041] = 0; ram[0x2155] &= (uint8_t)~0x08; }
+	else if (sub == 1) { w16(ram, 0x203E, 0); ram[0x2041] = 1; ram[0x2155] &= (uint8_t)~0x08; }
+	else               { ram[0x2042] = 0x22; ram[0x2041] = 1; }
+}
+
 /* 조립된 요청 하나를 분배·처리. 응답 길이 반환(0=없음). */
 uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, const uint8_t *req, uint8_t reqlen, uint8_t *resp)
 {
@@ -262,6 +291,9 @@ uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, 
 		case 0x1A: h_1a(prog, df, ram, msg); break;
 		case 0x3B: h_3b(ram, msg, hlen); break;
 		case 0x31: h_31(ram, msg, hlen); break;
+		case 0x20: h_20(ram, hlen); break;
+		case 0x28: h_28(ram, msg, hlen); break;
+		case 0x29: h_29(ram, msg, hlen); break;
 		/* 34/36/37(RequestDownload/TransferData/TransferExit)의 본체(9415/95E2/962E)는
 		 * P-Flash 지우기·프로그래밍(에뮬레이터가 flash cmd 0x06 에서 멈춤)이라 검증 불가 → 미이식.
 		 * 도달 가능한 상태(다운로드 미진행 등)는 prevalidate(9AE5)가 NRC 0x79/0x22 로 정확히 막아 둠.
