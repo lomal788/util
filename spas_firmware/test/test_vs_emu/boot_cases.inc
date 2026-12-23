@@ -475,23 +475,81 @@ static void e2e_emu_resp(emu_t *m, const uint8_t *uds, uint8_t n, uint8_t *resp,
     emu_can_push(m, &rx);
     for (int t = 0; t < 30; t++) emu_run_cycles(m, 48000);  /* 약 7ms */
     *rlen = 0;
-    if (emu_can_pop_tx(m, &tx, &cyc)) {
-        int l = tx.data[0] & 0x0F;                          /* SF 응답 길이 */
+    if (!emu_can_pop_tx(m, &tx, &cyc)) return;
+    uint8_t pci = tx.data[0] & 0xF0;
+    if (pci == 0x00) {                                       /* 단일프레임 */
+        int l = tx.data[0] & 0x0F;
         for (int i = 0; i < l; i++) resp[i] = tx.data[1 + i];
         *rlen = l;
+    } else if (pci == 0x10) {                                /* 첫 프레임: FF + FC + CF 재조립 */
+        int total = ((tx.data[0] & 0x0F) << 8) | tx.data[1];
+        int got = 0;
+        for (int i = 0; i < 6 && got < total; i++) resp[got++] = tx.data[2 + i];
+        emu_can_frame fc = { .id = 0x7B1, .dlc = 8 };        /* 흐름제어: 0x30 = 전부 보내라 */
+        fc.data[0] = 0x30;
+        emu_can_push(m, &fc);
+        for (int t = 0; t < 40 && got < total; t++) {
+            emu_run_cycles(m, 48000);
+            while (got < total && emu_can_pop_tx(m, &tx, &cyc))
+                for (int i = 1; i < 8 && got < total; i++) resp[got++] = tx.data[i];  /* CF 데이터 7B */
+        }
+        *rlen = got;
     }
 }
+
+/* 에뮬레이터를 실제 해제 흐름으로 푼다: 10 85 → 27 01(시드) → 키 계산 → 27 02. 성공 1. */
+static int e2e_unlock(emu_t *m)
+{
+    uint8_t r[8]; int l;
+    uint8_t s85[2] = { 0x10, 0x85 }; e2e_emu_resp(m, s85, 2, r, &l);
+    uint8_t s01[2] = { 0x27, 0x01 }; e2e_emu_resp(m, s01, 2, r, &l);
+    if (l != 6) return 0;
+    uint16_t s2000 = (uint16_t)(r[2] << 8 | r[3]), s2002 = (uint16_t)(r[4] << 8 | r[5]);
+    uint32_t div = ((uint32_t)s2002 << 16) | s2000, rem = div % 50435u;
+    uint8_t k[6] = { 0x27, 0x02, (uint8_t)(rem >> 24), (uint8_t)(rem >> 16), (uint8_t)(rem >> 8), (uint8_t)rem };
+    e2e_emu_resp(m, k, 6, r, &l);
+    return (l >= 2 && r[0] == 0x67 && r[1] == 0x02);
+}
+
 
 static void test_boot_e2e(void)
 {
     static uint8_t cram[0x4000];
-    struct { uint8_t uds[4]; uint8_t n; const char *name; } cases[] = {
-        { { 0x3E, 0x00 }, 2, "3E 00 (TesterPresent)" },
-        { { 0x3E, 0x80 }, 2, "3E 80 (응답 억제)" },
-        { { 0x22, 0x00 }, 2, "22 (미지원 SID)" },
-        { { 0x3E },       1, "3E (길이 틀림)" },
-        { { 0x11, 0x00 }, 2, "11 00 (리셋 서브 틀림)" },
-        { { 0x27, 0x01 }, 2, "27 01 (시드 요청)" },
+    struct { uint8_t uds[6]; uint8_t n; const char *name; int chk146; int unlock; } cases[] = {
+        { { 0x3E, 0x00 }, 2, "3E 00 (TesterPresent)", 0, 0 },
+        { { 0x3E, 0x80 }, 2, "3E 80 (응답 억제)", 0, 0 },
+        { { 0x22, 0x00 }, 2, "22 (미지원 SID)", 0, 0 },
+        { { 0x3E },       1, "3E (길이 틀림)", 0, 0 },
+        { { 0x11, 0x00 }, 2, "11 00 (리셋 서브 틀림)", 0, 0 },
+        { { 0x27, 0x01 }, 2, "27 01 (시드 요청)", 0, 0 },
+        { { 0x10, 0x85 }, 2, "10 85 (프로그래밍 세션)", 1, 0 },
+        { { 0x10, 0x90 }, 2, "10 90 (기본 세션)", 1, 0 },
+        { { 0x10, 0x81 }, 2, "10 81 (기본부트 세션)", 1, 0 },
+        { { 0x11, 0x01 }, 2, "11 01 (리셋 미해제)", 0, 0 },
+        { { 0x21, 0x8A }, 2, "21 8A (미지원)", 0, 0 },
+        { { 0x23, 0x78, 0x00, 0x00, 0x04 }, 5, "23 메모리읽기 780000(잠금)", 0, 0 },
+        /* --- 해제 뒤(27 unlock) 보호 서비스 --- */
+        { { 0x23, 0x78, 0x21, 0x46, 0x01 }, 5, "23 지역RAM 0x2146(해제)", 0, 1 },
+        { { 0x23, 0x78, 0x20, 0x27, 0x02 }, 5, "23 지역RAM 0x2027(해제)", 0, 1 },
+        { { 0x23, 0x70, 0x00, 0x00, 0x04 }, 5, "23 영역밖 NRC52(해제)", 0, 1 },
+        { { 0x11, 0x01 }, 2, "11 01 (리셋·해제)", 0, 1 },
+        /* --- 1A ReadDataByIdentifier: 단일프레임에 맞는 DID (해제 상태) --- */
+        { { 0x1A, 0x8B }, 2, "1A 8B (NV 4B)", 0, 1 },
+        { { 0x1A, 0x8C }, 2, "1A 8C (고정플래시 4B)", 0, 1 },
+        { { 0x1A, 0x8D }, 2, "1A 8D (DF 1B)", 0, 1 },
+        { { 0x1A, 0x8E }, 2, "1A 8E (고정플래시 2B)", 0, 1 },
+        { { 0x1A, 0x93 }, 2, "1A 93 (DF 1B)", 0, 1 },
+        { { 0x1A, 0x95 }, 2, "1A 95 (DF 4B)", 0, 1 },
+        { { 0x1A, 0x99 }, 2, "1A 99 (NV 4B)", 0, 1 },
+        { { 0x1A, 0x90 }, 2, "1A 90 (NRC12)", 0, 1 },
+        /* --- 1A 다중프레임(응답 >7B): ISO-TP FF/CF 재조립 --- */
+        { { 0x1A, 0x8A }, 2, "1A 8A (NV 10B·다중)", 0, 1 },
+        { { 0x1A, 0x91 }, 2, "1A 91 (DF 11B·다중)", 0, 1 },
+        { { 0x1A, 0x92 }, 2, "1A 92 (DF 7B·다중)", 0, 1 },
+        { { 0x1A, 0x94 }, 2, "1A 94 (DF 7B·다중)", 0, 1 },
+        { { 0x1A, 0x98 }, 2, "1A 98 (NV 10B·다중)", 0, 1 },
+        { { 0x1A, 0x80 }, 2, "1A 80 (DF 29B·다중)", 0, 1 },
+        { { 0x1A, 0x8F }, 2, "1A 8F (복합 39B·다중)", 0, 1 },
     };
     int npass = 0;
     for (unsigned k = 0; k < sizeof cases / sizeof cases[0]; k++) {
@@ -499,28 +557,41 @@ static void test_boot_e2e(void)
         emu_write_global(m, 0xfd000, 0xa5); emu_write_global(m, 0xfd001, 0xa5);
         emu_reset_warm(m);
         boot_until(m, 0xe870, 0); boot_until(m, 0xe241, 0);
-        /* 첫 접촉 시 부트로더가 프로그래밍 세션 자동 진입(9A42, 2146→4). 3E 로 점화한 뒤 그 상태를 C 초기값으로 */
-        uint8_t prime[2] = { 0x3E, 0x00 }, junk[8]; int jl;
-        e2e_emu_resp(m, prime, 2, junk, &jl);
-        for (int a = 0x2000; a < 0x2200; a++) cram[a] = emu_read_global(m, 0xfc000 + a);
-        memset(cram, 0, 0x2000); memset(&cram[0x2200], 0, 0x4000 - 0x2200);
+        /* 첫 접촉 시 부트로더가 프로그래밍 세션 자동 진입(9A42, 2146→4). 3E 점화 또는 27 해제 뒤 그 상태를 C 초기값으로 */
+        uint8_t junk[8]; int jl;
+        if (cases[k].unlock) {
+            e2e_unlock(m);
+        } else {
+            uint8_t prime[2] = { 0x3E, 0x00 };
+            e2e_emu_resp(m, prime, 2, junk, &jl);
+        }
+        for (int a = 0x2000; a < 0x2300; a++) cram[a] = emu_read_global(m, 0xfc000 + a);
+        memset(cram, 0, 0x2000); memset(&cram[0x2300], 0, 0x4000 - 0x2300);
 
-        uint8_t er[8]; int elen = 0;
+        uint8_t er[64]; int elen = 0;
         e2e_emu_resp(m, cases[k].uds, cases[k].n, er, &elen);
+        uint8_t e146 = emu_read_global(m, 0xfc000 + 0x2146);
         /* 27 시드는 타이머 기반이라 시드 4바이트(응답 [67,sub,seed4])는 제외하고 머리만 비교 */
         int cmplen = elen;
         if (cases[k].uds[0] == 0x27 && elen == 6) cmplen = 2;
 
-        uint8_t cr[8];
-        uint8_t clen = boot_diag_request(pf, cram, cases[k].uds, cases[k].n, cr);
+        uint8_t cr[64];
+        uint8_t clen = boot_diag_request(pf, df, cram, cases[k].uds, cases[k].n, cr);
+        uint8_t c146 = cram[0x2146];
 
         int ok = (clen == elen) && (elen == 0 || memcmp(cr, er, (size_t)cmplen) == 0);
-        printf("E2E %-22s 원본[%d]=", cases[k].name, elen);
+        if (cases[k].chk146 && c146 != e146) ok = 0;
+        printf("E2E %-24s 원본[%d]=", cases[k].name, elen);
         for (int i = 0; i < elen; i++) printf("%02X ", er[i]);
         printf("/ C[%d]=", clen);
         for (int i = 0; i < clen; i++) printf("%02X ", cr[i]);
-        printf("%s\n", ok ? "OK" : "<<< 다름");
-        if (!ok) { TEST_ASSERT_EQUAL_INT(elen, clen); TEST_ASSERT_EQUAL_HEX8_ARRAY(er, cr, (size_t)cmplen); }
+        if (cases[k].chk146) printf(" | 2146 원본=%02X C=%02X", e146, c146);
+        printf(" %s\n", ok ? "OK" : "<<< 다름");
+        if (!ok) {
+            TEST_ASSERT_EQUAL_INT(elen, clen);
+            TEST_ASSERT_EQUAL_HEX8_ARRAY(er, cr, (size_t)cmplen);
+            if (cases[k].chk146) TEST_ASSERT_EQUAL_HEX8(e146, c146);
+        }
         npass += ok;
         emu_destroy(m);
     }

@@ -54,5 +54,5 @@ void boot_sec_27(uint8_t *ram, uint16_t msg, uint16_t len);
 int boot_service_row(const uint8_t *prog, uint8_t sid);            /* FE:9B68: SID→행 번호(FF 행이 끝) */
 uint8_t boot_prevalidate(const uint8_t *prog, uint8_t *ram, int idx); /* FE:9AE5: 세션·길이·플래그 검사, 0=통과 */
 /* 조립된 UDS 요청(SID 가 [0]) 하나를 분배·처리해 응답 UDS 바이트를 resp 에. 반환=응답 길이(0=없음). boot_diag.c */
-uint8_t boot_diag_request(const uint8_t *prog, uint8_t *ram, const uint8_t *req, uint8_t reqlen, uint8_t *resp);
+uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, const uint8_t *req, uint8_t reqlen, uint8_t *resp);
 #endif
