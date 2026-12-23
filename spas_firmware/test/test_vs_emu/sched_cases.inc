@@ -40,9 +40,7 @@ static const struct { void (*fn)(void); uint32_t g; } sch_real[] = {
 	{ cfg_defaults_step, 0x7810D7 }, { cfg_idle, 0x7810C7 },
 	{ f6_a832, 0x7DA832 }, { e2_844b, 0x78844B }, { e2_85b9, 0x7885B9 }, { f7_ab55, 0x7DEB55 },
 	{ f9_95f0, 0x7E55F0 }, { f8_b516, 0x7E3516 }, { f5_9df5, 0x7D5DF5 }, { f4_9029, 0x7D1029 }, { f7_81b6, 0x7DC1B6 },
-#define X(n, g) { n, g },
-	SPAS_EXT_SLOTS(X)
-#undef X
+	{ snd_tick, 0x7CCB16 }, { snd_slot02, 0x7CCB1B }, { snd_slot3, 0x7CCB24 },
 };
 static void test_sched_tables(void)
 {

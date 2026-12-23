@@ -8,6 +8,11 @@ can_comm_state can_comm;
 
 /* F8:808E / F8:80B4 인터럽트 잠금은 C 에서 할 일이 없다(수신·완료를 주 루프에서 처리). F4:AC93·AC96·AC97·AC98, F9:9108·9111 은 빈 함수다 */
 
+/* 드라이버가 부르지만 원본에서도 속이 빈 자리 */
+uint8_t comm_rx_accept(void) { return 1; }
+void comm_rx_unknown(void) {}
+void comm_error(uint8_t code) { spas_note(0x7E511Eu, code); }      /* 기록은 시험이 코드를 견주는 데만 쓴다 */
+
 /* F9:87A8 (F9:8800 도 같은 일을 한다) */
 static void stop_87a8(void)
 {

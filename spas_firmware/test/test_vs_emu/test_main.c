@@ -9,6 +9,7 @@
 #include <setjmp.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <math.h>
 #include <string.h>
 #include <time.h>
 #include <unity.h>
@@ -31,6 +32,7 @@
 #include "nv.h"
 #include "nv_mem.h"
 #include "park.h"
+#include "snd.h"
 #include "spas_ext.h"
 #include "spas_ext_stub.h"
 
@@ -111,23 +113,12 @@ static int ram_diff(const char *ctx)
 
 #define DIAG_ASSERT 0x7D9C1Fu   /* F6:9C1F 확인 실패: B = 코드, 스택 = 줄. C 는 spas_hang_info(F6:9C23, 코드 << 16 | 줄) */
 
-static int is_b_arg(uint32_t fn) { return fn == EXT_F3_8CD1 || fn == EXT_F3_8B61 || fn == EXT_F3_8BD5 || fn == EXT_F3_8BF5; }
-
 static const uint32_t stub_fns[] = {
-	EXT_F4_AC9B, DIAG_ASSERT,
-	EXT_F5_BF3C, EXT_F3_8CD1, EXT_F3_8CF5, EXT_F3_8D5E,   /* 진단이 부르는 다른 모듈 */
-	EXT_F3_8B61, EXT_F3_8B7A, EXT_F3_8B88, EXT_F3_8B8F, EXT_F3_8BD5, EXT_F3_8BEE, EXT_F3_8BF5, EXT_F3_8E65, EXT_F3_8E76,   /* 소리 구동 */
-	EXT_F9_911E,
-	0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98,   /* E3 생성 함수 */
+	EXT_F4_AC9B, DIAG_ASSERT,      /* 제자리 루프 */
+	EXT_F9_911E,                   /* 원본도 빈 함수. 받은 코드를 견준다 */
 };
 #define NSTUB (sizeof stub_fns / sizeof stub_fns[0])
 static uint16_t stub_ret[NSTUB];
-
-static void set_ret(uint32_t fn, uint16_t v)
-{
-	for (unsigned i = 0; i < NSTUB; i++) if (stub_fns[i] == fn) stub_ret[i] = v;
-	ext_stub_ret(fn, v);
-}
 
 static void stubs_reset(void)
 {
@@ -142,7 +133,7 @@ static size_t on, cn;
 static int stubbed(uint32_t fn)
 {
 	for (unsigned i = 0; i < NSTUB; i++) if (stub_fns[i] == fn) return 1;
-	return fn == EXT_E3_6XX;
+	return 0;
 }
 
 /* 원본 대역 기록을 ocalls 뒤에 붙인다 (원본 함수를 여러 번 부르는 시험용) */
@@ -153,17 +144,11 @@ static void collect_o_append(void)
 	for (size_t i = 0; i < n && on < EXT_LOG_MAX; i++) {
 		call c = { o[i].gaddr, 0, 0 };
 		if (c.fn == EXT_F9_911E) c.a = o[i].d & 0xFF;
-		else if (is_b_arg(c.fn)) { c.a = o[i].d & 0xFF; if (c.fn == EXT_F3_8BF5) c.b = o[i].args[0]; }
 		else if (c.fn == EXT_F4_AC9B) c.a = 0x7D2C9B;
 		else if (c.fn == DIAG_ASSERT) {
 			c.fn = EXT_F4_AC9B;
 			c.a = 0x7D9C23;
 			c.b = (uint32_t)(o[i].d & 0xFF) << 16 | (uint32_t)o[i].args[0] << 8 | o[i].args[1];
-		}
-		else if ((c.fn & 0xFFF000u) == 0x78C000u) {
-			static const uint32_t e3[8] = { 0x78C0C2, 0x78C2C3, 0x78C451, 0x78C60F, 0x78C7A4, 0x78CA7B, 0x78CCCC, 0x78CD98 };
-			for (uint32_t k = 0; k < 8; k++) if (e3[k] == c.fn) c.a = k;
-			c.fn = EXT_E3_6XX;
 		}
 		ocalls[on++] = c;
 	}
@@ -177,8 +162,7 @@ static void collect_c(void)
 	for (size_t i = 0; i < n; i++) {
 		if (!stubbed(x[i].fn)) continue;
 		call c = { x[i].fn, 0, 0 };
-		if (c.fn == EXT_E3_6XX || c.fn == EXT_F9_911E ||
-		    is_b_arg(c.fn) || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
+		if (c.fn == EXT_F9_911E || c.fn == EXT_F4_AC9B) { c.a = x[i].a; c.b = x[i].b; }
 		ccalls[cn++] = c;
 	}
 }
@@ -216,7 +200,9 @@ static int calls_diff(const char *ctx)
 /* 메모리 기록 범위 끝: 보통은 레지스터와 RAM(Flash 읽기는 뺀다). NV 처럼 접근이 많은 함수는 TCNT 만 (기록이 65536 건까지라서) */
 #define TR_RAM  0x0FFFFFu
 #define TR_TCNT 0x45u
-static uint32_t tr_hi = TR_RAM;
+static void ramw_take(void);
+static int tr_lite;             /* 1 = TCNT 읽기만 적고(기록 칸 65536 이 넘치지 않는다) 대응표 밖 쓰기는 RAM 을 통째로 견준다. 2 = 견줄 RAM 을 떠 두었다 */
+static uint32_t tr_hi = TR_RAM, tr_lo = 0x44;      /* tr_lo 8: 포트 E(부저 증폭기 핀)까지 */
 
 static int ocall(uint8_t page, uint16_t addr, uint16_t d, uint16_t x, const uint8_t *args, size_t nargs, emu_regs *out)
 {
@@ -229,7 +215,8 @@ static int ocall(uint8_t page, uint16_t addr, uint16_t d, uint16_t x, const uint
 	r.x = x;
 	emu_stub_clear(e);
 	for (unsigned i = 0; i < NSTUB; i++) emu_stub(e, stub_fns[i], stub_ret[i]);
-	emu_mem_trace_range(e, true, 0x44, tr_hi);
+	if (tr_lite == 1) { ramw_take(); tr_lite = 2; }
+	emu_mem_trace_range(e, true, tr_lo, tr_lite ? TR_TCNT : tr_hi);
 	emu_regs o;
 	int res = emu_call(e, page, addr, true, &r, args, nargs, out ? out : &o, 8000000);
 	emu_mem_trace(e, false);
@@ -248,6 +235,7 @@ static int after_ocall(const char *ctx)
 	uint32_t total;
 	const emu_mem_access *m = emu_mem_log(e, &n, &total);
 	int stray = 0;
+	if (tr_lite == 2) { stray += ramw_diff(ctx); nv_g_touched = 1; tr_lite = 1; }
 	if (total > n && tr_whole) stray += ramw_diff(ctx);          /* 기록이 넘치면 RAM 을 통째로 견준 것으로 대신한다 */
 	else if (total > n) { printf("  [%s] 메모리 기록이 넘침 (%u)\n", ctx, total); stray++; }
 	for (size_t i = 0; i < n; i++) {
@@ -758,6 +746,8 @@ static void test_slot7(void)
 	drain_tx();
 	{ size_t bn; emu_bgnd_log(e, &bn, &bgnd_seen); }
 	saved_cfg[0] = emu_read_global(e, G(0x136A));
+	/* 이름표에서 다음에 보낼 글자. 0 에서 시작해 0–18 만 돈다. 앞 시험이 남긴 무작위 값이면 원본이 이름표 밖을 읽는다 */
+	emu_write_global(e, G(0x1491), (uint8_t)(rnd() % 0x13));
 	for (int k = 0; k < 600; k++) {
 		stubs_reset();
 		for (uint16_t a = 0x1332; a <= 0x1335; a++) emu_write_global(e, G(a), (uint8_t)(a == 0x1333 ? rnd() % 11 : rnd()));      /* 390 에 싣는 상태·각도 */
@@ -765,6 +755,7 @@ static void test_slot7(void)
 		emu_write_global(e, G(0xBB48), (uint8_t)rnd()); emu_write_global(e, G(0xBB49), (uint8_t)rnd());
 		emu_write_global(e, G(0x2119), (uint8_t)(rnd() % 3));   /* F0:BFD5 가 읽는다 */
 		uint8_t a294 = (k % 3 == 0) ? (uint8_t)(1 + rnd() % 3) : 0;
+		if (a294) emu_write_global(e, G(0x147E), 'N');           /* 이름표는 만들어져 있다(can6_cases.inc 가 따로 본다) */
 		emu_write_global(e, G(0x136A), k % 6 != 1);              /* E0:A294 = [136A] ? NV+227 : 0 */
 		emu_write_global(e, G(NV_IMG_LO + 0x227), k % 6 == 1 ? 1 : a294);
 		with6 += a294 != 0;
@@ -777,12 +768,6 @@ static void test_slot7(void)
 		snprintf(ctx, sizeof ctx, "slot7 #%d", k);
 		if (ocall(0xF4, 0x9DAA, 0, 0, NULL, 0, &out) != EMU_CALL_RETURNED) TEST_FAIL_MESSAGE(ctx);
 		int bad = after_ocall(ctx);
-		static const uint16_t b6[8] = { 0x36DC, 0x36E4, 0x36EC, 0x36F4, 0x369B, 0x36FC, 0x3704, 0x370C };
-		for (uint8_t n = 0; n < 8; n++) {     /* E3 생성 함수 대역이 남긴 값(원본 스택)을 C 대역에도 준다 */
-			uint8_t d[8];
-			emu_read_block(e, G(b6[n]), d, 8);
-			ext_stub_6xx(n, d);
-		}
 		can_net_slot7();
 		bad += ram_diff(ctx) + calls_diff(ctx) + frames_diff(ctx) + bgnd_diff(ctx);
 		bad += flush_compare(ctx);
@@ -2103,12 +2088,17 @@ static uint8_t *load(const char *path, size_t n)
 #include "io_cases.inc"
 #include "us_cases.inc"
 #include "pas_cases.inc"
+#include "snd_out.inc"
 #include "sched_cases.inc"
 #include "us_run.inc"
 #include "sm_cases.inc"
 #include "pas_run.inc"
 #include "sm_run.inc"
 #include "geo_cases.inc"
+#include "snd_cases.inc"
+#include "can6_cases.inc"
+#include "snd_run.inc"
+#include "can6_run.inc"
 
 /* VS_ONLY=이름 일부 면 그 시험만 (빠른 회귀용) */
 static const char *only;
@@ -2252,6 +2242,19 @@ int main(void)
 	RUN_IF(test_pas_fn_step);
 	RUN_IF(test_pas_fn_level);
 	RUN_IF(test_pas_fn_warn);
+	RUN_IF(test_snd_fn);
+	RUN_IF(test_snd_small);
+	RUN_IF(test_can6_fn);
+	RUN_IF(test_snd_run_dist);
+	RUN_IF(test_snd_run_say);
+	RUN_IF(test_snd_run_diag);
+	RUN_IF(test_snd_run_line);
+	RUN_IF(test_can6_run_basic);
+	RUN_IF(test_can6_run_fault);
+	RUN_IF(test_can6_run_diag);
+	RUN_IF(test_can6_run_car1);
+	RUN_IF(test_can6_run_car2);
+	RUN_IF(test_can6_run_left);
 	RUN_IF(test_pas_run_volt);
 	RUN_IF(test_pas_run_gear);
 	RUN_IF(test_pas_run_near);

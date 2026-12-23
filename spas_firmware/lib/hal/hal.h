@@ -97,6 +97,7 @@ typedef enum {
 	HAL_AIN_VOLT,               /* 원본 PAD02(AN2). 전압 상태 [34FA] */
 	HAL_AIN_PAS_LED,            /* 원본 AN6 [2E30]. PAS 표시등 전류. 켜져 있을 때 28h 보다 작으면 끊김 */
 	HAL_AIN_SPAS_LED,           /* 원본 AN8 [2E2E]. SPAS 표시등 전류 */
+	HAL_AIN_SND,                /* 원본 AN3 [2E33]. 부저 되읽기. 울리는 중에 7–12h 보다 작으면 합선(PJ7 High)이나 끊김(PJ7 Low) */
 	HAL_AIN_COUNT
 } hal_ain_ch;
 
@@ -110,7 +111,7 @@ uint8_t hal_ain(hal_ain_ch ch);
 typedef enum {
 	HAL_IN_PAS_SWITCH = 0,          /* 원본 PE3. PAS(주차 거리 경고) 스위치, 누르면 Low. 누를 때마다 켜짐/꺼짐 */
 	HAL_IN_SPAS_SWITCH,         /* 원본 PM7. SPAS(주차 보조) 버튼. 기어 D 에서 짧게 누르면 시스템 모드 2→4 */
-	HAL_IN_PJ7,                 /* 원본 PJ7. 설정 [D13A] 에 따라서만 읽는다. 용도 미확인 */
+	HAL_IN_PJ7,                 /* 원본 PJ7. 부저 되읽기: 조용할 때 Low 면 끊김 (F9:912E) */
 	HAL_IN_COUNT
 } hal_input;
 
@@ -127,6 +128,16 @@ typedef enum {
 } hal_output;
 
 void hal_dout(hal_output out, bool on);
+
+/* ------------------------------------------------------------ 부저 (notes/sound_map.md 1절)
+ *
+ * 원본은 PWM 두 채널로 부저 하나를 울린다: PP4 = 음(반반 사각파), PP5 = 크기(95 kHz PWM 의 듀티), PE6 = 증폭기 끔.
+ * 음의 길이와 크기 변화는 spas_core(snd_drv.c)가 5 ms 틱마다 정한다.
+ */
+
+void hal_snd_init(void);        /* 원본 F4:8000: PWM 4·5 의 클럭·주기·극성과 핀 방향. 새 음마다 다시 부른다(여러 번 불러도 된다) */
+void hal_snd_pitch(uint8_t n);  /* 음높이 93750 / n Hz (원본 PWMSCLA. 0 은 256) */
+void hal_snd_out(uint8_t v);    /* b7 음을 켬(끄면 PP4 는 Low), b0–6 크기 0–3F(듀티 v / 63). 0 = 조용히: 음·크기 끄고 증폭기 끔(PE6 High), PP4 는 High */
 
 /* ------------------------------------------------------------ 비휘발 저장 (원본 D-Flash 32 KiB, 글로벌 100000–107FFF)
  *

@@ -28,10 +28,15 @@ uint8_t nvp_next(uint8_t p) { p++; return p < NV_PAGES ? p : 0; }
 uint8_t nvp_prev(uint8_t p) { return p == 0 ? (uint8_t)(NV_PAGES - 1u) : (uint8_t)(p - 1u); }
 
 /* F6:89CC: 레코드 칸 주소 (번호 자리) */
+static uint16_t slot_at(uint8_t p, uint8_t s)
+{
+	return (uint16_t)(0x0606u + ((uint16_t)p << 8) + 10u * s);
+}
+
 static uint16_t slot_addr(uint8_t p, uint8_t s)
 {
 	nv_cpu(C_SLOT, 1);
-	return (uint16_t)(0x0606u + ((uint16_t)p << 8) + 10u * s);
+	return slot_at(p, s);
 }
 
 /* F6:89F1 */
@@ -184,7 +189,7 @@ static uint16_t head_read(uint8_t p, uint16_t g)
 		ngw16((uint16_t)(g + 2u * i), nvf_word((uint16_t)(a + 2u * i)));
 		bad[i] = (hal_nv_ecc() & HAL_NV_ECC_LOST) != 0;
 	}
-	uint16_t st = BAD;
+	uint16_t st = BAD, mark = ng16(g);
 	if (ng16(g) == ACTIVE) {
 		if (ng16((uint16_t)(g + 4u)) > 0x3FFE || bad[2]) ngw16((uint16_t)(g + 4u), 0xFFFF);
 		if (ng16((uint16_t)(g + 2u)) > 0xFFFE) ngw16((uint16_t)(g + 2u), 0);
@@ -201,6 +206,7 @@ static uint16_t head_read(uint8_t p, uint16_t g)
 		}
 		if (hal_nv_ecc() & HAL_NV_ECC_LOST) st = BAD;
 	}
+	if (mark == EMPTY && st == BAD) nv_cpu(C_HEAD_FF, 1);
 	ngw16(g, st);
 	return st;
 }
@@ -229,10 +235,13 @@ static uint8_t mount_heads(void)          /* F8:BAC9 */
 		uint16_t st = head_read(p, NV_PH(p, 0));
 		if (st == ACTIVE) {
 			act++;
+			nv_cpu(C_HEAD_ACT, 1);
 			uint16_t q = ng16(NV_PH(p, 4));
-			if (q > n16(NV_F_SEQ) && q <= 0x3FFE) nw16(NV_F_SEQ, q);
+			if (q > n16(NV_F_SEQ) && q <= 0x3FFE) { nw16(NV_F_SEQ, q); nv_cpu(C_HEAD_SEQ, 1); }
 		} else if (st != EMPTY) {
 			bad++;
+		} else {
+			nv_cpu(C_HEAD_EMP, 1);
 		}
 	}
 	if (bad == 0) return 0x12;
@@ -260,6 +269,7 @@ static void find_write_slot(void)         /* F8:BA27: 마지막으로 쓴 칸 �
 			if (hal_nv_ecc() & HAL_NV_ECC_LOST) found = 1;
 		}
 		if (found) { nw8(NV_PAGE, pg); nw8(NV_SLOT, sl); break; }
+		nv_cpu(C_FIND_PG, 1);
 		pg = nvp_prev(pg);
 		n++;
 	} while (n < NV_ACTIVE);
@@ -272,6 +282,7 @@ static uint8_t mount_ring(void)           /* F8:BB5B: 쓰는 페이지 줄의 �
 	nw8(NV_FERR, 0);
 	nw8(NV_OLD, NV_PAGES);
 	nw8(NV_FREE, NV_PAGES);
+	nv_cpu(C_RING, 1);
 	uint16_t prev = ng16(NV_PH(NV_PAGES - 1u, 0));
 	for (uint8_t p = 0; p < NV_PAGES; p++) {
 		if (ng16(NV_PH(p, 0)) == ACTIVE) {
@@ -361,7 +372,7 @@ static uint8_t head_erased(void)          /* F8:BD97: 지운 페이지 머리 �
 			ngw16(NV_PH(p, 0), EMPTY);
 			ngw16(NV_PH(p, 2), 0);
 			if (head_write(p, 1) != 0) ngw16(NV_PH(p, 0), BAD);
-		}
+		} else nv_cpu(C_ER_SKIP, 1);
 		nw8(NV_F_PG, (uint8_t)(n8(NV_F_PG) + 1u));
 	} while (!nvp_budget(2) && n8(NV_F_PG) < NV_PAGES);
 	return n8(NV_F_PG) >= NV_PAGES ? 0x12 : 0x15;
@@ -476,6 +487,7 @@ static uint8_t write_records(uint8_t b, uint8_t step, uint8_t *err)
 		if (diff) {
 			uint8_t pg = n8(NV_PAGE);
 			if (ng16(NV_PH(pg, 0)) != ACTIVE) {      /* 페이지가 찼다: 가장 오래된 페이지를 비우러 간다 */
+				nv_cpu(C_MV_NEW, 1);
 				nw8(NV_W_SLOT, 0);
 				return 0x0D;
 			}
@@ -514,10 +526,13 @@ static uint8_t write_records(uint8_t b, uint8_t step, uint8_t *err)
 static uint8_t page_move(uint8_t step, uint8_t *err)
 {
 	*err = 0;
+	nv_cpu(C_MV_IN, 1);
 	while (!nvp_budget(2) && n8(NV_W_SLOT) < NV_SLOTS && *err == 0) {
 		uint8_t v[8], pg = 0, sl = 0;
 		hal_nv_ecc_clear(HAL_NV_ECC_LOST);
-		uint16_t id = nvf_word(slot_addr(n8(NV_OLD), n8(NV_W_SLOT)));
+		nv_cpu(C_MV_SLOT, 1);
+		uint16_t id = nvf_word(slot_at(n8(NV_OLD), n8(NV_W_SLOT)));
+		if (id < NV_IDS) nv_cpu(C_MV_ID, 1);
 		if (!(hal_nv_ecc() & HAL_NV_ECC_LOST) && id < NV_IDS && nvp_read(id, v, &pg, &sl) == 0 &&
 		    pg == n8(NV_OLD) && sl == n8(NV_W_SLOT)) {
 			*err = rec_write(id, v, n8(NV_PAGE), n8(NV_SLOT));
@@ -562,6 +577,7 @@ void nvp_write_step(void)
 		nw16(NV_W_RES, NV_PERR);
 		/* fallthrough */
 	case 0x11:
+		nv_cpu(C_PG_STEP, 1);
 		if (n8(NV_W_NEWP) == 0) {
 			nw8(NV_W_SLOT, 0);
 			nw8(NV_W_SIDE, 0x11);

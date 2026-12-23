@@ -236,8 +236,13 @@ static uint8_t r_a3(const row *r, uint8_t *o, uint16_t at, uint8_t *err) { (void
 static const item l_a4[] = { { C_, 4, 0x2043 }, { C_, 6, 0x2048 }, { 0 } };
 
 /* E0:AB3B(o = 0)·ABC5(o = 1): 지금 줄 [1363] 의 값. 4 이상이면 +332 묶음 */
-static uint8_t sel_val(uint8_t w, uint8_t o)
+uint8_t cfg_sel(uint8_t w, uint8_t o)
 {
+	if (w > 1) {                              /* 어느 갈래에서든 멈춤 자리를 지나 w = 0 으로 간다 */
+		static const uint32_t bg[2][3] = { { 0x782BAEu, 0x782B50u, 0x782B8Au }, { 0x782C38u, 0x782BDAu, 0x782C14u } };
+		spas_bgnd(bg[o != 0][cfg_92d4() == 0 ? 0 : cfg_row() < 4 ? 1 : 2]);
+		w = o == 0 && cfg_92d4() == 0 ? 1 : 0;
+	}
 	if (cfg_92d4() == 0) return o == 0 ? 3 : w == 0 ? 7 : 4;
 	uint8_t i = cfg_row();
 	return rd((uint16_t)((i < 4 ? 0x213u + 5u * i : 0x332u) + 2u * w + o));
@@ -246,13 +251,13 @@ static uint8_t sel_val(uint8_t w, uint8_t o)
 const uint8_t cfg_vol_rom[10] = { 0x00, 0xBB, 0x8D, 0x7D, 0x74, 0x68, 0x5D, 0x4B, 0x3F, 0x2F };
 uint8_t cfg_ac48(uint8_t w)
 {
-	uint8_t v = sel_val(w, 1);
+	uint8_t v = cfg_sel(w, 1);
 	return cfg_vol_rom[v < 10 ? v : 9];
 }
 static uint8_t r_b1(const row *r, uint8_t *o, uint16_t at, uint8_t *err)
 {
 	(void)r; (void)at; (void)err;
-	for (uint8_t k = 0; k < 2; k++) o[k] = (uint8_t)((sel_val(1, k) & 0x0F) | sel_val(0, k) << 4);
+	for (uint8_t k = 0; k < 2; k++) o[k] = (uint8_t)((cfg_sel(1, k) & 0x0F) | cfg_sel(0, k) << 4);
 	return 2;
 }
 

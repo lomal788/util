@@ -17,6 +17,7 @@
 #include "pas.h"
 #include "pas_mem.h"
 #include "sched.h"
+#include "snd.h"
 #include "spas_ext.h"
 #include "us.h"
 #include "us_mem.h"
@@ -140,7 +141,7 @@ uint16_t us_min_front(void)
 
 /* ------------------------------------------------------------ 표시등 모양 (E1:8000–835x)
  * 표시등 i(0 PAS, 1 SPAS)마다 까닭이 겹치면 센 것이 이긴다: 4 시험(1384) > 3 켜짐(1386) > 2 부트(1388) > 1 고장(1382) > 0
- * 낼 모양 361D(i = 0) 361C(i = 1): 0 끔 1 켬 2–4 깜빡임. 실제 출력은 F9:B09B(아직 대역) */
+ * 낼 모양 361D(i = 0) 361C(i = 1): 0 끔 1 켬 2–4 깜빡임. 실제 출력은 F9:B09B(park_lamp.c) */
 
 #define L_TEST 0x1384u
 #define L_ON   0x1386u
@@ -849,7 +850,7 @@ void pas_e6(void)
 	uint32_t m = mask_80da();
 	if (m & 0x0001) us_req_rear(1);
 	if (m & 0x0008) us_req_front(1);
-	if (m & 0x0200) f3_8bf5(0xFF, 0xFF);
+	if (m & 0x0200) snd_dist(0xFF, 0xFF);
 	if (m & 0x0400) led_8230(0);
 	if (m & 0x0800) led_8230(1);
 	if (m & 0x1000) { st_8416(0); st_83f8(0); }

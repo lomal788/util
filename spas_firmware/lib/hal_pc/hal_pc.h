@@ -35,6 +35,13 @@ void hal_pc_ain_set(hal_ain_ch ch, uint8_t code);
 void hal_pc_din_set(hal_input in, bool v);
 bool hal_pc_dout_get(hal_output out);
 
+/* 부저: 부른 순서대로 기록한다 */
+typedef enum { HAL_PC_SND_INIT = 1, HAL_PC_SND_PITCH, HAL_PC_SND_OUT } hal_pc_snd_kind;
+typedef struct { hal_pc_snd_kind kind; uint8_t v; } hal_pc_snd_op;
+#define HAL_PC_SND_LOG 1024
+const hal_pc_snd_op *hal_pc_snd_log(uint32_t *n);            /* n 은 전체 건수(기록은 처음 HAL_PC_SND_LOG 건) */
+void hal_pc_snd_log_clear(void);
+
 /* 비휘발 */
 uint8_t *hal_pc_nv_image(void);              /* HAL_NV_SIZE 바이트 */
 uint32_t hal_pc_nv_write_count(void);

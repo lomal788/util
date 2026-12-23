@@ -1,5 +1,5 @@
 /* 스케줄러 슬롯 20개와 공통 (원본 F9:8FC4–90FA). 부르는 순서는 원본 그대로다.
- * f?_???? 는 아직 옮기지 않은 모듈의 대역이다(spas_ext.h SPAS_EXT_SLOTS). 모듈을 옮기면 그 줄을 실제 함수로 바꾼다. */
+ * f?_???? 는 탐지·조향(geo.h)의 진입점이다. */
 #include "can_net.h"
 #include "cfg.h"
 #include "dem.h"
@@ -12,6 +12,7 @@
 #include "rom_check.h"
 #include "sched.h"
 #include "slots.h"
+#include "snd.h"
 #include "spas_ext.h"
 #include "us.h"
 
@@ -48,18 +49,18 @@ static void nop(void) {}       /* 원본도 RTC 뿐인 함수 */
 
 static const sched_call common[] = {                       /* 8FC4  틱마다 */
 	{ tick_out, 0 }, { adc_read, F(0xF6, 0x8047) }, { pwr_judge, F(0xF9, 0x812D) }, { pwr_dem_mask, F(0xF9, 0x8266) },
-	{ adc_start, F(0xF6, 0x8029) }, { f3_8b16, F(0xF3, 0x8B16) }, { sw_sample, F(0xF8, 0x82E9) }, { pas_common, F(0xF5, 0xA8D2) }, END };
+	{ adc_start, F(0xF6, 0x8029) }, { snd_tick, F(0xF3, 0x8B16) }, { sw_sample, F(0xF8, 0x82E9) }, { pas_common, F(0xF5, 0xA8D2) }, END };
 static const sched_call s0[] = {                           /* 8FFA  4틱마다, 2 와 번갈아 = 2틱 */
 	{ nv_main, F(0xF6, 0xBDC9) }, { can_net_supervise, F(0xF4, 0x9D9D) }, { diag_periodic, F(0xF6, 0xA38D) },
-	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, END };
+	{ f6_a832, F(0xF6, 0xA832) }, { snd_slot02, F(0xF3, 0x8B1B) }, END };
 static const sched_call s1[] = {                           /* 900F  4틱 */
 	{ pwr_dem, F(0xF9, 0x82A8) }, { us_main, F(0xE4, 0x89BC) }, { way_slot1, F(0xF7, 0xB90D) }, { sw_step, F(0xF8, 0x8389) },
 	{ slot_8001, F(0xF9, 0x8001) }, { steer_test, F(0xF9, 0xA996) }, END };
 static const sched_call s2[] = {                           /* 9028  4틱 */
 	{ nv_main, F(0xF6, 0xBDC9) }, { can_net_supervise, F(0xF4, 0x9D9D) }, { diag_periodic, F(0xF6, 0xA38D) },
-	{ f6_a832, F(0xF6, 0xA832) }, { f3_8b1b, F(0xF3, 0x8B1B) }, { slot_8012, F(0xF9, 0x8012) }, END };
+	{ f6_a832, F(0xF6, 0xA832) }, { snd_slot02, F(0xF3, 0x8B1B) }, { slot_8012, F(0xF9, 0x8012) }, END };
 static const sched_call s3[] = {                           /* 9041  4틱 */
-	{ us_main, F(0xE4, 0x89BC) }, { slot_8023, F(0xF9, 0x8023) }, { warn_slot3, F(0xF4, 0xB866) }, { f3_8b24, F(0xF3, 0x8B24) },
+	{ us_main, F(0xE4, 0x89BC) }, { slot_8023, F(0xF9, 0x8023) }, { warn_slot3, F(0xF4, 0xB866) }, { snd_slot3, F(0xF3, 0x8B24) },
 	{ f9_95f0, F(0xF9, 0x95F0) }, { turn_slot3, F(0xF2, 0x8042) }, END };
 static const sched_call s4[] = {                           /* 905A  4틱 */
 	{ f8_b516, F(0xF8, 0xB516) }, { e2_844b, F(0xE2, 0x844B) }, { pas_slot4, F(0xF5, 0xA9B5) }, { st_slot4, F(0xF9, 0x83AD) },

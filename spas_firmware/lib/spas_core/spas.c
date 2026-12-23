@@ -13,6 +13,7 @@
 #include "nv.h"
 #include "pas.h"
 #include "sched.h"
+#include "snd.h"
 #include "spas_ext.h"
 #include "us.h"
 
@@ -25,7 +26,7 @@ void spas_init(void)
 	diag_app_init();         /* F6:A382 */
 	adc_init();              /* F6:8000 */
 	led_init();              /* E1:8188 */
-	f3_8a8b(0x74, 0x5D);
+	snd_init(0x74, 0x5D);    /* F3:8A8B */
 	cfg_format_init();       /* E7:80B1 */
 	/* F9:8000 은 빈 함수 */
 	pwr_dem_init();          /* F9:8250 */

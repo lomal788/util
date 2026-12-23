@@ -100,6 +100,7 @@ static int ur_count(uint32_t fn, uint32_t fn2)
 	size_t n;
 	const ext_call *x = ext_stub_log(&n);
 	int c = 0;
+	TEST_ASSERT_FALSE_MESSAGE(ext_stub_log_lost(), "기록이 넘침");      /* 넘치면 뒤의 BGND 를 놓친다 */
 	for (size_t i = 0; i < n; i++) c += x[i].fn >= fn && x[i].fn <= fn2;
 	return c;
 }
@@ -166,6 +167,7 @@ static int ur_case(const char *name, int ticks, void (*input)(int tick), void (*
 	emu_atd_link(e, 6, 0x258, 0x80, 0x7D0, 0); emu_atd_link(e, 8, 0x258, 0x40, 0x7D0, 0);
 	emu_port_input(e, 0x08, 0x08, 0x08);       /* PE3: 스위치 놓음 */
 	emu_port_input(e, 0x250, 0x80, 0x80);      /* PM7 */
+	snd_in_ok();
 	for (int i = 0; i < 9; i++) { uint32_t v = 0x7FC000u + (i ? 0xFFF0u - 2u * i : 0xFFF4u) - 0xC000u; ur_vec[i] = 0x7FC000u + (((uint32_t)emu_read_global(e, v) << 8 | emu_read_global(e, v + 1)) - 0xC000u); }
 	nv_run_to(0x7E4F0F);                       /* 앱 초기화 F9:8F0F 앞까지: 시작 코드의 RAM 시험이 끝난 뒤 */
 	hal_pc_reset();
@@ -473,11 +475,10 @@ static void so_until(uint64_t end)             /* 타이머와 에지를 시각 
  * C 는 슬롯의 일이 그 자리에서 끝나지만 원본은 CPU 시간이 든다. 그래서 두 가지가 어긋난다: 한 틱 안에서 NV·초음파 슬롯이 도는 때, 그리고 켤 때
  * 시작해 스스로 이어 도는 초음파 타이머(원본 PWM 3 = XIRQ)의 위상. 원본이 도는 동안 그 시각을 적어 두고 C 의 같은 차례에 맞춘다.
  * 인터럽트 안에서 정한 다음 시각은 0.5 ms 안(슬롯에서 다시 건 것은 한 틱 남짓 안)이어야 하고 벗어나면 rt_slip 으로 센다: 단계 사이의 간격은 C 가 낸 값이다 */
-#define RT_TK 6202
 #define RT_CYC 96u                            /* TCNT 한 칸의 사이클 */
 #define RT_XN 60000
 static uint16_t rt_nv[RT_TK], rt_isr[RT_TK];   /* 틱의 예정 시각에서 NV 일(F6:BDC9)이 시작될 때까지, 그 일에 끼어든 인터럽트의 시간 (TCNT) */
-static uint16_t rt_us[RT_TK];                  /* 예정 시각에서 초음파 슬롯(E4:89BC)이 끝날 때까지: 쏠 것을 거는 때는 끝쪽이다 */
+static uint16_t rt_us[RT_TK];                  /* 예정 시각에서 초음파 슬롯(E4:89BC)이 끝날 때까지: 쏠 것을 거는 때는 끝쪽이다. 인터럽트가 끝낸 것을 보기만 하는 상태(1836 = 2)는 보는 때까지 */
 static uint16_t rt_hd[RT_TK];                  /* 예정 시각에서 그 틱의 머리(F9:8FC4)까지: 입력이 바뀌는 때 */
 static uint16_t rt_t0[RT_XN];                  /* 그때의 기준 TCNT. C 의 TCNT 는 켤 때부터 몇 칸 어긋나 있어, 위 바이트만 남기는 곳(에코를 받은 위치)이 256칸 경계에서 갈린다 */
 static int rt_ph[RT_XN];                       /* 타이머 인터럽트마다: 기준 TCNT(T_T0)에서 캡처를 켤 때까지 사이클. 원본은 두 일 사이가 매번 조금 달라 거리의 끝자리가 흔들린다 */
@@ -544,7 +545,7 @@ static void rt_trace(void *u, emu_t *em, uint32_t pc)
 		if (rt_xn) rt_ph[rt_xn - 1] = t0 > rt_x[rt_xn - 1] ? (int)((uint16_t)(ect_tcnt_at(em, t0) - ew(T_T0)) * RT_CYC + (unsigned)((t0 - em->ect.base_cycle) % RT_CYC)) : 0;
 		rt_x[rt_xn++] = emu_cycles(em);
 	}
-	if (!rt.nv && !(rt.us && pc == rt.uret) && pc != 0x7909BC && pc != 0x7DBDC9 && pc != 0x7E4FC4) return;
+	if (!rt.nv && !(rt.us && (pc == rt.uret || pc == 0x794000)) && pc != 0x7909BC && pc != 0x7DBDC9 && pc != 0x7E4FC4) return;
 	emu_regs r;
 	emu_get_regs(em, &r);
 	int t = ew(0x1320);
@@ -553,7 +554,7 @@ static void rt_trace(void *u, emu_t *em, uint32_t pc)
 		if (!rt.isr && r.sp > rt.nsp) { rt.nv = 0; if (rt.nt < RT_TK) rt_isr[rt.nt] = (uint16_t)(rt.icyc / RT_CYC); }
 		else if (!rt.isr && v) { rt.isr = 1; rt.isp = r.sp; rt.i0 = emu_cycles(em); }
 	}
-	if (rt.us && pc == rt.uret && r.sp == (uint16_t)(rt.usp + 3)) {
+	if (rt.us && ((pc == 0x794000 && eb(0x1836) == 2) || (pc == rt.uret && r.sp == (uint16_t)(rt.usp + 3)))) {      /* E5:8000 이 명령이 끝났나(359A)만 보는 상태 2 는 보는 때 */
 		rt.us = 0;
 		if (rt.ut < RT_TK) rt_us[rt.ut] = (uint16_t)((uint16_t)(emu_read_global(em, 0x44) << 8 | emu_read_global(em, 0x45)) - rt.udue);
 	}
@@ -566,7 +567,7 @@ static uint64_t rt_fire(uint64_t f)
 {
 	int n = so_fires;
 	if (n >= rt_xn || rt_x[n] < rt_cyc0) return f;
-	uint64_t o = (rt_x[n] - rt_cyc0) / (RT_CYC / 2);
+	uint64_t o = (rt_x[n] - rt_cyc0) / (RT_CYC / 2) + 2u;      /* C 의 틱 경계는 2 µs 뒤다 */
 	int64_t d = (int64_t)(o - f);
 	if (n && (so_isr ? d > 500 || d < -500 : d > 6000 || d < -6000)) { if (rt_end && f > rt_end) return f; if (rt_slip++ < 3) printf("  초음파 타이머 %d 번째: 원본 %llu us, C %llu us\n", n, (unsigned long long)o, (unsigned long long)f); return f; }
 	return o > so_us ? o : so_us + 1;

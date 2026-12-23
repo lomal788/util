@@ -11,6 +11,7 @@
 #include "hal.h"
 #include "pas.h"
 #include "pas_mem.h"
+#include "snd.h"
 #include "spas_ext.h"
 
 /* ------------------------------------------------------------ ADC (F6) */
@@ -20,7 +21,7 @@ void adc_init(void) { psb(0x2E25, 0); psb(0x2E24, 0); }
 void adc_start(void) {}                       /* 원본은 [2E26] b0 이 0 이면 ATDCTL 을 다시 써서 변환을 새로 시작한다 */
 
 /* F6:8047 변환이 다 끝났으면(기다리는 한도 100 TCNT = 200 µs) 값을 옮긴다. HAL 은 늘 끝나 있다.
- * AN1·AN3–AN15(2E35, 2E33–2E27)는 표시등 전류(F9:ADC1 AE9C)와 F9:912E 만 읽는다. 그 모듈을 옮길 때 HAL 채널을 더한다 */
+ * AN3 은 부저 되읽기(F9:912E)다. 나머지 AN1·AN4 5 7 9–15 는 읽는 곳이 없어 옮기지 않는다 */
 void adc_read(void)
 {
 	uint16_t t0 = spas_tcnt();
@@ -35,6 +36,7 @@ void adc_read(void)
 	psb(0x2E34, hal_ain(HAL_AIN_VOLT));
 	psb(0x2E30, hal_ain(HAL_AIN_PAS_LED));
 	psb(0x2E2E, hal_ain(HAL_AIN_SPAS_LED));
+	psb(0x2E33, hal_ain(HAL_AIN_SND));
 	psb(0x2E25, 0);
 }
 
@@ -121,7 +123,7 @@ void pwr_dem_mask(void)
 	uint8_t on = pb(V_SEEN) == 2;
 	if (on) dem_mask_set(0x00040000u);
 	else dem_mask_clear(0x00040000u);
-	f3_8b61(on);
+	snd_power(on);
 	pwr_can_mask();
 }
 
@@ -157,9 +159,9 @@ void pwr_stop(void)
 	us_req_front(1);
 	led_8230(0);
 	led_8230(1);
-	f3_8b8f();
-	f3_8bee();
-	f3_8b7a();
+	snd_fault_stop();
+	snd_say_stop();
+	snd_dist_stop();
 	if (st_841a() != 0) {
 		st_841e(5);
 		st_8416(0);

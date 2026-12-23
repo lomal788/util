@@ -1,10 +1,12 @@
 /* 진단 30 ioControlByLocalId (diag_io.h) */
 #include "diag_io.h"
 
+#include "diag_id.h"
+
 #include "diag_mem.h"
 #include "diag_svc.h"
 #include "park_mem.h"
-#include "spas_ext.h"
+#include "snd.h"
 
 #define IO_ST 0x11AAu        /* 출력 시험: 0 꺼짐, 1 켬, 2 끔 */
 #define T390  park_ram.test  /* [1332] 표시, [1333] 단계 */
@@ -13,17 +15,17 @@ void diag_io_set(uint8_t on)
 {
 	if (on == 1) {
 		w8(IO_ST, 1);
-		f3_8cd1(cfg_ac48(0));
+		snd_test_on(cfg_ac48(0));
 	} else {
 		w8(IO_ST, 2);
-		f3_8cf5();
+		snd_test_off();
 	}
 }
 
 void diag_io_stop(void)
 {
 	w8(IO_ST, 0);
-	f3_8d5e();
+	snd_test_end();
 }
 
 uint8_t diag_io_active(void) { return m8(IO_ST) != 0; }

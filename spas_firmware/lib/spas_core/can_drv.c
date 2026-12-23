@@ -245,5 +245,5 @@ void can_drv_poll(void)
 	hal_can_frame f;
 	while (hal_can_recv(&f))
 		if (!(can_drv.ctl & 2)) can_drv_rx(&f);   /* init 모드면 MSCAN 이 받지 않는다 */
-	if (can_drv.tx_busy != CAN_NONE && hw_free()) can_drv_tx_done(HW_BUF);
+	while (can_drv.tx_busy != CAN_NONE && hw_free()) can_drv_tx_done(HW_BUF);      /* 다음 것을 실으면 버퍼가 다시 찬다. 빈 버스(hal_pc)에서는 밀린 것이 여기서 다 나간다 */
 }

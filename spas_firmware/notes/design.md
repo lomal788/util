@@ -145,22 +145,25 @@ test_framework = unity
 - 표준 C(`stdint.h`, `stdbool.h`, `string.h`)와 `hal.h` 만 포함한다. ESP-IDF 헤더를 넣으면 `native` 빌드가 깨지므로 바로 드러난다.
 - 원본 기능 단위로 모듈을 나눈다. 이름은 분석이 진행되면서 확정한다.
 
-| 모듈 | 원본 | 상태 (2026-12-22) |
+| 모듈 | 원본 | 상태 (2026-12-23) |
 |---|---|---|
 | `can_drv` | FD: CAN 드라이버 (수신·송신 표, 송신 대기열, 인터럽트 잠금, RTR 버림) | 완료, 원본 비교 |
-| `can_net` | F4: 수신 처리기 12개, getter 52개, 390·65C–68D·505 송신 | 완료. 송신 값을 만드는 함수는 대역 |
+| `can_net` | F4: 수신 처리기 12개, getter 52개, 390·65C–68D·505 송신 | 완료, 원본 비교 |
+| `can_6xx` | E3:8000–9191: 65C–68D 프레임의 내용 ([can_map.md](can_map.md) 5절) | 완료, 원본 비교. 이 차의 사양에서는 나가지 않는다 |
 | `can_comm` | F9:87A8–8928: 통신 감시, 버스 오프 복구 | 완료 |
 | `diag_tp` | F6:922E–9C1E: ISO-TP | 완료 |
-| `diag_svc`, `diag_mem` | F5·F6: 진단 분배기, NRC 순서, 세션, 78 보류, 85 진입 | 완료. 서비스 안쪽(14 17 18 1A 21 27 30 3B)은 대역 |
-| `dem`, `dem_rom` | F0: DEM (진입점 30개, 이벤트 98행, 정지 화면 레코드 12개) | 완료. 비휘발 저장은 대역 |
-| `spas_ext`, `spas_ext_stub` | 아직 옮기지 않은 함수의 경계(대역). 호출 순서·인자를 기록 | 옮길수록 줄어듦 |
+| `diag_svc`, `diag_mem` | F5·F6: 진단 분배기, NRC 순서, 세션, 78 보류, 85 진입 | 완료 |
+| `dem`, `dem_rom` | F0: DEM (진입점 30개, 이벤트 98행, 정지 화면 레코드 12개) | 완료 |
+| `spas_ext`, `spas_ext_stub` | 시계(`spas_tcnt`)와 멈춤(`spas_bgnd` `spas_hang*`) 자리 | 원본 함수를 대신하는 대역은 없음 |
 | `spas_hang` | 제자리 루프(`BRA *`) → 워치독 리셋 | 완료 |
-| `sched` | 임시 고정 주기 표. 원본 스케줄러(F9:8D28, 슬롯 20개)로 바꿀 예정 | 임시 |
-| `spas` | 시작 순서, 주기 작업 연결 | 진행 중 |
-| (예정) nv | NV 관리자 F6:BDC9, D-Flash 레코드 | 다음 |
-| (예정) 진단 서비스 안쪽 | 14 17 18, 1A 21 3B, 27 보안, 30 출력 시험 | |
+| `sched`, `slots` | F9:8D04–90FA: 5 ms 틱과 슬롯 20개 ([sched_map.md](sched_map.md)) | 완료, 원본 비교 |
+| `spas` | 시작 순서(F9:8F0F), 틱 부르기 | 완료 |
+| `nv`, `nv_job`, `nv_page`, `nv_flash`, `nv_clock.h` | F6·F8·E2: NV 관리자, D-Flash 레코드, 원본의 걸린 시간 흉내 ([nv_map.md](nv_map.md)) | 완료, 원본 비교 |
+| `diag_dtc`, `diag_id`, `diag_sec`, `diag_io` | F4·F6·F7·F9: 진단 14 17 18, 1A 21 3B, 27, 30 | 완료 |
+| `cfg`, `cfg_spec`, `cfg_spec_rom` | E0·E7: 사양 값과 묶음 아홉 | 완료 |
 | `us_drv`, `us_seq`, `us_mode`, `us_echo`, `us_zone`, `us_fault`, `us_mem` | E4·E5·F0·F2·F8·F9·FF: 초음파 구동 인터럽트, 측정 차례, 센서·구역 거리, 고장 판정 ([us_map.md](us_map.md)) | 완료, 원본 비교 |
-| `pwr`, `pas_mode`, `pas_warn`, `pas_mem` | F6·F9·F5·E1·E6·F4: ADC, 전원·전압 판정, PAS 모드와 초음파 켜기 요청, 거리 경고 → 0x505 ([pas_map.md](pas_map.md)) | 완료, 원본 비교. 부저 구동(F3)은 대역 |
+| `pwr`, `pas_mode`, `pas_warn`, `pas_mem` | F6·F9·F5·E1·E6·F4: ADC, 전원·전압 판정, PAS 모드와 초음파 켜기 요청, 거리 경고 → 0x505 ([pas_map.md](pas_map.md)) | 완료, 원본 비교. 부저는 `snd` |
+| `snd`, `snd_drv`, `snd_cfg` | F3·F7·F4·F9: 부저 하나의 거리·안내·고장 소리, 출력 고장 재기 ([sound_map.md](sound_map.md)) | 완료, 원본 비교. 이 차는 505 로 계기판에 부탁해 진단 30 에서만 울린다 |
 | `park_mode`, `park_in`, `park_link`, `park_hmi`, `park_lamp`, `park_get`, `park_mem` | F1·F2·F4·F7·F8·F9·E1: SPAS 상태 기계, 스위치와 조건, 조향 진행과 MDPS, 화면 0x505 B0, 표시등 구동·전류 감시 ([spas_sm_map.md](spas_sm_map.md)) | 완료, 원본 비교 |
 | `pd_e1` … `pd_f9` | E1–E4·F2–F9: 주차 공간 탐지. 옆 센서 에코 → 벽 점 → 물체·빈 곳 → 자리 ([park_detect_map.md](park_detect_map.md)) | 완료, 원본 비교. 변환기로 생성(`notes/spas_conv/`) |
 | `st_e2` … `st_f9` | E5–E7·F1·F3–F9: 차의 자리와 각, 들어가는 길, 낼 조향각, 조향각 0점 배우기 ([steer_map.md](steer_map.md)) | 완료, 원본 비교. 변환기로 생성 |
@@ -393,7 +396,7 @@ void emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
 
 합계는 대략 4~8개월이다. 2단계 다음에 기능 하나(예: CAN 수신)를 끝까지 옮겨 보고 걸린 시간으로 다시 추정한다.
 
-### 8.1 진행 현황 (2026-12-22)
+### 8.1 진행 현황 (2026-12-23)
 
 1~3단계와 에뮬레이터는 끝났다(`notes/emu.md`). 4단계 `spas_core` 옮기기 진행 상황:
 
@@ -409,9 +412,10 @@ void emu_stub(emu_t *e, uint32_t gaddr, uint16_t ret_d);
 | 8 | 초음파 구동·측정·고장 판정 | 완료 ([us_map.md](us_map.md)) | acbb16f |
 | 9 | 전압 판정, PAS 켜기 요청, PAS 경고 (거리 → 경고 단계 → 0x505) | 완료 ([pas_map.md](pas_map.md)) | bc6c36e |
 | 10 | SPAS 상태 기계 (시스템 모드 0~0B, MDPS 연동, 화면, 표시등) | 완료 ([spas_sm_map.md](spas_sm_map.md)) | cf5f6f5 |
-| 11 | 주차 공간 탐지 | 완료 ([park_detect_map.md](park_detect_map.md)) | (커밋 예정) |
-| 12 | 조향 경로·조향각 (0x390 값) | 완료 ([steer_map.md](steer_map.md)) | (커밋 예정) |
-| 13 | 소리 구동 (F3), 65C–68D 의 6xx 값 채우기 | 다음. 남은 대역은 `steer_map.md` 11절 | |
+| 11 | 주차 공간 탐지 | 완료 ([park_detect_map.md](park_detect_map.md)) | f973a2d |
+| 12 | 조향 경로·조향각 (0x390 값) | 완료 ([steer_map.md](steer_map.md)) | f973a2d |
+| 13 | 소리 구동 (F3), 65C–68D 내용, 남은 대역 전부, NV 가상 시계 | 완료 ([sound_map.md](sound_map.md), [can_map.md](can_map.md) 5절, [nv_map.md](nv_map.md) 9절). 대역 없음 | (커밋 예정) |
+| 14 | 보드: 핀 정하기, 실제 시간 재기, 실차 확인 | 다음 (각 지도의 "보드에서 확인할 것") | |
 
 서로 파일이 겹치지 않는 단계(예: 진단 안쪽과 초음파)는 세션을 나눠 동시에 진행할 수 있다.
 

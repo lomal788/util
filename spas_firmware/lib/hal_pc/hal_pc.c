@@ -24,6 +24,8 @@ static uint32_t us_log_n;
 static uint8_t ain[HAL_AIN_COUNT];
 static bool din[HAL_IN_COUNT];
 static bool dout[HAL_OUT_COUNT];
+static hal_pc_snd_op snd_log[HAL_PC_SND_LOG];
+static uint32_t snd_log_n;
 static uint8_t nv[HAL_NV_SIZE];
 static uint32_t nv_writes;
 static hal_pc_nv_op nv_log[HAL_PC_NV_LOG];
@@ -71,6 +73,8 @@ void hal_pc_reset(void)
 	memset(ain, 0x7D, sizeof ain);
 	memset(din, 0, sizeof din);
 	memset(dout, 0, sizeof dout);
+	snd_log_n = 0;
+	ain[HAL_AIN_SND] = 0x28;                 /* 부저 되읽기 정상 */
 	memset(nv, 0xFF, sizeof nv);
 	nv_writes = 0;
 	nv_log_n = 0;
@@ -186,6 +190,19 @@ void hal_pc_din_set(hal_input in, bool v) { if (in < HAL_IN_COUNT) din[in] = v; 
 bool hal_din(hal_input in) { return in < HAL_IN_COUNT && din[in]; }
 void hal_dout(hal_output out, bool on) { if (out < HAL_OUT_COUNT) dout[out] = on; }
 bool hal_pc_dout_get(hal_output out) { return out < HAL_OUT_COUNT && dout[out]; }
+
+/* ---------------------------------------------------------------- 부저 */
+
+static void snd_rec(hal_pc_snd_kind k, uint8_t v)
+{
+	if (snd_log_n < HAL_PC_SND_LOG) snd_log[snd_log_n] = (hal_pc_snd_op){ k, v };
+	snd_log_n++;
+}
+void hal_snd_init(void) { snd_rec(HAL_PC_SND_INIT, 0); }
+void hal_snd_pitch(uint8_t n) { snd_rec(HAL_PC_SND_PITCH, n); }
+void hal_snd_out(uint8_t v) { snd_rec(HAL_PC_SND_OUT, v); }
+const hal_pc_snd_op *hal_pc_snd_log(uint32_t *n) { *n = snd_log_n; return snd_log; }
+void hal_pc_snd_log_clear(void) { snd_log_n = 0; }
 
 /* ---------------------------------------------------------------- 비휘발
  *

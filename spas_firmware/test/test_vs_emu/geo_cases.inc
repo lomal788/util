@@ -340,8 +340,11 @@ static void gc_run(int k, const emu_regs *base, int mut, long *cnt, int *fails)
 		}
 		if (!j && cy > (uint32_t)cnt[5]) cnt[5] = (long)cy;
 		if (!gc_cmp(k, &m, &o, lo, hi)) continue;
-		/* 흔든 칸 번호로 만든 주소가 C 에 없는 자리인데 원본은 그 주소를 읽지 않았다: 주소 계산만 있는 곳이라 견주지 않는다 */
-		if (j && strstr(gc_msg, "BGND D1AA")) { cnt[3]++; continue; }
+		/* 흔든 칸 번호로 만든 주소가 C 의 그 모듈에 없는 자리다: 견주지 않는다. 원본이 모은 입력으로도 읽던 구역이면 옮긴 코드가 잘못 읽은 것이라 견준다 */
+		{
+			const char *w = strstr(gc_msg, "BGND D1AA");
+			if (j && w && !gc_reg0[gc_own[strtoul(w + 9, NULL, 16)]]) { cnt[3]++; continue; }
+		}
 		char keep[sizeof gc_msg];
 		memcpy(keep, gc_msg, sizeof keep);
 		{

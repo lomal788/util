@@ -74,6 +74,7 @@ void nvf_program(uint16_t addr, const uint8_t *src, uint8_t words)
 	if (nv_is_gmem(src)) nv_cpu(C_PROG_G, 1);
 	nv_cpu(C_PROG_TB, (uint16_t)(words - n));
 	if (n != 0) nv_cpu(C_PROG_TS, 1);
+	if (n != 0 && nv_is_gmem(src)) nv_cpu(C_PROG_GS, 1);
 	uint8_t lim = n;
 	for (uint8_t i = 0; i < lim && blank(src + 2 * i); i++) { addr = (uint16_t)(addr + 2u); first++; n--; }
 	nv_cpu(C_PROG_LB, first);

@@ -324,7 +324,7 @@ void can_net_tx6xx(uint8_t n)
 		{ 0x369B, TX_68A }, { 0x36FC, TX_68B }, { 0x3704, TX_68C }, { 0x370C, TX_68D },
 	};
 	uint8_t tmp[8];
-	up_6xx_build(n, tmp);
+	can_6xx_build(n, tmp);
 	memcpy(CAN_BUF(t[n].buf), tmp, 8);
 	can_drv_tx_request(t[n].idx);
 }

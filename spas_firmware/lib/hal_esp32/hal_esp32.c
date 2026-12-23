@@ -9,6 +9,7 @@
 
 #include "driver/gpio.h"
 #include "driver/gptimer.h"
+#include "driver/ledc.h"
 #include "driver/twai.h"
 #include "esp_intr_alloc.h"
 #include "soc/twai_periph.h"
@@ -37,7 +38,7 @@ static bool recovering;
 
 static adc_oneshot_unit_handle_t adc;
 static adc_cali_handle_t adc_cali;
-static const int ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL_ESP32_AIN_VOLT_CH, HAL_ESP32_AIN_PAS_LED_CH, HAL_ESP32_AIN_SPAS_LED_CH };
+static const int ain_ch[HAL_AIN_COUNT] = { HAL_ESP32_AIN_POWER_CH, HAL_ESP32_AIN_VOLT_CH, HAL_ESP32_AIN_PAS_LED_CH, HAL_ESP32_AIN_SPAS_LED_CH, HAL_ESP32_AIN_SND_CH };
 static const gpio_num_t din_pin[HAL_IN_COUNT] = { HAL_ESP32_IN_PAS_SWITCH, HAL_ESP32_IN_SPAS_SWITCH, HAL_ESP32_IN_PJ7 };
 
 static uint8_t nv_mirror[HAL_NV_SIZE];
@@ -390,6 +391,57 @@ bool hal_din(hal_input in)
 }
 
 void hal_dout(hal_output out, bool on) { (void)out; (void)on; }  /* 출력 핀 미정 */
+
+/* ---------------------------------------------------------------- 부저 (빌드만 확인, 핀은 임시)
+ *
+ * LEDC 타이머 0 = 음(93750 / n Hz 를 1 Hz 로 반올림), 타이머 1 = 크기(원본 6 MHz / 63 = 95238 Hz). 원본 크기 v / 63 을 9비트 듀티로 바꾼다 */
+
+#define SND_MODE  LEDC_LOW_SPEED_MODE
+#define SND_TONE  LEDC_CHANNEL_0
+#define SND_LEVEL LEDC_CHANNEL_1
+
+static bool snd_ok;
+
+void hal_snd_init(void)
+{
+	if (snd_ok) return;                     /* 원본은 새 음마다 같은 값을 다시 쓴다 */
+	gpio_set_level(HAL_ESP32_SND_AMP_OFF, 1);
+	gpio_set_direction(HAL_ESP32_SND_AMP_OFF, GPIO_MODE_OUTPUT);
+	ledc_timer_config_t t = { .speed_mode = SND_MODE, .timer_num = LEDC_TIMER_0, .duty_resolution = LEDC_TIMER_10_BIT, .freq_hz = 1008, .clk_cfg = LEDC_AUTO_CLK };
+	ledc_timer_config_t l = { .speed_mode = SND_MODE, .timer_num = LEDC_TIMER_1, .duty_resolution = LEDC_TIMER_9_BIT, .freq_hz = 95238, .clk_cfg = LEDC_AUTO_CLK };
+	ledc_channel_config_t ct = { .gpio_num = HAL_ESP32_SND_TONE, .speed_mode = SND_MODE, .channel = SND_TONE, .timer_sel = LEDC_TIMER_0 };
+	ledc_channel_config_t cl = { .gpio_num = HAL_ESP32_SND_LEVEL, .speed_mode = SND_MODE, .channel = SND_LEVEL, .timer_sel = LEDC_TIMER_1 };
+	esp_err_t err = ledc_timer_config(&t);
+	if (err == ESP_OK) err = ledc_timer_config(&l);
+	if (err == ESP_OK) err = ledc_channel_config(&ct);
+	if (err == ESP_OK) err = ledc_channel_config(&cl);
+	if (err != ESP_OK) { ESP_LOGE(TAG, "snd: %s", esp_err_to_name(err)); return; }
+	snd_ok = true;
+	hal_snd_out(0);
+}
+
+void hal_snd_pitch(uint8_t n)
+{
+	uint32_t d = n ? n : 256u;
+	if (snd_ok) ledc_set_freq(SND_MODE, LEDC_TIMER_0, (93750u + d / 2u) / d);
+}
+
+static void snd_duty(ledc_channel_t ch, uint32_t duty)
+{
+	ledc_set_duty(SND_MODE, ch, duty);
+	ledc_update_duty(SND_MODE, ch);         /* ledc_stop 뒤에도 다시 켠다 */
+}
+
+void hal_snd_out(uint8_t v)
+{
+	uint32_t vol = v & 0x7Fu;
+	if (!snd_ok) return;
+	gpio_set_level(HAL_ESP32_SND_AMP_OFF, v == 0);
+	if (v & 0x80) snd_duty(SND_TONE, 512);
+	else ledc_stop(SND_MODE, SND_TONE, v == 0);
+	if (vol) snd_duty(SND_LEVEL, vol >= 63 ? 511 : (vol * 512u + 31u) / 63u);
+	else ledc_stop(SND_MODE, SND_LEVEL, 0);
+}
 
 /* ---------------------------------------------------------------- 비휘발
  *

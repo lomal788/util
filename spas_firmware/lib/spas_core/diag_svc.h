@@ -15,6 +15,7 @@
 #include <stdint.h>
 
 void diag_srv_init(uint8_t b);        /* F5:BB1B  (F4:9CA6 can_net_init 에서, b = 0) */
+uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n);   /* F5:BF3C */
 void diag_service(void);              /* F5:BB53  감시 2틱: 요청 분배·응답 송신·S3·78 */
 void diag_app_init(void);             /* F6:A382  (F9:8F1B 앱 초기화에서) 보안 지연 1000 */
 void diag_nrc_set(uint8_t nrc);       /* F5:B76C  NRC 를 남긴다 (먼저 남긴 것이 우선) */

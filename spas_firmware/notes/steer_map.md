@@ -181,20 +181,7 @@ F5:9A63 은 마지막에 바퀴를 가운데로 되돌리는 동안의 곡률 [A
 
 ### 11.5 남은 대역 (`spas_ext_stub.c`)
 
-| 이름 | 원본 | 인자 | 하는 일 |
-| --- | --- | --- | --- |
-| `SPAS_EXT_SLOTS` 의 셋 | F3:8B16 8B1B 8B24 | 없음 | 소리의 틱 일. 8B16 모든 모드, 8B1B 모드 0 2, 8B24 모드 3 |
-| `f3_8a8b` | F3:8A8B | b = 74, s = 5D | 소리 초기화 |
-| `f3_8b61` | F3:8B61 | on | 전원이 정상인가를 알림 |
-| `f3_8b7a` `f3_8b8f` `f3_8bee` | F3:8B7A 8B8F 8BEE | 없음 | 전원이 꺼져 멈춤 |
-| `f3_8b88` | F3:8B88 | 없음 | 고장 소리 |
-| `f3_8bd5` | F3:8BD5 | n | 안내 소리 n |
-| `f3_8bf5` | F3:8BF5 | rear, front (cm, 0 이어서, FF 없음) | 거리 소리 |
-| `f3_8e65` `f3_8e76` | F3:8E65 8E76 | 없음, 반환 8비트 | 소리가 나는 중인가 |
-| `f3_8cd1` `f3_8cf5` `f3_8d5e` | F3:8CD1 8CF5 8D5E | v / 없음 / 없음 | 진단 30 의 소리 출력 시험 켜기, 끄기, 끝 |
-| `up_6xx_build` | E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98 | n 0–7, out[8] | 65C–68D 프레임의 내용 |
-| `diag_stream_copy` | F5:BF3C | ch, dst, n | 응답 이어 붙이기. 이 펌웨어에서는 닿지 않는다 |
-| `comm_rx_accept` `comm_rx_unknown` `comm_error` | F9:911B 911A 911E | 없음 / 없음 / code | 원본도 늘 1 이거나 빈 함수 |
+남은 대역 없음. 소리(F3)는 [sound_map.md](sound_map.md), 65C–68D 는 [can_map.md](can_map.md) 5절, F5:BF3C 는 `diag_svc.c`, F9:911A 911B 911E 는 `can_comm.c` 로 옮겼다.
 
 시계와 멈춤(`spas_tcnt` `spas_bgnd` `spas_hang*`)은 대역이 아니라 플랫폼이 맡는 자리다.
 

@@ -201,6 +201,7 @@ static void read_step(void)
 			}
 			next = 6;
 		} else {
+			nv_cpu(C_RD_SET, 1);
 			nw16(NV_RD_CNT, (uint16_t)((uint16_t)(len + 9u) >> 3));
 			nw16(NV_RD_ID, (uint16_t)(nt16(NVT_AD1, b) >> 3));
 			nw8(NV_RD_OK, 1);
@@ -292,6 +293,7 @@ static void raw_step(void)
 		nv_cpu(C_GCOPY, (uint16_t)(w - 1u));
 		for (uint16_t i = 0; i < w - 1u; i++) ngw16((uint16_t)(NV_BUF + 2u * i), ng16((uint16_t)(src + 2u * i)));
 		ngw16((uint16_t)(NV_BUF - 2u + 2u * w), nt8(NVT_CRC, b) == 1 ? nvp_crc(2, NV_BUF, len) : 0);
+		if (nt8(NVT_CRC, b) != 1) nv_cpu(C_RAW_SET, 1);
 		nvf_timer(5);
 		nw8(NV_R_FLG, 0x80);
 		nw16(NV_R_LEFT, w);
@@ -471,6 +473,7 @@ void nvj_main(uint8_t mode)
 	nw8(NV_MODE, mode);
 	nw16(NV_MT0, nvf_now());
 	do {
+		uint8_t idle = n8(NV_COP) == 0;
 		switch (n8(NV_COP)) {
 		case 0: idle_step(); break;
 		case 1: nvp_mount_step(); nw16(NV_IDLE, 0); break;
@@ -488,6 +491,6 @@ void nvj_main(uint8_t mode)
 			break;
 		}
 		if (n8(NV_STEP) == 0x18) finish();
-		else nv_cpu(C_STEP, 1);
+		else nv_cpu(idle ? C_IDLE_S : C_STEP, 1);
 	} while (!nvp_budget(2) && n8(NV_COP) != 0);
 }

@@ -248,7 +248,7 @@ static uint8_t restore_run(void)
 		nw8(NV_RS_ST, 3);
 		break;
 	case 3:
-		if (IDLE()) nw8(NV_RS_ST, 4);
+		if (IDLE()) { nw8(NV_RS_ST, 4); nv_cpu(C_LOAD_GO, 1); }
 		break;
 	case 4:
 		nw8(NV_RS_ST, 0);
@@ -265,6 +265,7 @@ static uint8_t restore_run(void)
 void nv_main(void)
 {
 	nv_clock_start();
+	nv_cpu(C_ENTER, 1);
 	switch (n8(NV_ST)) {
 	case 0: nw8(NV_ST, 1); break;
 	case 1: if (load_run()) nw8(NV_ST, 6); break;

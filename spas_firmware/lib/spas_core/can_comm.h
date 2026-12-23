@@ -30,6 +30,9 @@ void can_comm_stop_req(void);          /* F9:8845 */
 uint8_t can_comm_get_state(void);      /* F9:884B */
 void can_comm_supervise(void);         /* F9:8868  감시마다(2틱) */
 void can_comm_bus_off(void);           /* F9:881F  오류 ISR 이 부른다 */
+uint8_t comm_rx_accept(void);          /* F9:911B  받은 프레임을 처리할지. 늘 1 */
+void comm_rx_unknown(void);            /* F9:911A  표에 없는 ID. 하는 일이 없다 */
+void comm_error(uint8_t code);         /* F9:911E  드라이버 오류 코드. 하는 일이 없다 */
 void can_comm_tx_confirm(uint8_t hw);  /* F9:8851  송신 완료마다 */
 
 #endif

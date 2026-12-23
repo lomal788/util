@@ -3,7 +3,7 @@
  * 구역 거리(초음파 269A 앞줄, 26BF 뒷줄) → 칸마다 단계 0–3 → 구역 다섯의 단계 → 505 B1–B5([2A4C] 10칸), 소리 → 505 B6.
  *   단계: 0 없음, 1 멀다, 2 가깝다, 3 아주 가깝다, 7 센서 고장. 거리 문턱은 NV +336–339(cm), 멀어질 때 +5 cm 이력
  *   단계를 두 벌 만든다: s = 0 은 화면(칸마다), s = 1 은 소리(가장 가까운 칸 하나, 기어 방향이 볼 칸을 정한다)
- * 소리는 [1183] = 1 이면 F3 구동 모듈(대역)이 직접 내고, 아니면 505 B6 으로 내보낸다.
+ * 소리는 [1183] = 1 이면 snd.c 가 직접 내고, 아니면 505 B6 으로 내보낸다.
  */
 #include <string.h>
 
@@ -13,6 +13,7 @@
 #include "nv_mem.h"
 #include "pas.h"
 #include "pas_mem.h"
+#include "snd.h"
 #include "spas_ext.h"
 #include "us_mem.h"
 
@@ -342,21 +343,21 @@ static void can_beep(uint8_t hi, uint16_t t)
 void warn_beep(uint8_t rsnd, uint8_t fsnd, uint8_t flvl, uint8_t rlvl)
 {
 	uint8_t busy = 0, own = pb(0x1183) == 1;
-	if (own) busy = f3_8e76() != 0 || f3_8e65() != 0;
+	if (own) busy = snd_say_busy() != 0 || snd_fault_busy() != 0;
 	else if (pb(0x1184) == 1) busy = can_a667() != 0;
 	if (pb(0x2AB5) != 0 && (pb(W_B0) & 1) && warn_done(3) != 1) psb(0x2AB5, 0);      /* 고장 소리는 200 ms 안에 다시 내지 않는다 */
 	if (busy) return;
 	if (pb(0x2AB5) != 0) {
 		warn_tmr(3, 0x0A);
 		warn_go(3);
-		if (own) { f3_8bf5(0xFF, 0xFF); f3_8b88(); }
+		if (own) { snd_dist(0xFF, 0xFF); snd_fault(); }
 		else can_beep(1, 0x4B);
 		psb(0x2AB5, 0);
 		return;
 	}
 	if (pb(0x2AB4) != 0) {
 		if (warn_done(0) != 0 || (pb(W_B1) & 1) == 0) {
-			if (own) { f3_8bf5(0xFF, 0xFF); f3_8bd5(0); }
+			if (own) { snd_dist(0xFF, 0xFF); snd_say(0); }
 			else can_beep(3, 0x14);
 		}
 		psb(0x2AB4, 0);
@@ -364,8 +365,8 @@ void warn_beep(uint8_t rsnd, uint8_t fsnd, uint8_t flvl, uint8_t rlvl)
 	}
 	if (pb(0x2AB6) != 0) {                    /* HMI 안내 소리 (warn_hmi 가 고른 것) */
 		if (own) {
-			f3_8bf5(0xFF, 0xFF);
-			f3_8bd5(pb(0x2AB7));
+			snd_dist(0xFF, 0xFF);
+			snd_say(pb(0x2AB7));
 		} else {
 			static const uint8_t len[8] = { 0x23, 0, 0, 0x17, 0x0D, 0x23, 0x17, 0x17 };
 			uint8_t k = pb(0x2AB8), t = k >= 4 && k < 12 ? len[k - 4] : 0;
@@ -376,7 +377,7 @@ void warn_beep(uint8_t rsnd, uint8_t fsnd, uint8_t flvl, uint8_t rlvl)
 		psb(0x2AB6, 0);
 		return;
 	}
-	if (own) { f3_8bf5(rsnd, fsnd); return; }
+	if (own) { snd_dist(rsnd, fsnd); return; }
 	if (warn_done(5) == 0 && (pb(W_B0) & 8)) return;         /* 안내 소리가 끝날 때까지 거리 소리를 내지 않는다 */
 	can_net_a63f(0, flvl);
 	can_net_a63f(1, rlvl);

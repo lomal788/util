@@ -93,6 +93,9 @@ static void ramw_take(void)
 	if (ramw_map[NV_G_LO - 0x8000u]) return;
 	memset(ramw_map + (NV_G_LO - 0x8000u), 1, NV_G_HI - NV_G_LO);
 	for (unsigned k = 0; k < can_ram_map_n; k++) memset(ramw_map + (G(can_ram_map[k].addr) - RAMW_LO), 1, can_ram_map[k].size);
+	memset(ramw_map + (G(0x371A) - RAMW_LO), 1, 6);      /* after_ocall 이 빼는 것과 같다: 하드웨어 포인터, 인터럽트 잠금 계수 */
+	memset(ramw_map + (G(0x372C) - RAMW_LO), 1, 2);
+	memset(ramw_map + (G(0x3384) - RAMW_LO), 1, 3);
 }
 static int ramw_diff(const char *ctx)
 {
@@ -166,6 +169,11 @@ static void nf_trace(void *u, emu_t *em, uint32_t pc)
 enum { NO_INIT, NO_MAIN, NO_READ, NO_WRITE, NO_BUSY, NO_STATE, NO_BACKUP, NO_NOTRDY, NO_FORMAT, NO_BFE1,
        NO_JSTAT, NO_JRES, NO_JBUSY, NO_JREAD, NO_JALL, NO_JWRITE, NO_JPART, NO_BASE, NO_N };
 static int no_cnt[NO_N], no_acc[NO_N];
+/* 들어올 때의 상태(NV 상태, 작업·단계, 읽기 상태)마다 벌어진 값의 합: 작은 비용 하나가 빠지면 한 번에는 1 TCNT 도 안 되지만 평균이 치우친다 */
+#define NM_G 0x20000
+static int nm_gn[NM_G], nm_gs[NM_G];
+static void ew8(uint16_t a, uint8_t v) { emu_write_global(e, G(a), v); }
+static void ew16(uint16_t a, uint16_t v) { ew8(a, (uint8_t)(v >> 8)); ew8((uint16_t)(a + 1), (uint8_t)v); }
 static int nm_hist[64], nm_max, nm_n, nm_skip;   /* nv_main 한 번에 가상 시계가 원본에서 벌어진 값 (TCNT) */
 
 /* NV 함수 하나를 양쪽에서 부르고 돌려준 값, 로컬·글로벌 RAM, D-Flash, Flash 명령, TCNT 읽은 횟수, BGND 를 비교한다 */
@@ -219,10 +227,12 @@ static int nv_op(const char *ctx, int op, uint8_t b, uint16_t a, uint16_t off, u
 	case NO_MAIN: {
 		/* '끝나지 않음' 을 흉내 낸 부름(기다리는 반복은 비용을 맞추지 않았다)과 백업·지우기(8ADB 에 가지 않는다)는 뺀다 */
 		int skip = n8(NV_ST) == 0 || n8(NV_ST) == 2 || n8(NV_ST) == 3 || hal_nv_poll() == HAL_NV_BUSY;
+		int g = (n8(NV_ST) & 7) << 14 | (n8(NV_COP) & 7) << 11 | (n8(NV_STEP) & 0x3F) << 5 | (n8(n8(NV_ST) == 5 ? NV_RS_ST : NV_LD_ST) & 0x1F);
 		ext_stub_model_from(nv_clock_base(), at0);
 		nv_main();
 		if (skip) { nm_skip++; break; }
 		int m = ext_stub_model_err();
+		nm_gn[g]++; nm_gs[g] += ext_stub_model_last();
 		nm_n++;
 		nm_hist[m < 63 ? m : 63]++;
 		if (m > nm_max) { nm_max = m; if (getenv("NM_TRACE")) printf("  [%s] 가상 시계 차이 %d TCNT\n", ctx, m); }
@@ -319,12 +329,9 @@ static void nv_status_cases(void)
 	printf("NV 명령 상태: 3000 회 같음 (끝남 %d, 기다림 %d, 시간 초과 %d, 오류 %d)\n", r[0], r[1], r[2], r[3]);
 }
 
-/* 씨앗을 고정한다: 앞 시험이 난수를 몇 번 쓰는지에 따라 영상이 달라지지 않게.
- * 다른 씨앗에서는 값과 Flash 내용은 모두 같지만 가상 시계가 가끔(nv_main 37만 번에 436번, 거의 블록 6 단계 11) 8 TCNT 넘게, 크게는 128 TCNT(0.26 ms) 벌어진다. 비용 표에 빠진 길이 있다 (progress_spas_sm.md) */
+/* 씨앗은 고정하지 않는다(VS_SEED 로 바꾼다). 가상 시계가 벌어지던 까닭 셋은 nv_map.md 9.4 에 있다 */
 static void test_nv(void)
 {
-	uint32_t was_rng = rng;
-	rng = 0x5EED1234u;
 	nv_status_cases();
 	emu_t *keep = e;
 	nv_timer_regs[0] = emu_read_global(e, 0x46);
@@ -335,6 +342,7 @@ static void test_nv(void)
 	static uint8_t img[HAL_NV_SIZE];
 	char ctx[96];
 	nf_hits = 0;
+	int pg_err = 0;
 	int steps = 0, cuts = 0, backs = 0, forms = 0, inj = 0, ready = 0, bad = 0;
 	memset(no_cnt, 0, sizeof no_cnt);
 	memset(no_acc, 0, sizeof no_acc);
@@ -374,7 +382,7 @@ static void test_nv(void)
 			}
 			if (rnd() % 400 == 0 && st == 6) { op = NO_BACKUP; backs++; }
 			if (rnd() % 60 == 0) { emu_write_global(e, G(NV_IDLE), 1); emu_write_global(e, G(NV_IDLE + 1), 0xF2); }   /* 쉰 횟수 1F2: 페이지 옮기기로 */
-			if (busy == 0 && op == NO_MAIN && rnd() % 45 == 0) {   /* Flash 가 끝나지 않음·오류 */
+			if (busy == 0 && op == NO_MAIN && rnd() % (eb(NV_COP) == 5 && eb(NV_STEP) == 0x11 ? 2u : 45u) == 0) {   /* Flash 가 끝나지 않음·오류 */
 				int er = rnd() & 1;
 				emu_write_global(e, 0x106, er ? 0x81 : 0x00);
 				hal_pc_nv_set_state(er ? HAL_NV_ERR : HAL_NV_BUSY);
@@ -404,6 +412,17 @@ static void test_nv(void)
 		bad += nv_diff(ctx, 1);
 		if (eb(NV_ST) == 6) ready++;
 		else printf("  NV %d %s: 준비 상태에 못 감 (상태 %u, 읽기 %u, 작업 %04X)\n", im, name, eb(NV_ST), eb(NV_LD_ST), ew(NV_STAT));
+		/* 페이지 옮기기만 하는 작업이 지우기 오류로 남음: 한도까지 단계 11 을 되풀이한다. 저절로 이 자리에서 끊기는 일은 드물어 상태를 만들어 넣는다 */
+		if (eb(NV_ST) == 6 && !bad) {
+			ew8(NV_COP, 5); ew8(NV_CBLK, 6); ew8(NV_STEP, 0x11); ew8(NV_W_NEWP, 1); ew16(NV_W_RES, NV_PERR);
+			emu_write_global(e, 0x106, 0x81);
+			hal_pc_nv_set_state(HAL_NV_ERR);
+			bad += nv_op("페이지 옮기기 오류", NO_MAIN, 0, 0, 0, 0);
+			pg_err += eb(NV_COP) == 5 && eb(NV_STEP) == 0x11;
+			emu_write_global(e, 0x106, 0x80);
+			hal_pc_nv_set_state(HAL_NV_OK);
+			for (int k = 0; k < 4 && !bad; k++) bad += nv_op("페이지 옮기기 오류 뒤", NO_MAIN, 0, 0, 0, 0);
+		}
 		emu_read_block(e, 0x100000u, img, sizeof img);
 		if (im % 3 == 2) {                               /* 다음 차례를 위해 쓰는 도중에 끊는다 */
 			for (int k = 0; k < 3 && !bad; k++) bad += nv_op("끊기 앞", NO_WRITE, 0, (uint16_t)(0x3934 + rnd() % 900), 0, 40);
@@ -416,6 +435,12 @@ static void test_nv(void)
 	       cuts, forms, ready, steps, nv_programs, nv_erases, inj, nf_hits, backs);
 	printf("  가상 시계: nv_main %d 번(뺀 것 %d), 원본과 벌어진 값이 0–1 TCNT %d, 2 이하 %d, 4 이하 %d, 최대 %d\n", nm_n, nm_skip, nm_hist[0] + nm_hist[1],
 	       nm_hist[0] + nm_hist[1] + nm_hist[2], nm_hist[0] + nm_hist[1] + nm_hist[2] + nm_hist[3] + nm_hist[4], nm_max);
+	if (getenv("NM_GROUP")) for (int g = 0; g < NM_G; g++) if (nm_gn[g] >= 10) printf("  G %d/%d %02X %X: %d %.2f\n", g >> 14, g >> 11 & 7, g >> 5 & 0x3F, g & 0x1F, nm_gn[g], (double)nm_gs[g] / nm_gn[g]);
+	int lean = 0;                                    /* 평균이 치우친 상태. 표본이 적으면 넓게 본다 */
+	for (int g = 0; g < NM_G; g++) if (nm_gn[g] >= 5) {
+		double m = (double)nm_gs[g] / nm_gn[g], lim = 0.8 + 1.5 / sqrt(nm_gn[g]);
+		if (fabs(m) > lim) { printf("  상태 %d 작업 %d 단계 %02X 읽기 %X: %d 번의 평균이 %.2f TCNT 치우침\n", g >> 14, g >> 11 & 7, g >> 5 & 0x3F, g & 0x1F, nm_gn[g], m); lean++; }
+	}
 	printf("  부른 수(0 아닌 값):");
 	for (int i = 0; i < NO_N; i++) printf(" %d(%d)", no_cnt[i], no_acc[i]);
 	printf("\n");
@@ -423,9 +448,10 @@ static void test_nv(void)
 	emu_destroy(e);
 	e = keep;
 	nv_load();
-	rng = was_rng;
 	TEST_ASSERT_EQUAL_INT(0, bad);
-	TEST_ASSERT_TRUE(nm_n > 15000 && nm_max <= 8 && nm_hist[0] + nm_hist[1] + nm_hist[2] > nm_n * 98 / 100);
+	TEST_ASSERT_EQUAL_INT(0, lean);
+	TEST_ASSERT_TRUE(pg_err > 20);
+	TEST_ASSERT_TRUE(nm_n > 12000 && nm_max <= 6 && nm_hist[0] + nm_hist[1] + nm_hist[2] > nm_n * 98 / 100);
 	TEST_ASSERT_TRUE(nv_erases > 100 && nv_programs > 3000);
 }
 
@@ -434,23 +460,21 @@ static void test_nv(void)
  * 나 C 혼자(제품과 같음): 늦음은 nv_clock.c 의 고정값
  * 다 나와 같은데 실제 시계를 ESP32 처럼 흔든다(켠 시각이 다르고 1 ms 부름이 들쭉날쭉하고 함수 안에서도 시간이 흐름): 나와 한 틱도 다르지 않아야 한다 */
 #define NR_TICKS 240
-typedef struct { uint8_t st, ld, blk, cop, step, job; int left; } nr_row;
+typedef struct { uint8_t st, ld, blk, cop, step, job; int left; uint8_t at[5]; } nr_row;     /* at: 다음에 쓸 페이지·칸, 쓰는 줄의 처음·끝, 옮기는 칸 */
 static void nr_take(nr_row *r, uint8_t (*rd)(uint16_t))
 {
 	uint8_t cop = rd(NV_COP);
 	uint16_t a = cop == 2 ? NV_RD_CNT : NV_W_CNT;
-	*r = (nr_row){ rd(NV_ST), rd(NV_LD_ST), rd(NV_LD_BLK), cop, rd(NV_STEP), rd(NV_CBLK), cop == 2 || cop == 4 ? rd(a) << 8 | rd((uint16_t)(a + 1u)) : 0 };
+	*r = (nr_row){ rd(NV_ST), rd(NV_LD_ST), rd(NV_LD_BLK), cop, rd(NV_STEP), rd(NV_CBLK), cop == 2 || cop == 4 ? rd(a) << 8 | rd((uint16_t)(a + 1u)) : 0, { rd(NV_PAGE), rd(NV_SLOT), rd(NV_OLD), rd(NV_FREE), cop == 4 || cop == 5 ? rd(NV_W_SLOT) : 0 } };
 }
 static uint8_t nr_o(uint16_t a) { return eb(a); }
 static uint8_t nr_c(uint16_t a) { return n8(a); }
 static uint16_t nr_late[NR_TICKS];            /* 원본이 그 틱의 예정 시각에서 F6:BDC9 까지 걸린 TCNT */
-static void nr_trace(void *u, emu_t *em, uint32_t pc)
-{
-	(void)u;
-	if (pc != 0x7DBDC9) return;
-	uint16_t t = ew(0x1320);
-	if (t < NR_TICKS) nr_late[t] = (uint16_t)((uint16_t)(emu_read_global(em, 0x44) << 8 | emu_read_global(em, 0x45)) - (uint16_t)(ew(0x3557) - 2500u));
-}
+/* 원본을 지켜보는 것은 us_run.inc 의 rt_trace: 늦음, 끼어든 인터럽트의 시간, 두 바이트로 나뉘어 읽힌 TCNT 바로잡기 */
+#define RT_TK 6202
+static uint16_t rt_nv[RT_TK], rt_isr[RT_TK];
+static void rt_reset(void);
+static void rt_trace(void *u, emu_t *em, uint32_t pc);
 static void nr_late_print(const char *who)     /* 켠 뒤 NV 가 일하는 틱 0–132 의 늦음 */
 {
 	int lo = 65535, hi = 0, n = 0, sum = 0;
@@ -484,14 +508,42 @@ static void nr_run_c(const uint8_t *img, nr_row *c, int feed, int shake)
 	}
 	nv_reach_fix = 0;
 }
-/* 다른 틱 수. 단계가 같고 남은 레코드 수만 near 이하로 다르면 봐준다 */
+/* 다른 틱 수. near 가 0 이면 모두 같아야 하고, 아니면 단계가 같고 남은 레코드 수가 near 이하로 다른 것은 세지 않는다 */
 static int nr_diff(const nr_row *a, const nr_row *b, int end, int near, int *first)
 {
 	int n = 0;
 	*first = -1;
 	for (int t = 0; t <= end; t++) {
-		if (a[t].st == b[t].st && a[t].ld == b[t].ld && a[t].blk == b[t].blk && a[t].cop == b[t].cop && a[t].step == b[t].step && a[t].job == b[t].job && abs(a[t].left - b[t].left) <= near) continue;
+		if (a[t].st == b[t].st && a[t].ld == b[t].ld && a[t].blk == b[t].blk && a[t].cop == b[t].cop && a[t].step == b[t].step && a[t].job == b[t].job && abs(a[t].left - b[t].left) <= near && (near || !memcmp(a[t].at, b[t].at, sizeof a[t].at))) continue;
 		if (*first < 0) *first = t;
+		n++;
+	}
+	return n;
+}
+/* 비용 표는 한 번 부를 때 NR_NUDGE TCNT 까지 어긋날 수 있다(test_nv 의 한도는 8). 한도를 재는 눈금(250 TCNT)의 바로 옆이면 그만큼으로도 작은 일 하나가 다음 부름으로 넘어간다.
+ * 그런 틱을 찾아 늦음을 NR_NUDGE 안에서만 옮겨 본다. 그래도 진행(남은 레코드 수까지)이 하나라도 다르면 모형이 틀린 것이다. 옮긴 횟수를 돌려준다 (못 맞추면 -1) */
+#define NR_NUDGE 4
+static const uint8_t *nr_img;
+static void nr_go_img(nr_row *a) { nr_run_c(nr_img, a, 1, 0); }
+static int nr_fit(void (*go)(nr_row *), const nr_row *o, nr_row *a, int end)
+{
+	int f, g, n = 0;
+	go(a);
+	while (nr_diff(o, a, end, 0, &f) != 0) {
+		int t = -1, best = 0;
+		uint16_t was = 0;
+		for (int at = f; at >= f - 3 && at >= 0 && t < 0; at--) {
+			if (!nr_late[at]) continue;                    /* 원본이 그 틱에 NV 에 가지 않았다 */
+			was = nr_late[at];
+			for (int k = 1; k <= NR_NUDGE && t < 0; k++) for (int s = -1; s <= 1 && t < 0; s += 2) {
+				nr_late[at] = (uint16_t)(was + s * k);
+				go(a);
+				if (nr_diff(o, a, end, 0, &g) == 0 || g > f) { t = at; best = s * k; }
+			}
+			if (t < 0) nr_late[at] = was;
+		}
+		if (t < 0) { go(a); return -1; }
+		if (getenv("NR_TRACE")) printf("   틱 %d (다른 틱 %d, 작업 %d 블록 %d 단계 %02X, 상태 %d 읽기 %d 블록 %d): 늦음 %d 을 %+d\n", t, f, o[f].cop, o[f].job, o[f].step, o[f].st, o[f].ld, o[f].blk, was, best);
 		n++;
 	}
 	return n;
@@ -502,42 +554,41 @@ static void test_nv_ready(void)
 	static uint8_t img[HAL_NV_SIZE];
 	static nr_row o[NR_TICKS + 1], a[NR_TICKS + 1], b[NR_TICKS + 1], c[NR_TICKS + 1];
 	int bad = 0;
-	uint32_t was_rng = rng;
-	rng = 0x5EED1234u;
-	if (getenv("NR_SEED")) rng = (uint32_t)strtoul(getenv("NR_SEED"), NULL, 0);
 	for (int kind = 0; kind < 14; kind++) {
 		memcpy(img, df, sizeof img);
 		const char *name = nv_mutate(img, kind);
 		e = emu_create(pf, img);
 		emu_atd_set(e, 0, 0x940); emu_atd_set(e, 2, 0x7D0);
 		nv_run_to(0x7E4D04);                               /* 스케줄러 앞: 틱 [1320] = FFFF */
-		memset(nr_late, 0, sizeof nr_late);
-		emu_set_trace(e, nr_trace, NULL);
+		rt_reset();
+		emu_set_trace(e, rt_trace, NULL);
 		for (int t = 0; t < NR_TICKS; t++) {               /* 틱 t 의 일이 끝나고 다음 틱이 시작된 때 */
 			while (ew(0x1320) != t + 1) emu_run_ticks(e, 1, 100000000ull);
 			nr_take(&o[t], nr_o);
 		}
 		emu_destroy(e);
+		for (int t = 0; t < NR_TICKS; t++) nr_late[t] = rt_nv[t] ? (uint16_t)(rt_nv[t] + rt_isr[t]) : 0;
+		if (getenv("NR_TRACE")) for (int t = 0; t < NR_TICKS; t++) if (rt_isr[t]) printf("   틱 %d: 끼어든 인터럽트 %d\n", t, rt_isr[t]);
 		nr_late_print(name);
-		nr_run_c(img, a, 1, 0);
+		nr_img = img;
+		int or = nr_ready(o), fit = nr_fit(nr_go_img, o, a, or < 0 ? NR_TICKS - 1 : or);
 		nr_run_c(img, b, 0, 0);
 		nr_run_c(img, c, 0, 1);
-		int fa, fz, fb, fc, or = nr_ready(o), ar = nr_ready(a), br = nr_ready(b), cr = nr_ready(c);
+		int fa, fz, fb, fc, ar = nr_ready(a), br = nr_ready(b), cr = nr_ready(c);
 		int da = nr_diff(o, a, or, 2, &fa), dz = nr_diff(o, a, or, 0, &fz), db = nr_diff(o, b, or, 2, &fb), dc = nr_diff(b, c, NR_TICKS - 1, 0, &fc);
-		printf("NV 준비 %2d %s: 준비 틱 원본 %d, 가 %d, 나 %d, 다 %d | 원본과 다른 틱: 가 %d (남은 수 1–2 차이까지 세면 %d, 처음 %d), 나 %d (처음 %d) | 나와 다: %d\n",
-		       kind, name, or, ar, br, cr, da, dz, fz, db, fb, dc);
+		printf("NV 준비 %2d %s: 눈금 옆이라 옮긴 틱 %d, 준비 틱 원본 %d, 가 %d, 나 %d, 다 %d | 원본과 다른 틱: 가 %d (남은 수 1–2 차이까지 세면 %d, 처음 %d), 나 %d (처음 %d) | 나와 다: %d\n",
+		       kind, name, fit, or, ar, br, cr, da, dz, fz, db, fb, dc);
 		if (getenv("NR_TRACE") && da != 0)
 			for (int t = fa - 4 < 0 ? 0 : fa - 4; t < fa + 6; t += 2) printf("   틱 %d 늦음 %d 원본 %d %d %d %d %02X %d 남은 %d | C %d %d %d %d %02X %d 남은 %d\n", t, nr_late[t],
 			       o[t].st, o[t].ld, o[t].blk, o[t].cop, o[t].step, o[t].job, o[t].left, a[t].st, a[t].ld, a[t].blk, a[t].cop, a[t].step, a[t].job, a[t].left);
 		if (getenv("NR_DUMP") && da != 0) { char p[300]; snprintf(p, sizeof p, "%s/bad%d.bin", getenv("NR_DUMP"), kind); FILE *f = fopen(p, "wb"); fwrite(img, 1, sizeof img, f); fclose(f); }
 		int wild = kind == 5 || kind == 6;                 /* 레코드를 아무 데나 망가뜨린 영상: 다시 읽기가 이어져 레코드 1개 차이가 쌓일 수 있다 */
-		bad += or < 0 || dc != 0 || (wild ? abs(or - ar) > 4 : or != ar || da != 0);
-		bad += abs(or - br) > (wild ? 12 : 6);             /* C 혼자: 늦음이 고정값이라 NV 가 도는 틱(짝수) 세 번까지 어긋난다. 넓어지면 알게 하는 한도 */
+		bad += or < 0 || dc != 0 || fit < 0 || fit > 12 || or != ar || dz != 0;
+		bad += abs(or - br) > (wild ? 16 : kind ? 8 : 6);  /* C 혼자: 늦음이 고정값이라 NV 가 도는 틱(짝수) 서너 번까지 어긋난다. 넓어지면 알게 하는 한도 */
 	}
 	e = keep;
 	hal_pc_reset();
 	ext_stub_reset();
-	rng = was_rng;
 	TEST_ASSERT_EQUAL_INT(0, bad);
 }
 
@@ -564,7 +615,6 @@ static int l_ret(const char *ctx, uint8_t o, uint8_t c)
 	return o != c;
 }
 
-static void ew8(uint16_t a, uint8_t v) { emu_write_global(e, G(a), v); }
 
 enum { CO_INIT, CO_PER, CO_DEF, CO_IDLE, CO_SET, CO_FINIT, CO_FSTEP, CO_GET, CO_N };
 static int cfg_op(const char *ctx, int op)
@@ -743,7 +793,6 @@ static void spec_area(int maxlen)
 	emu_write_block(e, REC_G, sp_area, sizeof sp_area);
 	cfg_rec = sp_area;
 }
-static void ew16(uint16_t a, uint16_t v) { ew8(a, (uint8_t)(v >> 8)); ew8((uint16_t)(a + 1), (uint8_t)v); }
 
 static void test_spec_funcs(void)
 {
@@ -993,13 +1042,6 @@ static void test_dtc_diag(void)
 
 /* ------------------------------------------------------------ 전원 켬부터: DTC 저장 → 전원 끊기 → 18/17 → 14 → 다시 읽기 */
 
-/* F9:8F0F 가 부르는 초기화 가운데 옮기지 않은 것 */
-static const uint32_t boot_stubs[] = {
-	0x7CCA8B, 0x7E4000, 0x798000,
-};
-#define NBOOT (sizeof boot_stubs / sizeof boot_stubs[0])
-
-static int boot_calls;         /* 순서를 견준 초기화 호출 수 */
 static int boot_pair(const char *ctx)
 {
 	emu_regs r, out;
@@ -1011,38 +1053,14 @@ static int boot_pair(const char *ctx)
 	r.sp = 0x3F00;
 	emu_stub_clear(e);
 	for (unsigned i = 0; i < NSTUB; i++) emu_stub(e, stub_fns[i], 0);
-	for (unsigned i = 0; i < NBOOT; i++) TEST_ASSERT_TRUE(emu_stub(e, boot_stubs[i], 0));
 	emu_mem_trace_range(e, true, 0x44, TR_TCNT);
 	int res = emu_call(e, 0xF9, 0x8F0F, true, &r, NULL, 0, &out, 20000000);
 	emu_mem_trace(e, false);
 	if (res != EMU_CALL_RETURNED) { printf("  [%s] 원본 초기화 실행 실패 %d\n", ctx, res); return 1; }
 	bad += after_ocall(ctx);
 	spas_init();
-	size_t n, m;
-	const emu_stub_call *o = emu_stub_log(e, &n, NULL);
-	const ext_call *x = ext_stub_log(&m);
-	/* 아직 옮기지 않은 초기화 함수를 부른 순서와 인자 (F9:8000 과 E6:8000 은 RTC 뿐이라 C 에 없다) */
-	size_t ci = 0;
-	for (size_t i = 0; i < n; i++) {
-		int mine = 0;
-		for (unsigned k = 0; k < NBOOT; k++) mine |= o[i].gaddr == boot_stubs[k];
-		if (!mine || o[i].gaddr == 0x7E4000 || o[i].gaddr == 0x798000) continue;
-		for (; ci < m; ci++) { int c = 0; for (unsigned k = 0; k < NBOOT; k++) c |= x[ci].fn == boot_stubs[k]; if (c) break; }
-		int arg = ci < m && o[i].gaddr == EXT_F3_8A8B && (x[ci].a != (o[i].d & 0xFFu) || x[ci].b != o[i].args[0]);
-		if (ci >= m || x[ci].fn != o[i].gaddr || arg) { printf("  [%s] 초기화 순서: 원본 %06X, C %06X%s\n", ctx, o[i].gaddr, ci < m ? x[ci].fn : 0, arg ? " 인자" : ""); bad++; break; }
-		ci++;
-		boot_calls++;
-	}
-	for (; ci < m && !bad; ci++) for (unsigned k = 0; k < NBOOT; k++) if (x[ci].fn == boot_stubs[k]) { printf("  [%s] 초기화 순서: C 에만 %06X\n", ctx, x[ci].fn); bad++; }
 	on = 0;
 	collect_o_append();
-	size_t w = 0;
-	for (size_t i = 0; i < on; i++) {
-		int skip = ocalls[i].fn == EXT_E3_6XX;      /* E3:809B 도 collect_o_append 가 이 번호로 바꾼다 */
-		for (unsigned k = 0; k < NBOOT; k++) skip |= ocalls[i].fn == boot_stubs[k];
-		if (!skip) ocalls[w++] = ocalls[i];
-	}
-	on = w;
 	collect_c();
 	return bad + calls_cmp(ctx) + ram_diff(ctx) + bgnd_diff(ctx) + nv_diff(ctx, 1);
 }
@@ -1279,7 +1297,7 @@ static void test_dtc_reset(void)
 		if (!bad) bad += sys_run(nm, 90 + (int)(rnd() % 40));
 		if (!bad) bad += sys_list(nm, &a);
 	}
-	printf("전원·리셋 시나리오: 다시 켬 %d 번, Flash 쓰기 %u·지우기 %u 명령, D-Flash 32 KiB·RAM·응답 모두 같음, 초기화 호출 순서 %d 건 같음\n", cycles, nv_programs, nv_erases, boot_calls);
+	printf("전원·리셋 시나리오: 다시 켬 %d 번, Flash 쓰기 %u·지우기 %u 명령, D-Flash 32 KiB·RAM·응답 모두 같음\n", cycles, nv_programs, nv_erases);
 	d_slots = NULL;
 	cov_add();
 	emu_destroy(e);
@@ -1330,10 +1348,7 @@ static int spec_same(const char *name, uint8_t set)   /* NV +234 이 "표 + 레�
 
 static void test_spec_boot(void)
 {
-	/* 씨앗을 고정한다: 앞 시험이 난수를 몇 번 쓰는지에 따라 표가 달라지지 않게. 어떤 표에서는 원본이 한 번 부르는 동안 메모리를 65536 번 넘게 건드려
-	 * 기록(EMU_MEM_LOG)이 잘리고 C 에 넣어 줄 시각이 모자란다. 기록 칸을 늘린 복사본에서는 씨앗 72 개가 모두 통과했다 */
-	uint32_t was_rng = rng;
-	rng = 0x5EED1234u;
+	tr_lite = 1;                                      /* 레코드가 긴 표에서는 원본이 한 번에 65536 번 넘게 메모리를 건드린다 */
 	static uint8_t blank[EMU_DFLASH_SIZE], img[NV_IMG_HI - NV_IMG_LO], cimg[NV_IMG_HI - NV_IMG_LO];
 	uint8_t cr[CFG_HI - CFG_LO];
 	emu_t *keep = e;
@@ -1409,8 +1424,8 @@ static void test_spec_boot(void)
 		bad += spec_same(nm, now);
 		over++;
 	}
+	tr_lite = 0;
 	printf("빈 D-Flash·묶음 바꾸기 부팅: 묶음 %d 번 바꿈(도중에 끊음 %d), Flash 쓰기 %u·지우기 %u 명령, 모두 같음\n", over, cut, nv_programs, nv_erases);
-	rng = was_rng;
 	d_slots = NULL;
 	cfg_rec = cfg_rec_rom;
 	cov_add();

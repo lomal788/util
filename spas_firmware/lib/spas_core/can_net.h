@@ -109,6 +109,8 @@ void can_net_9c72(void);                        /* F4:9C72  580/220 표시 → �
 void can_net_a218(void);                        /* F4:A218 */
 void can_net_tx390(void);                       /* F4:9E88 */
 void can_net_tx6xx(uint8_t n);                  /* n = 0..7: F4:9F75 9FAF 9FE9 A023 A05D A097 A0D1 A10B */
+void can_6xx_build(uint8_t n, uint8_t o[8]);     /* can_6xx.c  E3:80C2 82C3 8451 860F 87A4 8A7B 8CCC 8D98 */
+extern uint8_t can_6xx_left;                    /* 68D 이름표의 끝 글자: 원본이 넣지 않은 지역 변수. 제품에서는 늘 0 이고 시험은 원본의 스택 값을 넣는다 */
 void can_net_a4b5(void);                        /* F4:A4B5  505 B1–B6 조립 */
 void can_net_a678(void);                        /* F4:A678  [2A57] 감소 */
 

@@ -5,7 +5,7 @@
 uint16_t e4_9108(uint8_t a)
 {
 	uint16_t n1;
-	n1 = kw(0x208E + a * 2);
+	n1 = uw(DIST(a));      /* 센서 거리: 초음파 모듈의 RAM 이다 */
 	if (ub(0x15AA) == 4 && a != 0 && a != 15 && a != 16 && a != 31) n1 = -1;
 	return n1;
 }

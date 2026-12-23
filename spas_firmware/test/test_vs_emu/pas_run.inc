@@ -83,13 +83,14 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 	pr_pe3 = 1;
 	emu_port_input(e, 0x08, 0x08, 0x08);
 	emu_port_input(e, 0x250, 0x80, 0x80);
+	snd_in_ok();
 	nv_run_to(0x7E4F0F);
 	hal_pc_reset();
 	cold_boot();
 	stubs_reset();
 	memset(pr_cnt, 0, sizeof pr_cnt); memset(pr_ext, 0, sizeof pr_ext); memset(pr_only, 0, sizeof pr_only); memset(&pr_s, 0, sizeof pr_s);
 	int bad = 0, tick = -1, fi = -1, started = 0;
-	uint16_t fsp = 0, q[2] = { 0 };
+	uint16_t fsp = 0;
 	uint32_t bg = 0;
 	static pas_ram_t shadow;
 	char ctx[96] = "";
@@ -115,7 +116,7 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 			for (int i = 0; i < PR_N && fi < 0; i++) if (r.pc == pr_f[i].pc && r.ppage == pr_f[i].pg) fi = i;
 			if (fi < 0) continue;
 			if (pr_f[fi].fn == park_8dce && eb(0xAC5F) != 0) { fi = -1; continue; }                    /* 단계 1 부터는 주차 모듈의 몫 */
-			fsp = r.sp; pr_b = r.b; q[0] = q[1] = 0;
+			fsp = r.sp; pr_b = r.b; sno_n = 0; hal_pc_snd_log_clear();
 			snprintf(ctx, sizeof ctx, "%s 틱 %d %02X:%04X", name, tick, r.ppage, r.pc);
 			size_t bn;
 			emu_bgnd_log(e, &bn, &bg);
@@ -126,13 +127,11 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 			c_from_emu();
 			pas_ram = own;
 			pr_take(pr_in);
-			hal_pc_ain_set(HAL_AIN_POWER, emu_read_global(e, 0x2D0)); hal_pc_ain_set(HAL_AIN_VOLT, emu_read_global(e, 0x2D4)); hal_pc_ain_set(HAL_AIN_PAS_LED, emu_read_global(e, 0x2DC)); hal_pc_ain_set(HAL_AIN_SPAS_LED, emu_read_global(e, 0x2E0));
+			hal_pc_ain_set(HAL_AIN_POWER, emu_read_global(e, 0x2D0)); hal_pc_ain_set(HAL_AIN_VOLT, emu_read_global(e, 0x2D4)); hal_pc_ain_set(HAL_AIN_PAS_LED, emu_read_global(e, 0x2DC)); hal_pc_ain_set(HAL_AIN_SPAS_LED, emu_read_global(e, 0x2E0)); hal_pc_ain_set(HAL_AIN_SND, emu_read_global(e, 0x2D6));
 			hal_pc_din_set(HAL_IN_PAS_SWITCH, !pr_pe3);
 			continue;
 		}
-		if (r.ppage == 0xF3 && (r.pc == 0x8E76 || r.pc == 0x8E65)) q[r.pc == 0x8E65] = 1;          /* 소리 모듈의 대답은 나올 때 읽는다 */
-		else if (q[0] == 1 && r.ppage == 0xF4) { set_ret(EXT_F3_8E76, r.b); q[0] = 2; }
-		else if (q[1] == 1 && r.ppage == 0xF4) { set_ret(EXT_F3_8E65, r.b); q[1] = 2; }
+		if ((r.ppage == 0xF4 || r.ppage == 0xF7) && sno_pc(emu_local_to_global(e, r.pc))) { printf("  [%s] 원본의 소리 핀\n", ctx); bad++; }
 		if (r.ppage == 0xF1 && r.pc == 0x8C12) park_stale[0] = eb((uint16_t)(r.sp + 3));           /* 넣지 않은 지역 변수 (park.h) */
 		if (r.ppage == 0xF1 && r.pc == 0x98C7) { park_stale[1] = (int16_t)ew((uint16_t)(r.sp + 5)); park_stale[2] = (int16_t)ew((uint16_t)(r.sp + 7)); park_stale[3] = (int16_t)ew((uint16_t)(r.sp + 1)); }
 		if (r.sp != (uint16_t)(fsp + 3)) continue;
@@ -144,6 +143,7 @@ static void pr_case(const char *name, int ticks, void (*input)(int tick), void (
 		int cb = ur_count(EXT_BGND, EXT_BGND);
 		bad += pr_diff(ctx) != 0;
 		bad += pr_rest(ctx) != 0;
+		bad += snd_ops_cmp(ctx);
 		if (cb != (int)(bt - bg)) { printf("  [%s] BGND 원본 %d, C %d\n", ctx, (int)(bt - bg), cb); bad++; }
 		pr_orig(&shadow);
 		pr_cnt[fi]++;
@@ -253,6 +253,17 @@ static void pr_bus(int t)
 /* 5. C 전체가 자기 시계로 돈다. 다른 모듈의 값을 하나도 넣어 주지 않고, 버스·스위치·전압·에코만 원본과 같게 준다.
  * 0틱부터 505 의 B1–B6 이 바뀐 차례를 하나도 빼지 않고 바뀐 틱까지 견준다. B0(HMI 부호)는 아직 대역이라 뺀다. */
 static int po_ready;                          /* 원본의 주차 단계가 0 을 벗어난 틱 */
+#define SR_BG_SPEC(g) ((g) == 0x78F84Au || (g) == 0x78FBD3u)     /* 쉬는 시간에 사양 레코드를 훑는 E3: NV 와 같이 몇 틱 어긋난다. test_spec_* 가 견준다 */
+static int po_obg[2];                         /* 원본의 BGND: 그 E3 두 곳, 나머지 */
+static int po_bgnd(int spec)                  /* C 의 BGND */
+{
+	size_t n;
+	const ext_call *x = ext_stub_log(&n);
+	int c = 0;
+	TEST_ASSERT_FALSE_MESSAGE(ext_stub_log_lost(), "기록이 넘침");
+	for (size_t i = 0; i < n; i++) c += x[i].fn == EXT_BGND && SR_BG_SPEC(x[i].a) == spec;
+	return c;
+}
 static int nr_oready;                         /* 원본의 NV 가 준비된 틱 ([1320]) */
 
 static int po_k, po_end;                      /* 경우 번호, 견주는 끝 틱 */
@@ -289,6 +300,8 @@ static void po_trace(const char *who, int t, uint8_t (*rd)(uint16_t), uint8_t *w
 	for (unsigned i = 0; i < sizeof v; i++) printf(" %04X=%02X", i < sizeof w / 2 ? w[i] : (unsigned)(i - sizeof w / 2), v[i]);
 	printf("\n");
 }
+#define PO_LABEL 1                            /* 원본 쪽 틱 번호는 첫 틱 앞의 부팅 구간을 0 으로 세어 늘 1 크다 */
+static nr_row po_no[NR_TICKS + 1], po_na[NR_TICKS + 1];     /* 틱마다 NV 의 진행: 원본, C */
 static void po_orig(int ticks, void (*input)(int tick))
 {
 	emu_t *keep = e;
@@ -298,6 +311,7 @@ static void po_orig(int ticks, void (*input)(int tick))
 	emu_atd_link(e, 6, 0x258, 0x80, 0x7D0, 0); emu_atd_link(e, 8, 0x258, 0x40, 0x7D0, 0);
 	emu_port_input(e, 0x08, 0x08, 0x08);
 	emu_port_input(e, 0x250, 0x80, 0x80);
+	snd_in_ok();
 	nv_run_to(0x7E4F0F);
 	memset(&pr_s, 0, sizeof pr_s);
 	po_ready = nr_oready = -1;
@@ -308,12 +322,13 @@ static void po_orig(int ticks, void (*input)(int tick))
 		emu_run_ticks(e, 1, 1000000000ull);
 		if (po_ready < 0 && eb(0xAC5F)) po_ready = t;
 		if (nr_oready < 0 && eb(NV_ST) == 6) nr_oready = t - 1;
+		if (t >= PO_LABEL && t - PO_LABEL < NR_TICKS) nr_take(&po_no[t - PO_LABEL], nr_o);
 		emu_can_frame f;
 		while (emu_can_pop_tx(e, &f, NULL)) if (f.id == 0x505) { pr_s.frames += t - 1 < po_end; pr_505(pr_s.seq[0], &pr_s.n505, pr_s.at, f.data, t); }
 		if (getenv("PO_TRACE")) po_trace("원본", t, eb, was);
 	}
-	memcpy(nr_late, rt_nv, sizeof nr_late);
-	{ size_t n; uint32_t tot; const emu_bgnd_event *ev = emu_bgnd_log(e, &n, &tot); if (getenv("PO_TRACE")) printf("  원본 BGND %u, 처음 %06X\n", tot, tot ? (unsigned)ev[0].pc : 0); }
+	for (int t = 0; t < NR_TICKS; t++) nr_late[t] = rt_nv[t] ? (uint16_t)(rt_nv[t] + rt_isr[t]) : 0;
+	{ size_t n; uint32_t tot; const emu_bgnd_event *ev = emu_bgnd_log(e, &n, &tot); TEST_ASSERT_TRUE(tot == n); po_obg[0] = po_obg[1] = 0; for (size_t i = 0; i < n; i++) po_obg[!SR_BG_SPEC(ev[i].pc)]++; }
 	emu_destroy(e);
 	e = keep;
 }
@@ -327,8 +342,8 @@ static void test_pas_run_ready(void)
 /* C 를 처음부터 돈다. feed: 원본이 그 틱에 NV 에 늦게 들어간 만큼(nr_late)을 넣는다. 돌려주는 값은 NV 가 준비된 틱 */
 static uint8_t po_cs[4000][8];
 static uint16_t po_ct[4000];
-/* 주차가 준비되는 경우(po_k 1 3)는 1050틱쯤 사양을 다시 읽고 센서를 다시 켠다. 원본은 그 일이 겹친 틱을 넘겨 몇 틱 늦게 끝내므로 그 뒤의 505 는
- * 값의 차례와 한 주기(10틱) + 1틱까지만 판정한다. 그 틱까지 맞추어 끝까지 견주는 시험은 sm_run.inc 의 sr_c_run (test_car_*, test_sm_run_*) */
+/* 주차가 준비되는 경우(po_k 1 3)는 1050틱쯤 사양을 다시 읽고 센서를 다시 켠다. 다시 읽기가 끝나는 틱은 NV 일의 차례에 달려 몇 틱 어긋나고,
+ * 원본은 일이 밀린 틱에 505 를 한 틱 늦게 보낸다. 그래서 그 뒤의 505 는 값의 차례와 한 주기(10틱) + 1틱까지만 판정한다(nv_map.md 9.5). 그 틱까지 맞추어 끝까지 견주는 시험은 sm_run.inc 의 sr_c_run (test_car_*, test_sm_run_*) */
 #define PO_RELOAD 1050
 static int po_c(int ticks, int feed, int *n505, int *frames)
 {
@@ -362,6 +377,7 @@ static int po_c(int ticks, int feed, int *n505, int *frames)
 		if (ready < 0 && n8(NV_ST) == 6) ready = ms / 5;
 		so_ops();
 		so_until((uint64_t)(ms + 1) * 1000u);
+		if (ms % 5 == 4 && ms / 5 < NR_TICKS) nr_take(&po_na[ms / 5], nr_c);
 		if (getenv("PO_TRACE") && ms % 5 == 4) po_trace(feed ? "C" : "C 혼자", ms / 5, pb, was);
 		hal_can_frame f;
 		uint32_t at;
@@ -372,7 +388,6 @@ static int po_c(int ticks, int feed, int *n505, int *frames)
 	so_bgnd("C 혼자");
 	return ready;
 }
-#define PO_LABEL 1                            /* 원본 쪽 틱 번호는 첫 틱 앞의 부팅 구간을 0 으로 세어 늘 1 크다 */
 /* 0틱부터 505 의 바뀜을 차례로 견준다. 값이 다른 줄 수를 돌려주고, 바뀐 틱의 가장 큰 차이는 late 에 */
 static int po_cmp(const uint8_t (*os)[8], const uint16_t *ot, int on_, int cn_, int end, int show, int *late)
 {
@@ -392,6 +407,7 @@ static int po_cmp(const uint8_t (*os)[8], const uint16_t *ot, int on_, int cn_, 
 	}
 	return wrong;
 }
+static void po_go(nr_row *a) { int n, fr; po_c(NR_TICKS, 1, &n, &fr); memmove(a, po_na, NR_TICKS * sizeof *a); }
 static void test_pas_run_own(void)
 {
 	enum { TK = 1900 };
@@ -404,19 +420,19 @@ static void test_pas_run_own(void)
 		int on_ = pr_s.n505, oready = nr_oready;
 		memcpy(os, pr_s.seq, sizeof os); memcpy(ot, pr_s.at, sizeof ot);
 		nr_late_print("버스·초음파");
-		int ready = po_c(TK, 1, &cn_, &frames);
+		int fit = nr_fit(po_go, po_no, po_na, oready), ready = po_c(TK, 1, &cn_, &frames);
 		wrong = po_cmp((const uint8_t (*)[8])os, ot, on_, cn_, end, 1, &late);
-		printf("C 단독 %d (원본의 틱별 늦음): 505 원본 %d C %d 장, 0–%d틱 값이 다름 %d, 틱 차이 최대 %d, NV 준비 원본 %d C %d, 쏨 %d, 모드 %u, BGND %d, 원본의 주차 준비 틱 %d\n",
-		       po_k, pr_s.frames, frames, end, wrong, late, oready, ready, so.shots, pb(P_MODE), ur_count(EXT_BGND, EXT_BGND), po_ready);
+		printf("C 단독 %d (원본의 틱별 늦음): 505 원본 %d C %d 장, 0–%d틱 값이 다름 %d, 틱 차이 최대 %d, NV 준비 원본 %d C %d, 쏨 %d, 모드 %u, BGND 원본 %d+%d C %d+%d, 원본의 주차 준비 틱 %d, 눈금 옆이라 옮긴 틱 %d\n",
+		       po_k, pr_s.frames, frames, end, wrong, late, oready, ready, so.shots, pb(P_MODE), po_obg[0], po_obg[1], po_bgnd(1), po_bgnd(0), po_ready, fit);
 		if (rt_slip) printf("  초음파 타이머 어긋남 %d\n", rt_slip);
 		int far = 0, early = po_cmp((const uint8_t (*)[8])os, ot, on_, cn_, po_k & 1 ? PO_RELOAD : TK, 0, &far) + far;
-		bad += rt_slip + wrong + early + (late > (po_k & 1 ? 11 : 0)) + (ready != oready) + (abs(frames - pr_s.frames) > (po_k & 1)) + (ur_count(EXT_BGND, EXT_BGND) != 0);
+		bad += (fit < 0) + rt_slip + wrong + early + (late > (po_k & 1 ? 11 : 0)) + (ready != oready) + (abs(frames - pr_s.frames) > (po_k & 1)) + (po_bgnd(0) != po_obg[1]) + ((po_bgnd(1) > 0) != (po_obg[0] > 0));
 		kinds += cn_;
 		/* 제품처럼 늦음도 C 의 고정값으로: NV 준비가 몇 틱 어긋나고, 505 는 10틱마다라 한두 장까지 밀린다. 얼마나인지 적고 NV 준비만 판정한다 */
 		ready = po_c(TK, 0, &cn_, &frames);
 		wrong = po_cmp((const uint8_t (*)[8])os, ot, on_, cn_, end, 0, &late);
 		printf("C 단독 %d (C 의 고정 늦음): NV 준비 원본 %d C %d, 505 값이 다름 %d, 틱 차이 최대 %d\n", po_k, oready, ready, wrong, late);
-		bad += abs(ready - oready) > 10 || ur_count(EXT_BGND, EXT_BGND) != 0;
+		bad += abs(ready - oready) > 10 || po_bgnd(0) != po_obg[1] || (po_bgnd(1) > 0) != (po_obg[0] > 0);
 	}
 	hal_pc_reset();
 	ext_stub_reset();

@@ -1,11 +1,16 @@
 /* 진단 30 ioControlByLocalId 비교 (test_main.c 가 포함한다) */
 
-static int io_seen[3];                        /* 부른 F3 대역: 8CD1 8CF5 8D5E */
+static int io_seen[3];                        /* 원본이 들어간 소리 시험 함수: F3:8CD1 8CF5 8D5E. [26F3] 을 건드린 PC 로 안다 */
 static void io_count(void)
 {
 	size_t n;
-	const ext_call *x = ext_stub_log(&n);
-	for (size_t i = 0; i < n; i++) { io_seen[0] += x[i].fn == EXT_F3_8CD1; io_seen[1] += x[i].fn == EXT_F3_8CF5; io_seen[2] += x[i].fn == EXT_F3_8D5E; }
+	uint32_t total;
+	const emu_mem_access *m = emu_mem_log(e, &n, &total);
+	for (size_t i = 0; i < n; i++) {
+		uint32_t pc = m[i].pc;
+		if (m[i].addr != G(0x26F3)) continue;
+		io_seen[0] += m[i].write && pc >= 0x7CCCD1 && pc < 0x7CCCF5; io_seen[1] += m[i].write && pc >= 0x7CCCF5 && pc < 0x7CCD5E; io_seen[2] += !m[i].write && pc >= 0x7CCD5E && pc < 0x7CCD6B;
+	}
 }
 
 static void io_state(void)

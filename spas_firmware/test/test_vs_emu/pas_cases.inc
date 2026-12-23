@@ -102,7 +102,7 @@ static void p_base(int k)
 	for (uint16_t a = 0xAEA2; a <= 0xAEAC; a = (uint16_t)(a + 2)) ew16(a, (uint16_t)(rnd() % 3 ? rnd() % 3 : rnd()));
 	for (uint16_t a = W_REAR; a < 0x2AB4; a = (uint16_t)(a + 2)) ew16(a, p_cm());
 	for (uint16_t a = 0x35F7; a <= 0x360E; a++) ew8(a, (uint8_t)(rnd() % 16 ? rnd() % 4 : rnd() % 9));
-	set_ret(EXT_F3_8E76, (uint16_t)(rnd() % 4 == 0)); set_ret(EXT_F3_8E65, (uint16_t)(rnd() % 4 == 0));
+	ew8(0x26D6, (uint8_t)(rnd() % 3)); ew8(0x26D7, (uint8_t)(rnd() % 3)); ew8(0x26E6, (uint8_t)(rnd() % 2 ? 0 : 3)); ew8(0x26F3, (uint8_t)(rnd() % 6 == 0));     /* 소리가 나는 중인가 */
 	/* 모드 정하기(F5:ACA3)·입력(AB1A)이 끝까지 가려면 조건이 겹쳐야 한다 */
 	if (rnd() % 3) { ew8(0x34FF, 1); ew8(0x3500, 2); ew8(0x136A, 1); p_nv(0x209, (uint8_t)(rnd() % 2)); p_nv(0x20A, (uint8_t)(rnd() % 2)); }
 }
@@ -113,7 +113,7 @@ static void p_ports(void)
 	for (uint32_t c = 0; c < 16; c++) emu_write_global(e, 0x2D0 + 2 * c, c == 0 ? p_ain[0] : c == 2 ? p_ain[1] : 0);      /* 앞 틱에 끝난 변환 결과 (왼쪽 정렬 8비트) */
 	emu_write_global(e, 0x2C6, 0x80);
 	emu_port_input(e, 0x08, 0x08, p_open ? 0x08 : 0);
-	hal_pc_ain_set(HAL_AIN_PAS_LED, 0); hal_pc_ain_set(HAL_AIN_SPAS_LED, 0);
+	hal_pc_ain_set(HAL_AIN_PAS_LED, 0); hal_pc_ain_set(HAL_AIN_SPAS_LED, 0); hal_pc_ain_set(HAL_AIN_SND, 0);
 	hal_pc_ain_set(HAL_AIN_POWER, p_ain[0]); hal_pc_ain_set(HAL_AIN_VOLT, p_ain[1]);
 	hal_pc_din_set(HAL_IN_PAS_SWITCH, !p_open);
 }

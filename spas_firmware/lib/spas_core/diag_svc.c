@@ -228,10 +228,29 @@ static void ch_tx(uint16_t p)
 	if (r) diag_ch_tx_finish(r);
 }
 
+/* F5:BF3C: 채널 +A 의 고리 버퍼(FF 바이트)에서 n 바이트를 꺼내 dst 에 놓는다. 읽는 자리 [2CEA], 쓰는 자리 [2CEC].
+ * 모자라면 2. 응답을 만들면서 보내는 방식(채널 +5 = 2, F5:BF00)의 짝이고 이 펌웨어에는 그 방식을 켜는 곳이 없다 */
+uint8_t diag_stream_copy(uint16_t ch, uint16_t dst, uint8_t n)
+{
+	uint16_t rd = m16(RSP_2CEA), wr = m16(RSP_HDR), buf = m16((uint16_t)(ch + 0xAu)), left = n;
+	uint16_t room = rd > wr ? (uint16_t)(rd - wr - 1u) : (uint16_t)(0xFEu - (uint16_t)(wr - rd));      /* F5:BDF1 */
+	if (n > (uint16_t)(0xFEu - room)) return 2;
+	if ((uint16_t)(rd + n) >= 0xFF) {          /* 끝까지 꺼내고 앞에서 이어 꺼낸다 */
+		uint16_t k = (uint16_t)(0xFFu - rd);
+		left = (uint16_t)(n - k);
+		for (uint16_t i = 0; i < k; i++) w8(dst++, m8((uint16_t)(buf + rd + i)));
+		rd = 0;
+		w16(RSP_2CEA, 0);
+	}
+	for (uint16_t i = 0; i < left; i++) w8(dst++, m8((uint16_t)(buf + rd + i)));
+	w16(RSP_2CEA, (uint16_t)(rd + left));
+	return 0;
+}
+
 uint8_t diag_ch_copy(uint16_t dst, uint16_t src, uint16_t n)
 {
 	uint16_t ch = m16(TX_CH);
-	if (m8((uint16_t)(ch + 5u)) == 2)          /* 응답 이어 붙이기: 이 펌웨어에서 +5 = 2 를 만드는 곳(F5:BF00)을 부르는 곳이 없다 */
+	if (m8((uint16_t)(ch + 5u)) == 2)          /* 만들면서 보내기: 이 펌웨어에서 +5 = 2 를 만드는 곳(F5:BF00)을 부르는 곳이 없다 */
 		return diag_stream_copy(ch, dst, (uint8_t)n) ? 1 : 0;
 	while (n--) w8(dst++, m8(src++));
 	return 0;
