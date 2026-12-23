@@ -512,6 +512,7 @@ static int e2e_unlock(emu_t *m)
 }
 
 
+
 static void test_boot_e2e(void)
 {
     static uint8_t cram[0x4000];
@@ -550,6 +551,17 @@ static void test_boot_e2e(void)
         { { 0x1A, 0x98 }, 2, "1A 98 (NV 10B·다중)", 0, 1 },
         { { 0x1A, 0x80 }, 2, "1A 80 (DF 29B·다중)", 0, 1 },
         { { 0x1A, 0x8F }, 2, "1A 8F (복합 39B·다중)", 0, 1 },
+        /* --- 3B WriteDataByLocalId: NV 쓰기 (해제 상태) --- */
+        { { 0x3B, 0x99, 0x11, 0x22, 0x33, 0x44 }, 6, "3B 99 (NV 4B 쓰기)", 0, 1 },
+        { { 0x3B, 0x8B, 0xAA, 0xBB, 0xCC, 0xDD }, 6, "3B 8B (NV 4B 쓰기)", 0, 1 },
+        { { 0x3B, 0x99, 0x11, 0x22 }, 4, "3B 99 (길이 틀림 NRC79)", 0, 1 },
+        { { 0x3B, 0x77 }, 2, "3B 77 (서브 틀림 NRC12)", 0, 1 },
+        /* --- 31/34/36/37: 재프로그래밍 열 (유효 경로는 P-Flash 라 보류, 도달 가능한 상태만) --- */
+        { { 0x31, 0x01 }, 2, "31 01 (유효→펜딩78)", 0, 1 },
+        { { 0x31, 0x01, 0x02, 0x02 }, 4, "31 01 (길이틀림 NRC22)", 0, 1 },
+        { { 0x34, 0x02, 0x02, 0x7C }, 4, "34 (사전검사 NRC79)", 0, 1 },
+        { { 0x36, 0x01, 0x00, 0x00 }, 4, "36 (다운로드미진행 NRC22)", 0, 1 },
+        { { 0x37 }, 1, "37 (다운로드미진행 NRC22)", 0, 1 },
     };
     int npass = 0;
     for (unsigned k = 0; k < sizeof cases / sizeof cases[0]; k++) {
@@ -565,6 +577,8 @@ static void test_boot_e2e(void)
             uint8_t prime[2] = { 0x3E, 0x00 };
             e2e_emu_resp(m, prime, 2, junk, &jl);
         }
+        /* 3B 쓰기 허가 비트(200E, 원래 기동 시 8BF2 가 셋)를 무장시켜 실제 쓰기 경로를 태운다 */
+        if (cases[k].uds[0] == 0x3B) emu_write_global(m, 0xfc000 + 0x200e, 0x37);
         for (int a = 0x2000; a < 0x2300; a++) cram[a] = emu_read_global(m, 0xfc000 + a);
         memset(cram, 0, 0x2000); memset(&cram[0x2300], 0, 0x4000 - 0x2300);
 
@@ -575,12 +589,23 @@ static void test_boot_e2e(void)
         int cmplen = elen;
         if (cases[k].uds[0] == 0x27 && elen == 6) cmplen = 2;
 
+        /* 3B 쓰기: 기록된 NV 미러 영역을 요청 직후 에뮬레이터에서 떠둔다(ec0f 체크섬 0x22AC 는 제외) */
+        uint8_t env[16]; uint16_t nvo = 0; uint8_t nvc = 0;
+        if (cases[k].uds[0] == 0x3B) {
+            switch (cases[k].uds[1]) {
+            case 0x8A: nvo = 0x18; nvc = 10; break;  case 0x8B: nvo = 0x14; nvc = 4; break;
+            case 0x98: nvo = 0x06; nvc = 10; break;  case 0x99: nvo = 0x02; nvc = 4; break;
+            }
+            for (uint8_t i = 0; i < nvc; i++) env[i] = emu_read_global(m, 0xfc000 + 0x2286 + nvo + i);
+        }
+
         uint8_t cr[64];
         uint8_t clen = boot_diag_request(pf, df, cram, cases[k].uds, cases[k].n, cr);
         uint8_t c146 = cram[0x2146];
 
         int ok = (clen == elen) && (elen == 0 || memcmp(cr, er, (size_t)cmplen) == 0);
         if (cases[k].chk146 && c146 != e146) ok = 0;
+        if (nvc && memcmp(&cram[0x2286 + nvo], env, nvc) != 0) ok = 0;   /* NV 쓰기 결과 대조 */
         printf("E2E %-24s 원본[%d]=", cases[k].name, elen);
         for (int i = 0; i < elen; i++) printf("%02X ", er[i]);
         printf("/ C[%d]=", clen);

@@ -195,6 +195,45 @@ static void h_1a(const uint8_t *prog, const uint8_t *df, uint8_t *ram, uint16_t 
 	w16(ram, 0x203E, (uint16_t)(1 + cnt)); ram[0x2041] = 1;
 }
 
+/* FE:854A 3B(WriteDataByLocalId): 서브 0x8A/0x8B/0x98/0x99 가 각 NV 레코드를 쓴다.
+ * 길이(=reqlen-2)가 레코드 크기와 다르면 NRC 0x79. 쓰기 허가 비트(200E, 기동 시 8BF2 가 0x37 로 셋,
+ * 한 번 쓰면 해당 비트 소거)가 없으면 NRC 0x22. 허가면 요청 바이트를 NV 미러(200a=0x2286 기준)에 복사하고
+ * D-Flash 프로그램(ec0f, 여기선 RAM 미러만). 성공 응답 [7B, sub]. */
+static void h_3b(uint8_t *ram, uint16_t msg, uint16_t hlen)
+{
+	uint8_t sub = ram[msg];
+	uint16_t datalen = (uint16_t)(hlen - 1);   /* 854A 의 DECW 6,SP */
+	uint16_t src = (uint16_t)(msg + 1);
+	uint8_t need; uint16_t nvoff; uint8_t cnt;
+	switch (sub) {
+	case 0x8A: need = 0x10; nvoff = 0x18; cnt = 10; break;   /* 88B7 */
+	case 0x8B: need = 0x20; nvoff = 0x14; cnt = 4;  break;   /* 88DF */
+	case 0x98: need = 0x02; nvoff = 0x06; cnt = 10; break;   /* 8907 */
+	case 0x99: need = 0x04; nvoff = 0x02; cnt = 4;  break;   /* 892D */
+	default:   ram[0x2042] = 0x12; ram[0x2041] = 1; return;
+	}
+	if (datalen != cnt)          { ram[0x2042] = 0x79; ram[0x2041] = 1; return; }
+	if (!(ram[0x200E] & need))   { ram[0x2042] = 0x22; ram[0x2041] = 1; return; }
+	ram[0x200E] &= (uint8_t)~need;
+	for (uint8_t i = 0; i < cnt; i++) ram[(uint16_t)(0x2286u + nvoff + i)] = ram[(uint16_t)(src + i)];
+	w16(ram, 0x203E, 1); ram[0x2041] = 1;      /* 긍정 [7B, sub] */
+}
+
+/* FE:9369 31(RoutineControl): 프로그래밍 세션(2146 bit2)·해제(2155 bit1)·길이 1 이 아니면 NRC.
+ * 유효하면 9789(앱 검증)로 들어가 responsePending(0x78)을 보낸 뒤 e367 플래시 체크섬을 수행 —
+ * 그 검증은 P-Flash 읽기(명령 0x06)라 에뮬레이터가 멈춘다. 관찰 가능한 응답은 [7F 31 78] 까지이므로
+ * 여기서는 그 선까지만 재현(실제 검증·2015 비트 세움은 보류). */
+static void h_31(uint8_t *ram, uint16_t msg, uint16_t hlen)
+{
+	uint8_t type = ram[msg];
+	if (hlen == 0)            { ram[0x2042] = 0x22; ram[0x2041] = 1; return; }
+	if (type > 1)             { ram[0x2042] = 0x12; ram[0x2041] = 1; return; }  /* 9406 8280 공유경로 근사 */
+	if (!(ram[0x2146] & 0x04)){ ram[0x2042] = 0x33; ram[0x2041] = 1; return; }
+	if (hlen != 1)            { ram[0x2042] = 0x22; ram[0x2041] = 1; return; }
+	if (!(ram[0x2155] & 0x02)){ ram[0x2042] = 0x33; ram[0x2041] = 1; return; }
+	ram[0x2042] = 0x78; ram[0x2041] = 1;    /* responsePending; 이후 e367 검증은 플래시라 보류 */
+}
+
 /* 조립된 요청 하나를 분배·처리. 응답 길이 반환(0=없음). */
 uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, const uint8_t *req, uint8_t reqlen, uint8_t *resp)
 {
@@ -221,7 +260,13 @@ uint8_t boot_diag_request(const uint8_t *prog, const uint8_t *df, uint8_t *ram, 
 		case 0x21: h_21(ram); break;
 		case 0x23: h_23(prog, ram, msg); break;
 		case 0x1A: h_1a(prog, df, ram, msg); break;
-		default:   ram[0x2042] = 0x11; ram[0x2041] = 1; break;   /* 아직 안 옮긴 핸들러 */
+		case 0x3B: h_3b(ram, msg, hlen); break;
+		case 0x31: h_31(ram, msg, hlen); break;
+		/* 34/36/37(RequestDownload/TransferData/TransferExit)의 본체(9415/95E2/962E)는
+		 * P-Flash 지우기·프로그래밍(에뮬레이터가 flash cmd 0x06 에서 멈춤)이라 검증 불가 → 미이식.
+		 * 도달 가능한 상태(다운로드 미진행 등)는 prevalidate(9AE5)가 NRC 0x79/0x22 로 정확히 막아 둠.
+		 * 아래 default 는 그 flash 열을 완주해야만 닿는 미도달 경로다. */
+		default:   ram[0x2042] = 0x11; ram[0x2041] = 1; break;
 		}
 		/* 성공(2041!=2, 2042==0)이면 2154 에 행[8] 비트 세움 */
 		if (ram[0x2041] != 2 && ram[0x2042] == 0) {
