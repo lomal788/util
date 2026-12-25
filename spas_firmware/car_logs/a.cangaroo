@@ -1,0 +1,16 @@
+<cangaroo-workspace>
+ <tabs>
+  <tab TimestampMode="2" type="TraceWindow" title="Trace" mode="aggregated">
+   <LinearTraceView AutoScroll="0"/>
+   <AggregatedTraceView SortColumn="-1"/>
+  </tab>
+ </tabs>
+ <setup>
+  <network name="Network 1">
+   <interfaces>
+    <interface auto-restart="0" configure="1" bitrate-fd="4000000" type="can" sample-point-fd="875" listen-only="0" name="candle0" one-shot="0" bitrate="500000" sample-point="875" can-fd="0" auto-restart-time="100" triple-sampling="0" driver="CandleAPI"/>
+   </interfaces>
+   <databases/>
+  </network>
+ </setup>
+</cangaroo-workspace>

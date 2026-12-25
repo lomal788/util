@@ -3,6 +3,7 @@ idf_component_register(
         "main.c"
         "rf_receiver.c"
         "registration.c"
+        "sensors.c"
         "ble_service.c"
         "can_bus.c"
     INCLUDE_DIRS "."

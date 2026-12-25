@@ -1,5 +1,5 @@
 // TPMS ESP32-S3 수신기 — 엔트리.
-// 듀얼코어 분담: CORE_RF = CC1101 펄스 캡처/디코드, CORE_APP = 등록+BLE(+CAN).
+// 듀얼코어: CORE_RF = CC1101 펄스 캡처/디코드, CORE_APP = 검색/등록/BLE(+CAN).
 #include <string.h>
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -11,6 +11,7 @@
 #include "tpms.h"
 #include "rf_receiver.h"
 #include "registration.h"
+#include "sensors.h"
 #include "ble_service.h"
 #if STAGE2_CAN
 #include "can_bus.h"
@@ -18,24 +19,25 @@
 
 static const char *TAG = "tpms";
 static QueueHandle_t s_rf_queue;
-static tpms_reading_t s_wheel[4];   // 바퀴별 최신값(FL,FR,RL,RR)
+static tpms_reading_t s_wheel[4];   // (2단계 CAN용) 바퀴별 최신값
+
+// 폰이 연결되면 현재 알려진 센서 목록을 즉시 전송(검색 결과 바로 보이게)
+static void on_ble_connect(void) { sensors_replay(ble_notify_sensor); }
 
 static void app_task(void *arg)
 {
     tpms_reading_t r;
     for (;;) {
         if (xQueueReceive(s_rf_queue, &r, portMAX_DELAY) == pdTRUE) {
-            reg_feed(&r);                    // 자동학습 + 공기압변화 감지(등록용)
-            wheel_t w = reg_lookup(r.id);
+            reg_feed(&r);                       // 공기압 빼기 학습(학습모드일 때)
+            wheel_t w = reg_lookup(r.id);       // 지정된 바퀴(없으면 UNKNOWN)
+            sensors_upsert(&r, w);              // 검색 목록 갱신
+            ble_notify_sensor(&r, w);           // 폰으로 이 센서 상태 알림
             if (w <= WHEEL_RR) {
                 s_wheel[w] = r;
-                ble_notify(s_wheel);         // 폰 전송
 #if STAGE2_CAN
-                can_emit_tpms(s_wheel);      // (선택) 순정 계기판 송신
+                can_emit_tpms(s_wheel);         // (선택) 순정 계기판 송신
 #endif
-            } else {
-                ESP_LOGI(TAG, "unmapped id=%08lx %.0fkPa %.0fC",
-                         (unsigned long)r.id, r.pressure_kPa, r.temperature_C);
             }
         }
     }
@@ -45,6 +47,7 @@ void app_main(void)
 {
     ESP_ERROR_CHECK(nvs_flash_init());
     reg_begin();
+    ble_set_connect_cb(on_ble_connect);
     ble_begin();
 #if STAGE2_CAN
     can_begin();

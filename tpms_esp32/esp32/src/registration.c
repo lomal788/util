@@ -46,6 +46,22 @@ void reg_assign(uint32_t id, wheel_t w)
     }
 }
 
+void reg_clear(uint32_t id)
+{
+    nvs_handle_t h;
+    bool opened = (nvs_open(NS, NVS_READWRITE, &h) == ESP_OK);
+    for (int w = 0; w < 4; w++) {
+        if (s_map[w] == id) {
+            s_map[w] = 0;
+            if (opened) {
+                char k[4] = { 'w', (char)('0' + w), 0, 0 };
+                nvs_set_u32(h, k, 0);
+            }
+        }
+    }
+    if (opened) { nvs_commit(h); nvs_close(h); }
+}
+
 void reg_learn_mode(bool on) { s_learn = on; s_changed = 0; if (on) s_ncand = 0; }
 uint32_t reg_last_changed_id(void) { uint32_t c = s_changed; s_changed = 0; return c; }
 

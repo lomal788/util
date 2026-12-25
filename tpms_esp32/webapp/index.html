@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+<title>TPMS 모니터</title>
+<style>
+  :root{ --bg:#0e1116; --card:#1a1f27; --card2:#222835; --fg:#e8edf4; --mut:#8a94a6;
+         --ok:#3ecf8e; --warn:#ffb020; --bad:#ff5c5c; --acc:#4c9aff; --line:#2a313d; }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+       -webkit-tap-highlight-color:transparent}
+  header{position:sticky;top:0;background:#0e1116ee;backdrop-filter:blur(6px);padding:12px 14px;
+         border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px;z-index:5}
+  header h1{font-size:16px;margin:0;flex:1}
+  .dot{width:9px;height:9px;border-radius:50%;background:var(--bad)}
+  .dot.on{background:var(--ok)}
+  button{font:inherit;border:0;border-radius:10px;padding:9px 13px;background:var(--card2);color:var(--fg);cursor:pointer}
+  button.primary{background:var(--acc);color:#061018;font-weight:600}
+  button.sm{padding:6px 10px;font-size:13px;border-radius:8px}
+  button:disabled{opacity:.4}
+  .wrap{padding:12px 14px;max-width:560px;margin:0 auto}
+  .bar{display:flex;gap:8px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+  .hint{color:var(--mut);font-size:13px;line-height:1.5}
+  .list{display:flex;flex-direction:column;gap:9px}
+  .row{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;
+       display:grid;grid-template-columns:1fr auto;gap:4px 10px;cursor:pointer;transition:.15s}
+  .row.sel{border-color:var(--acc);background:var(--card2)}
+  .row.cand{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn) inset}
+  .row.stale{opacity:.45}
+  .id{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:13px;color:var(--mut)}
+  .pbig{font-size:22px;font-weight:700}
+  .pbig small{font-size:12px;font-weight:400;color:var(--mut);margin-left:4px}
+  .meta{font-size:12px;color:var(--mut);text-align:right;align-self:center}
+  .chip{display:inline-block;font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;
+        background:#2a313d;color:var(--mut)}
+  .chip.set{background:var(--acc);color:#061018}
+  .detail{margin-top:14px;background:var(--card);border:1px solid var(--acc);border-radius:16px;padding:16px}
+  .detail .huge{font-size:40px;font-weight:800;letter-spacing:-1px}
+  .wheels{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin:12px 0}
+  .wheels button{padding:14px;background:var(--card2);font-weight:600}
+  .wheels button.active{background:var(--ok);color:#061018}
+  .muted{color:var(--mut);font-size:13px}
+  .empty{text-align:center;color:var(--mut);padding:40px 10px}
+  .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#000a;
+         padding:9px 16px;border-radius:999px;font-size:13px;opacity:0;transition:.3s;pointer-events:none}
+  .toast.show{opacity:1}
+  code{background:#0008;padding:1px 5px;border-radius:5px;font-size:12px}
+</style>
+</head>
+<body>
+<header>
+  <span class="dot" id="dot"></span>
+  <h1>TPMS 모니터</h1>
+  <button class="primary" id="btnConn">연결</button>
+</header>
+
+<div class="wrap">
+  <div class="bar">
+    <button class="sm" id="btnLearn" disabled>공기압 빼기 등록</button>
+    <span class="hint" id="status">연결 안 됨. 안드로이드 Chrome에서 "연결"을 누르세요. (아이폰은 Bluefy 브라우저)</span>
+  </div>
+
+  <div class="list" id="list"></div>
+  <div class="empty" id="empty">— 아직 검색된 센서 없음 —<br><span class="muted">센서는 정차 시 잠듭니다. 공기압을 살짝 빼거나 바퀴를 굴려 깨우세요.</span></div>
+
+  <div class="detail" id="detail" style="display:none">
+    <div class="id" id="dId"></div>
+    <div class="huge" id="dP">--<small>kPa</small></div>
+    <div class="muted" id="dSub"></div>
+    <div class="muted" style="margin-top:8px">바퀴 지정 / 수정</div>
+    <div class="wheels" id="wheels">
+      <button data-w="0">앞 좌 (FL)</button>
+      <button data-w="1">앞 우 (FR)</button>
+      <button data-w="2">뒤 좌 (RL)</button>
+      <button data-w="3">뒤 우 (RR)</button>
+    </div>
+    <div class="bar">
+      <button class="sm" id="btnUnset">지정 해제</button>
+      <button class="sm" id="btnClose">닫기</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ===== BLE UUID (펌웨어와 일치) =====
+const SVC = 0xA7E0, CH_DATA = 0xA7E1, CH_CTRL = 0xA7E2;
+const WHEEL = ['앞좌 FL','앞우 FR','뒤좌 RL','뒤우 RR'];
+
+let device=null, ctrl=null;
+let sensors = new Map();           // id -> {id,kPa,temp,rssi,wheel,ts}
+let selId = null;                  // 선택된 센서 id
+let learning = false;
+let baseKPa = new Map();           // 학습 시작 시 압력 스냅샷(공기 빠짐 감지)
+
+const $ = s => document.querySelector(s);
+const enc = new TextEncoder();
+function toast(t){ const el=$('#toast'); el.textContent=t; el.classList.add('show'); setTimeout(()=>el.classList.remove('show'),1600); }
+
+// ---------- 연결 ----------
+$('#btnConn').onclick = async () => {
+  if (device && device.gatt.connected){ device.gatt.disconnect(); return; }
+  if (!navigator.bluetooth){ alert('이 브라우저는 Web Bluetooth 미지원.\n안드로이드 Chrome, 또는 아이폰은 Bluefy를 쓰세요.'); return; }
+  try{
+    device = await navigator.bluetooth.requestDevice({
+      filters:[{ name:'TPMS-ESP32' }], optionalServices:[SVC]
+    });
+    device.addEventListener('gattserverdisconnected', onDisc);
+    const srv = await device.gatt.connect();
+    const s = await srv.getPrimaryService(SVC);
+    const data = await s.getCharacteristic(CH_DATA);
+    ctrl = await s.getCharacteristic(CH_CTRL);
+    await data.startNotifications();
+    data.addEventListener('characteristicvaluechanged', onData);
+    onConn();
+  }catch(e){ console.log(e); setStatus('연결 취소/실패: '+e.message); }
+};
+
+function onConn(){
+  $('#dot').classList.add('on'); $('#btnConn').textContent='해제';
+  $('#btnLearn').disabled=false;
+  setStatus('연결됨. 센서 수신 대기 중…');
+}
+function onDisc(){
+  $('#dot').classList.remove('on'); $('#btnConn').textContent='연결';
+  $('#btnLearn').disabled=true; learning=false; $('#btnLearn').classList.remove('primary');
+  ctrl=null; setStatus('연결 끊김.');
+}
+function setStatus(t){ $('#status').textContent=t; }
+
+// ---------- 데이터 수신 (9바이트 LE) ----------
+function onData(ev){
+  const dv = ev.target.value;
+  const id   = dv.getUint32(0, true);
+  const kPa  = dv.getInt16(4, true)/10;
+  const temp = dv.getInt8(6);
+  const rssi = dv.getInt8(7);
+  const wheel= dv.getUint8(8);
+  const s = { id, kPa, temp, rssi, wheel: wheel<=3?wheel:null, ts: Date.now() };
+  sensors.set(id, s);
+
+  // 학습(공기압 빼기): 기준 대비 크게 떨어진 센서를 후보로
+  if (learning){
+    if (!baseKPa.has(id)) baseKPa.set(id, kPa);
+    const drop = baseKPa.get(id) - kPa;
+    s.cand = drop > 10;            // 10kPa(~0.1bar) 이상 하락
+    if (s.cand){ selId = id; setStatus('공기 빠진 센서 감지! 바퀴를 지정하세요.'); }
+  }
+  render();
+}
+
+// ---------- 학습 토글 ----------
+$('#btnLearn').onclick = async () => {
+  learning = !learning;
+  baseKPa.clear();
+  for (const [id,s] of sensors) baseKPa.set(id, s.kPa);
+  await writeCtrl(learning?'L1':'L0');
+  $('#btnLearn').classList.toggle('primary', learning);
+  setStatus(learning ? '등록 모드: 한 바퀴씩 공기를 살짝 빼세요 → 그 센서가 뜹니다.' : '등록 모드 종료.');
+};
+
+// ---------- 제어 쓰기 ----------
+async function writeCtrl(str){
+  if(!ctrl){ return; }
+  try{ await ctrl.writeValue(enc.encode(str)); }catch(e){ toast('쓰기 실패'); }
+}
+function hex8(id){ return id.toString(16).padStart(8,'0'); }
+
+// ---------- 렌더 ----------
+function render(){
+  const arr = [...sensors.values()].sort((a,b)=>{
+    const wa=a.wheel??9, wb=b.wheel??9; return wa-wb || a.id-b.id;
+  });
+  $('#empty').style.display = arr.length? 'none':'block';
+  const now=Date.now();
+  $('#list').innerHTML = arr.map(s=>{
+    const stale = now-s.ts>30000;
+    const bar=(s.kPa/100).toFixed(2);
+    return `<div class="row ${s.id===selId?'sel':''} ${s.cand?'cand':''} ${stale?'stale':''}" data-id="${s.id}">
+      <div>
+        <div class="pbig">${s.kPa.toFixed(0)}<small>kPa · ${bar} bar</small></div>
+        <div class="id">ID ${hex8(s.id)}</div>
+      </div>
+      <div class="meta">
+        <span class="chip ${s.wheel!=null?'set':''}">${s.wheel!=null?WHEEL[s.wheel]:'미지정'}</span><br>
+        ${s.temp}℃ · ${s.rssi}dBm
+      </div>
+    </div>`;
+  }).join('');
+  document.querySelectorAll('.row').forEach(r=> r.onclick=()=>{ selId=+r.dataset.id; renderDetail(); render(); });
+  if (selId!=null) renderDetail();
+}
+
+function renderDetail(){
+  const s = sensors.get(selId);
+  const d = $('#detail');
+  if(!s){ d.style.display='none'; return; }
+  d.style.display='block';
+  $('#dId').textContent = 'ID '+hex8(s.id);
+  $('#dP').innerHTML = `${s.kPa.toFixed(0)}<small>kPa · ${(s.kPa/100).toFixed(2)} bar</small>`;
+  $('#dSub').textContent = `${s.temp}℃ · 신호 ${s.rssi}dBm · ${s.wheel!=null?WHEEL[s.wheel]:'미지정'}`;
+  document.querySelectorAll('#wheels button').forEach(b=> b.classList.toggle('active', +b.dataset.w===s.wheel));
+}
+
+document.querySelectorAll('#wheels button').forEach(b=> b.onclick=async()=>{
+  if(selId==null) return;
+  await writeCtrl('A'+hex8(selId)+','+b.dataset.w);
+  const s=sensors.get(selId); if(s) s.wheel=+b.dataset.w;
+  toast(WHEEL[+b.dataset.w]+' 지정됨'); render();
+});
+$('#btnUnset').onclick = async()=>{
+  if(selId==null) return;
+  await writeCtrl('C'+hex8(selId));
+  const s=sensors.get(selId); if(s) s.wheel=null;
+  toast('지정 해제'); render();
+};
+$('#btnClose').onclick = ()=>{ selId=null; $('#detail').style.display='none'; render(); };
+
+// 주기적 stale 갱신
+setInterval(render, 5000);
+</script>
+</body>
+</html>

@@ -16,8 +16,9 @@ esp32/
 │   ├── tpms.h                # tpms_reading_t
 │   ├── main.c                # app_main: 태스크 2개(core0 RF / core1 app)
 │   ├── rf_receiver.{c,h}     # CC1101→디코더→큐 (CORE_RF)
-│   ├── registration.{c,h}    # ID↔바퀴 매핑 + 공기압빼기 학습 + NVS
-│   ├── ble_service.{c,h}     # NimBLE GATT: 데이터 notify + 제어 write
+│   ├── registration.{c,h}    # ID↔바퀴 매핑/수정/해제 + 공기압빼기 학습 + NVS
+│   ├── sensors.{c,h}         # 검색된 센서 테이블(ID별 최신값, 연결 시 replay)
+│   ├── ble_service.{c,h}     # NimBLE GATT: 센서별 notify + 제어 write + 광고(이름/UUID)
 │   └── can_bus.{c,h}         # TWAI (2단계, STAGE2_CAN=1)
 └── components/
     ├── cc1101/               # CC1101 SPI 드라이버(골격)
@@ -38,8 +39,17 @@ pio device monitor -b 115200        # 시리얼 로그
 ## 동작(골격)
 
 1. `rf_task`(core0): CC1101 수신 → `cc1101_rx_packet()` 가 payload 바이트 반환 → `tpms_parse_*()` 로 디코드 → 큐.
-2. `app_task`(core1): 큐 수신 → `reg_feed()`(학습) → `reg_lookup()`(ID→바퀴) → `ble_notify()`(+ 2단계 `can_emit_tpms()`).
-3. 등록: 폰에서 제어 특성에 `L1`(학습 on) → **해당 바퀴 공기 빼기** → 압력 변한 ID 검출 → `A<id>,<wheel>` 로 할당(NVS 저장).
+2. `app_task`(core1): 큐 수신 → `reg_feed()`(학습) → `reg_lookup()`(ID→바퀴) → `sensors_upsert()`(검색목록) → `ble_notify_sensor()`(폰). 폰 연결 시 현재 목록을 즉시 replay → "검색 결과"가 바로 보임.
+3. 등록/수정: 폰(웹앱)에서 `L1`(학습 on) → **한 바퀴씩 공기 살짝 빼기** → 압력 떨어진 센서가 폰에 뜸 → 바퀴 지정 `A<id>,<wheel>`(NVS 저장). 수정=다시 지정, 해제=`C<id>`.
+
+## BLE GATT 규격 (웹앱과 공유)
+
+- 서비스 **`0xA7E0`**
+- 데이터 **`0xA7E1`** (Notify) — 센서 1건, **9바이트 LE**: `id(4) | kPa×10 int16(2) | temp int8(1) | rssi int8(1) | wheel uint8(1)` (wheel 0~3, 255=미지정)
+- 제어 **`0xA7E2`** (Write, ASCII) — `L1`/`L0`(학습), `A<id8hex>,<0-3>`(지정/수정), `C<id8hex>`(해제)
+- 광고: 이름 `TPMS-ESP32` + 서비스 UUID → 폰 웹앱이 **이름으로 검색**
+
+**폰 UI** = [`../webapp/index.html`](../webapp/index.html) (Web Bluetooth). 안드로이드 Chrome에서 **HTTPS**로 열기(아이폰은 Bluefy 브라우저). 앱 설치 불필요.
 
 ## ★ 아직 채워야 할 TODO (골격이라 비어 있음)
 

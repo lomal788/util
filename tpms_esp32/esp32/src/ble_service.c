@@ -1,6 +1,6 @@
-// BLE(NimBLE) GATT — 데이터 알림 + 제어(등록) 특성.
-// NOTE: NimBLE 호스트 부트스트랩은 esp-idf 'bleprph' 예제를 기준으로 간소화했다.
-//       API 이름/시그니처는 IDF 버전에 따라 다를 수 있으니 빌드 시 맞출 것.
+// BLE(NimBLE) GATT — 센서별 검색 알림 + 제어(등록/수정).
+// 광고에 이름+서비스 UUID 를 실어 Web Bluetooth 가 찾을 수 있게 한다.
+// NOTE: NimBLE 호스트 API 이름/시그니처는 IDF 버전에 따라 다를 수 있음(bleprph 예제 기준).
 #include "ble_service.h"
 #include "config.h"
 #include "registration.h"
@@ -17,27 +17,34 @@
 static const char *TAG = "ble";
 static uint16_t s_conn = BLE_HS_CONN_HANDLE_NONE;
 static uint16_t s_data_handle;
+static void (*s_conn_cb)(void) = NULL;
 
 // 커스텀 16-bit UUID: 서비스 0xA7E0 / 데이터 0xA7E1(notify) / 제어 0xA7E2(write)
 static const ble_uuid16_t SVC_UUID  = BLE_UUID16_INIT(0xA7E0);
 static const ble_uuid16_t DATA_UUID = BLE_UUID16_INIT(0xA7E1);
 static const ble_uuid16_t CTRL_UUID = BLE_UUID16_INIT(0xA7E2);
 
-// 제어 명령: "L1"=학습 on, "L0"=off, "A<id8hex>,<wheel0-3>"=ID→바퀴 할당
+// 제어 명령(ASCII):
+//   "L1"/"L0"          : 공기압 빼기 학습 on/off
+//   "A<id8hex>,<0-3>"  : ID → 바퀴 지정/수정 (0=FL,1=FR,2=RL,3=RR)
+//   "C<id8hex>"        : 해당 ID 바퀴 지정 해제
 static int ctrl_write_cb(uint16_t ch, uint16_t ah,
                          struct ble_gatt_access_ctxt *ctxt, void *arg)
 {
-    char buf[32] = {0};
+    char buf[40] = {0};
     int n = OS_MBUF_PKTLEN(ctxt->om);
     if (n >= (int)sizeof(buf)) n = sizeof(buf) - 1;
     ble_hs_mbuf_to_flat(ctxt->om, buf, n, NULL);
 
-    if (!strncmp(buf, "L1", 2))       reg_learn_mode(true);
-    else if (!strncmp(buf, "L0", 2))  reg_learn_mode(false);
+    if (!strncmp(buf, "L1", 2))      reg_learn_mode(true);
+    else if (!strncmp(buf, "L0", 2)) reg_learn_mode(false);
     else if (buf[0] == 'A') {
         uint32_t id = strtoul(buf + 1, NULL, 16);
         char *comma = strchr(buf, ',');
         if (comma) reg_assign(id, (wheel_t)atoi(comma + 1));
+    }
+    else if (buf[0] == 'C') {
+        reg_clear(strtoul(buf + 1, NULL, 16));
     }
     return 0;
 }
@@ -57,12 +64,32 @@ static const struct ble_gatt_svc_def GATT_SVCS[] = {
 
 static void start_adv(void);
 
+static void set_adv_fields(void)
+{
+    struct ble_hs_adv_fields f = {0};
+    f.flags = BLE_HS_ADV_F_DISC_GEN | BLE_HS_ADV_F_BREDR_UNSUP;
+    f.name = (uint8_t *)"TPMS-ESP32";
+    f.name_len = 10;
+    f.name_is_complete = 1;
+    static ble_uuid16_t u16[1];
+    u16[0] = SVC_UUID;
+    f.uuids16 = u16;
+    f.num_uuids16 = 1;
+    f.uuids16_is_complete = 1;
+    ble_gap_adv_set_fields(&f);
+}
+
 static int gap_cb(struct ble_gap_event *ev, void *arg)
 {
     switch (ev->type) {
     case BLE_GAP_EVENT_CONNECT:
-        s_conn = (ev->connect.status == 0) ? ev->connect.conn_handle : BLE_HS_CONN_HANDLE_NONE;
-        if (ev->connect.status != 0) start_adv();
+        if (ev->connect.status == 0) {
+            s_conn = ev->connect.conn_handle;
+            if (s_conn_cb) s_conn_cb();      // 현재 센서 목록 즉시 전송
+        } else {
+            s_conn = BLE_HS_CONN_HANDLE_NONE;
+            start_adv();
+        }
         break;
     case BLE_GAP_EVENT_DISCONNECT:
         s_conn = BLE_HS_CONN_HANDLE_NONE;
@@ -84,7 +111,7 @@ static void start_adv(void)
     ESP_LOGI(TAG, "광고 시작 (TPMS-ESP32)");
 }
 
-static void on_sync(void)  { start_adv(); }
+static void on_sync(void) { set_adv_fields(); start_adv(); }
 static void host_task(void *p) { nimble_port_run(); nimble_port_freertos_deinit(); }
 
 void ble_begin(void)
@@ -99,17 +126,20 @@ void ble_begin(void)
     nimble_port_freertos_init(host_task);
 }
 
-void ble_notify(const tpms_reading_t wheels[4])
+void ble_set_connect_cb(void (*cb)(void)) { s_conn_cb = cb; }
+
+// payload 9바이트(LE): id(4) | kPa*10 int16(2) | temp int8(1) | rssi int8(1) | wheel uint8(1)
+void ble_notify_sensor(const tpms_reading_t *r, wheel_t w)
 {
     if (s_conn == BLE_HS_CONN_HANDLE_NONE) return;
-    // payload: 4 x [int16 kPa*10 (LE), int8 ℃] = 12 bytes  (앱과 합의한 포맷)
-    uint8_t buf[12];
-    for (int i = 0; i < 4; i++) {
-        int16_t p = (int16_t)(wheels[i].pressure_kPa * 10);
-        buf[i*3+0] = p & 0xFF;
-        buf[i*3+1] = (p >> 8) & 0xFF;
-        buf[i*3+2] = (int8_t)wheels[i].temperature_C;
-    }
-    struct os_mbuf *om = ble_hs_mbuf_from_flat(buf, sizeof(buf));
+    uint8_t b[9];
+    b[0] = r->id & 0xFF; b[1] = (r->id >> 8) & 0xFF;
+    b[2] = (r->id >> 16) & 0xFF; b[3] = (r->id >> 24) & 0xFF;
+    int16_t p = (int16_t)(r->pressure_kPa * 10);
+    b[4] = p & 0xFF; b[5] = (p >> 8) & 0xFF;
+    b[6] = (int8_t)r->temperature_C;
+    b[7] = r->rssi;
+    b[8] = (uint8_t)w;
+    struct os_mbuf *om = ble_hs_mbuf_from_flat(b, sizeof(b));
     ble_gatts_notify_custom(s_conn, s_data_handle, om);
 }
